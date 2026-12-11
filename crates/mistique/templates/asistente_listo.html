@@ -1,7 +1,7 @@
 {% extends "publico.html" %}
 {% block titulo %}{{ org.nombre }} ya tiene su Mistique{% endblock %}
 {% block acento %}{{ org.color }}{% endblock %}
-{% block cabeza %}<link rel="stylesheet" href="/static/asistente.css">{% endblock %}
+{% block cabeza %}<link rel="stylesheet" href="/static/asistente.css?v={{ v }}">{% endblock %}
 {% block contenido %}
 {% set base = piezas|selectattr("base")|list %}
 {% set orbita = piezas|rejectattr("base")|list %}
@@ -76,5 +76,5 @@
     </details>
   </section>
 </div>
-<script src="/static/asistente.js" defer></script>
+<script src="/static/asistente.js?v={{ v }}" defer></script>
 {% endblock %}

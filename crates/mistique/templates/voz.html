@@ -125,4 +125,4 @@
 
 <script type="application/json" id="voz-datos">{{ datos|tojson }}</script>
 {% endblock %}
-{% block scripts %}<script src="/static/voz.js" defer></script>{% endblock %}
+{% block scripts %}<script src="/static/voz.js?v={{ v }}" defer></script>{% endblock %}

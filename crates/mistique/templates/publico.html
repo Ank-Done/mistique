@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block titulo %}Mistique{% endblock %}</title>
-<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/static/mistique.css">
+<link rel="icon" href="/static/favicon.svg?v={{ v }}" type="image/svg+xml">
+<link rel="stylesheet" href="/static/mistique.css?v={{ v }}">
 <meta name="theme-color" content="#04050A">
-<script src="/static/transformacion.js"></script>
+<script src="/static/transformacion.js?v={{ v }}"></script>
 {% block cabeza %}{% endblock %}
 </head>
 <body class="publico {% block clase_body %}{% endblock %}" style="--acento: {% block acento %}#4D7CFF{% endblock %};">

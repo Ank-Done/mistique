@@ -1,6 +1,6 @@
 {% extends "publico.html" %}
 {% block titulo %}Crea tu Mistique{% endblock %}
-{% block cabeza %}<link rel="stylesheet" href="/static/asistente.css">{% endblock %}
+{% block cabeza %}<link rel="stylesheet" href="/static/asistente.css?v={{ v }}">{% endblock %}
 {% block contenido %}
 <div class="asis" id="asistente">
   <header class="asis-cabeza">
@@ -50,5 +50,5 @@
   </footer>
 </div>
 <script type="application/json" id="asistente-datos">{{ {"giros": giros, "catalogo": catalogo}|tojson }}</script>
-<script src="/static/asistente.js" defer></script>
+<script src="/static/asistente.js?v={{ v }}" defer></script>
 {% endblock %}

@@ -115,6 +115,9 @@ impl<'a> Pagina<'a> {
 pub fn entorno(assets: &std::path::Path) -> Environment<'static> {
     let mut env = Environment::new();
     env.set_loader(minijinja::path_loader(assets.join("templates")));
+    // Versión de los archivos estáticos: cambia en cada arranque, así un despliegue nunca queda
+    // atorado con CSS/JS viejos en la caché de Cloudflare o del navegador.
+    env.add_global("v", format!("{:x}", chrono::Utc::now().timestamp()));
     env.add_filter("pesos", |c: i64| crate::util::pesos(c));
     env.add_filter("hora", |s: String| s.get(11..16).unwrap_or("").to_string());
     env.add_filter("fecha", |s: String| {

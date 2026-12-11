@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block titulo %}{{ titulo }}{% endblock %}
 {% block cabeza %}
-<link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css?v={{ v }}">
 <style>
 /* Colores por estado (variables del sistema visual; nada de paleta propia) */
 .mp .e-nueva, .mp-dlg .e-nueva { --c: var(--aviso); }
@@ -330,6 +330,6 @@ dialog.mp-dlg { width: min(600px, calc(100vw - 28px)); }
 {% endblock %}
 
 {% block scripts %}
-<script src="/static/vendor/leaflet/leaflet.js" defer></script>
-<script src="/static/mapa.js" defer></script>
+<script src="/static/vendor/leaflet/leaflet.js?v={{ v }}" defer></script>
+<script src="/static/mapa.js?v={{ v }}" defer></script>
 {% endblock %}
