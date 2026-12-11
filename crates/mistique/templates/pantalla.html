@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block titulo %}Paga con CoDi{% endblock %}
+{% block clase_body %}pantalla-completa silencio{% endblock %}
+{% block cabeza %}<style>
+.contenido { padding: 0; } .barra { display: none; }
+.kiosco { min-height: 100vh; display: grid; place-items: center; text-align: center; padding: 24px; }
+.kiosco h1 { font-size: clamp(1.4rem, 3vw, 2.2rem); margin-bottom: 4px; }
+.kiosco .cobro-qr { width: min(420px, 80vw); }
+.pasos { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; color: var(--tenue); margin-top: 22px; font-size: .95rem; }
+.pasos b { color: var(--acento); }
+.es-pagado .sello { font-size: clamp(2.4rem, 8vw, 5rem); }
+</style>{% endblock %}
+{% block contenido %}
+<div class="kiosco {% if c.estado == 'pagado' %}es-pagado{% endif %}" id="kiosco" data-id="{{ c.id }}">
+  <div>
+    <small class="tenue">{{ org.nombre }}</small>
+    <h1>{{ c.concepto }}</h1>
+    <div class="monto-grande">{{ c.monto_cobrado_c|pesos if c.monto_cobrado_c else "Monto libre" }}</div>
+    <div class="pagado-sello"><div class="sello">✓ ¡Pago recibido!</div><p>Gracias. Tu comprobante ya está listo.</p></div>
+    <div class="cobro-qr mt">{{ c.qr_string|qr_svg }}</div>
+    <div class="pasos"><span><b>1</b> Abre la app de tu banco</span><span><b>2</b> Elige CoDi / Cobro QR</span><span><b>3</b> Escanea y autoriza</span></div>
+    <p class="pulso mt">Esperando tu pago</p>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script>
+(() => {
+  const k = document.getElementById('kiosco'), id = k.dataset.id;
+  const revisar = () => fetch(`/o/${Mistique.org}/cobros/${id}/estado`).then(r => r.json()).then(r => { if (r.estado === 'pagado') k.classList.add('es-pagado'); }).catch(() => {});
+  document.addEventListener('mistique:evento', (e) => { if (e.detail.cobro_id === id) revisar(); });
+  setInterval(revisar, 4000);
+})();
+</script>{% endblock %}

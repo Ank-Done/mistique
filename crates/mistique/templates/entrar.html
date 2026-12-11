@@ -1,0 +1,32 @@
+{% extends "publico.html" %}
+{% block titulo %}Entrar · Mistique{% endblock %}
+{% block cabeza %}<style>
+.entrada { display: grid; grid-template-columns: 1.1fr .9fr; gap: 40px; max-width: 1060px; width: 100%; align-items: center; }
+.entrada h1 { font-size: clamp(2.2rem, 5vw, 3.6rem); line-height: 1.02; margin-bottom: 14px; }
+.entrada h1 em { font-style: normal; background: linear-gradient(90deg, #7C5CFF, #22C3A6, #F5B43C, #FF6B5A); -webkit-background-clip: text; background-clip: text; color: transparent; background-size: 300% 100%; animation: mover 8s linear infinite; }
+@keyframes mover { to { background-position: 300% 0; } }
+.formas { display: flex; gap: 8px; flex-wrap: wrap; margin: 18px 0; }
+.formas span { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--borde); background: var(--panel); font-size: .85rem; }
+@media (max-width: 820px) { .entrada { grid-template-columns: 1fr; } }
+</style>{% endblock %}
+{% block contenido %}
+<div class="centro">
+  <div class="entrada">
+    <section>
+      <div class="marca" style="margin-bottom: 26px"><span class="marca-logo"><svg viewBox="0 0 32 32"><path d="M4 26 L10 6 L16 18 L22 6 L28 26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="marca-texto">Mistique</span></div>
+      <h1>Un sistema de cobro que <em>cambia de forma</em> según tu negocio.</h1>
+      <p class="tenue">Cobros CoDi sin comisión por transacción, con la API de pey. Dile a Mistique qué eres y se transforma: agenda para tu hospital, colegiaturas para tu escuela, mesas e inventario para tu restaurante.</p>
+      <div class="formas">{% for g in giros %}<span style="color: {{ g.color }}">{{ g.icono }} {{ g.nombre }}</span>{% endfor %}</div>
+    </section>
+    <form class="tarjeta form-pila" method="post" action="/entrar">
+      <h2>Entrar</h2>
+      {% if error %}<div class="alerta mal">Usuario o clave incorrectos.</div>{% endif %}
+      <label>Usuario <input name="usuario" autocomplete="username" required value="{{ demo_usuario }}"></label>
+      <label>Clave <input name="clave" type="password" autocomplete="current-password" required></label>
+      <input type="hidden" name="siguiente" value="{{ siguiente }}">
+      <button class="btn btn-acento" type="submit">Entrar a la demo</button>
+      <small>Jurado del Hackatón México 2026: las credenciales de prueba vienen en la postulación.</small>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "publico.html" %}
+{% block titulo %}Pago recibido · {{ org }}{% endblock %}
+{% block acento %}{{ color }}{% endblock %}
+{% block contenido %}
+<div class="centro">
+  <div class="tarjeta" style="max-width: 460px; text-align: center">
+    <div class="sello" style="font-size: 3rem">✓</div>
+    <h1>¡Gracias!</h1>
+    <p>Tu pago para <strong>{{ org }}</strong> por <em>{{ concepto }}</em> {% if estado == "pagado" %}ya está confirmado.{% else %}se está confirmando con tu banco vía CoDi.{% endif %}</p>
+    <p class="tenue">Recibirás tu comprobante del negocio. Cobro procesado con CoDi · pey.</p>
+  </div>
+</div>
+{% endblock %}

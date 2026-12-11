@@ -48,3 +48,113 @@ pub fn cookie(st: &AppState, rol: &str) -> (String, String) {
     let s = crate::auth::leer(&st.cfg.session_secret, &v, chrono::Utc::now().timestamp()).expect("sesión");
     (format!("mistique_sesion={v}"), s.csrf)
 }
+
+#[cfg(test)]
+mod paginas {
+    use axum::body::Body;
+    use axum::http::{Request, StatusCode};
+    use tower::ServiceExt;
+
+    async fn get(st: &crate::state::AppState, url: &str, rol: &str) -> (StatusCode, String) {
+        let (cookie, _) = super::cookie(st, rol);
+        let r = crate::app(st.clone())
+            .oneshot(Request::get(url).header("cookie", cookie).body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        let s = r.status();
+        let b = axum::body::to_bytes(r.into_body(), 1 << 22).await.unwrap();
+        (s, String::from_utf8_lossy(&b).to_string())
+    }
+
+    #[tokio::test]
+    async fn paginas_nucleo_en_todas_las_formas() {
+        let st = super::estado().await;
+        let (s, b) = get(&st, "/", "jurado").await;
+        assert_eq!(s, StatusCode::OK, "{b}");
+        assert!(b.contains("Hospital Valle Alto") && b.contains("La Frontera Cocina"));
+        for org in ["hospital-valle-alto", "colegio-aurora", "la-frontera-cocina", "pulso-estudio"] {
+            for p in ["", "/caja", "/facturas", "/config"] {
+                let (s, b) = get(&st, &format!("/o/{org}{p}"), "jurado").await;
+                assert_eq!(s, StatusCode::OK, "/o/{org}{p}: {b}");
+            }
+        }
+        let (s, _) = get(&st, "/o/la-frontera-cocina/clientes", "jurado").await;
+        assert_eq!(s, StatusCode::NOT_FOUND, "el restaurante no tiene directorio");
+        let (s, b) = get(&st, "/o/colegio-aurora/clientes", "jurado").await;
+        assert_eq!(s, StatusCode::OK);
+        assert!(b.contains("Ximena Rojas") && b.contains("25%"));
+    }
+
+    #[tokio::test]
+    async fn sin_sesion_redirige_y_login_publico() {
+        let st = super::estado().await;
+        let r = crate::app(st.clone()).oneshot(Request::get("/o/colegio-aurora").body(Body::empty()).unwrap()).await.unwrap();
+        assert_eq!(r.status(), StatusCode::SEE_OTHER);
+        let r = crate::app(st).oneshot(Request::get("/entrar").body(Body::empty()).unwrap()).await.unwrap();
+        assert_eq!(r.status(), StatusCode::OK);
+    }
+
+    #[tokio::test]
+    async fn cobro_con_error_se_ve_y_webhook_sin_firma_se_rechaza() {
+        let st = super::estado().await;
+        let (cookie, csrf) = super::cookie(&st, "jurado");
+        let r = crate::app(st.clone())
+            .oneshot(
+                Request::post("/o/pulso-estudio/caja")
+                    .header("cookie", &cookie)
+                    .header("x-csrf", &csrf)
+                    .header("content-type", "application/x-www-form-urlencoded")
+                    .body(Body::from("canal=qr&monto=690&concepto=Membres%C3%ADa"))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        // Sin llave de pey: error claro al usuario, sin pánico.
+        assert_eq!(r.status(), StatusCode::BAD_REQUEST);
+        let r = crate::app(st.clone())
+            .oneshot(Request::post("/webhooks/pey").header("content-type", "application/json").body(Body::from("{}")).unwrap())
+            .await
+            .unwrap();
+        assert_eq!(r.status(), StatusCode::UNAUTHORIZED);
+        // CSRF: POST sin token se rechaza.
+        let r = crate::app(st)
+            .oneshot(Request::post("/o/pulso-estudio/caja").header("cookie", &cookie).body(Body::from("canal=qr&monto=1")).unwrap())
+            .await
+            .unwrap();
+        assert_eq!(r.status(), StatusCode::FORBIDDEN);
+    }
+
+    #[tokio::test]
+    async fn webhook_firmado_marca_pagado_y_emite_pdf() {
+        let st = super::estado().await;
+        sqlx::query("INSERT INTO cobros (id, org_id, canal, monto_c, monto_cobrado_c, concepto, pey_id, creado) VALUES ('CX', 'pulso-estudio', 'qr', 69000, 1, 'Membresía', 'IDCX', '2026-12-10 09:00:00')")
+            .execute(&st.db).await.unwrap();
+        let cuerpo = r#"{"type":"codi.qr.payment_received","amount":0.01,"codiQrId":"IDCX","transactionId":"TX1","datePaid":1790000000}"#;
+        let ts = chrono::Utc::now().timestamp();
+        let firma = crate::webhook::firmar(&st.cfg.pey_webhook_secret, "wh_test", ts, cuerpo.as_bytes());
+        let r = crate::app(st.clone())
+            .oneshot(
+                Request::post("/webhooks/pey")
+                    .header("webhook-id", "wh_test")
+                    .header("webhook-timestamp", ts.to_string())
+                    .header("webhook-signature", firma)
+                    .body(Body::from(cuerpo))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(r.status(), StatusCode::OK);
+        let estado: String = sqlx::query_scalar("SELECT estado FROM cobros WHERE id = 'CX'").fetch_one(&st.db).await.unwrap();
+        assert_eq!(estado, "pagado");
+        let folio: String = sqlx::query_scalar("SELECT folio FROM facturas WHERE cobro_id = 'CX'").fetch_one(&st.db).await.unwrap();
+        let (s, b) = get(&st, &format!("/o/pulso-estudio/facturas/{folio}.pdf"), "jurado").await;
+        assert_eq!(s, StatusCode::OK);
+        assert!(b.starts_with("%PDF"));
+        let (s, b) = get(&st, "/o/pulso-estudio/cobros/CX", "jurado").await;
+        assert_eq!(s, StatusCode::OK);
+        assert!(b.contains("PAGADO") && b.contains(&folio));
+        let (s, b) = get(&st, "/o/pulso-estudio", "jurado").await;
+        assert_eq!(s, StatusCode::OK);
+        assert!(b.contains("$690.00"), "el tablero suma el concepto cobrado");
+    }
+}

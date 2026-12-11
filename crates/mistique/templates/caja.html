@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block titulo %}Caja CoDi{% endblock %}
+{% block cabeza %}<style>
+.atajos { display: flex; flex-wrap: wrap; gap: 8px; }
+.atajos button { font-size: .85rem; }
+.solo-pn, .solo-qr { display: none; }
+form[data-canal="pn"] .solo-pn, form[data-canal="qr"] .solo-qr { display: flex; }
+</style>{% endblock %}
+{% block contenido %}
+<div class="rejilla-2">
+  <form class="tarjeta form-pila" method="post" action="/o/{{ org.id }}/caja" id="caja" data-canal="qr">
+    <h2>Nuevo cobro CoDi</h2>
+    <div class="canales">
+      <label class="canal"><input type="radio" name="canal" value="qr" checked><b>▦ QR CoDi</b><span>En mostrador, mesa o pantalla. Se escanea desde la app del banco.</span></label>
+      <label class="canal"><input type="radio" name="canal" value="pn"><b>📲 Al celular</b><span>Notificación CoDi directo al banco del {{ giro.cliente }}.</span></label>
+      <label class="canal"><input type="radio" name="canal" value="link"><b>🔗 Enlace</b><span>Para WhatsApp o correo. Página de pago de pey.</span></label>
+    </div>
+    {% if servicios %}
+    <div><small class="tenue">Atajos del catálogo</small>
+      <div class="atajos mt">{% for s in servicios[:10] %}<button type="button" class="btn btn-chico" data-monto="{{ s.precio_c }}" data-concepto="{{ s.nombre }}">{{ s.nombre }} · {{ s.precio_c|pesos }}</button>{% endfor %}</div>
+    </div>
+    {% endif %}
+    <div class="form-fila">
+      <label>Concepto <input name="concepto" id="concepto" maxlength="80" placeholder="Ej. {{ servicios[0].nombre if servicios else 'Servicio' }}"></label>
+      <label>Monto (MXN) <input name="monto" id="monto" inputmode="decimal" placeholder="0.00"></label>
+    </div>
+    <div class="form-fila">
+      <label>{{ giro.cliente|capitalize }} (opcional, para el comprobante)
+        <select name="cliente_id"><option value="">Público en general</option>{% for c in clientes %}<option value="{{ c.id }}">{{ c.nombre }}</option>{% endfor %}</select>
+      </label>
+      <label class="solo-pn">Celular (10 dígitos) <input name="telefono" inputmode="numeric" maxlength="13" placeholder="55 1234 5678"></label>
+      <label class="solo-qr">Vigencia
+        <select name="expira_min"><option value="0">Sin vencimiento</option><option value="10">10 minutos</option><option value="30">30 minutos</option><option value="1440">24 horas</option></select>
+      </label>
+    </div>
+    <label class="check solo-qr"><input type="checkbox" name="libre"> QR de monto libre (propinas, donativos): quien paga escribe el monto; acepta varios pagos.</label>
+    {% if org.modo_demo %}<div class="alerta">Modo demo: el concepto se registra por su monto real, pero CoDi cobra {{ tope_demo|pesos }} para que el jurado pueda probar con dinero real sin gastar.</div>{% endif %}
+    <div><button class="btn btn-acento" type="submit">Crear cobro CoDi</button></div>
+  </form>
+
+  <section class="tarjeta">
+    <div class="tarjeta-titulo"><h2>Cobros recientes</h2><small class="tenue">se actualizan solos</small></div>
+    <div class="tabla-scroll"><table class="tabla">
+      <thead><tr><th>Hora</th><th>Concepto</th><th>Canal</th><th class="num">Monto</th><th>Estado</th></tr></thead>
+      <tbody>
+      {% for c in cobros %}
+      <tr data-cobro="{{ c.id }}">
+        <td class="mono">{{ c.creado|hora }}</td>
+        <td><a href="/o/{{ org.id }}/cobros/{{ c.id }}">{{ c.concepto }}</a></td>
+        <td>{{ {"qr": "QR", "pn": "Celular", "link": "Enlace"}[c.canal] }}</td>
+        <td class="num">{{ c.monto_c|pesos if c.monto_c else "libre" }}</td>
+        <td><span class="chip chip-{{ c.estado }}">{{ c.estado }}</span></td>
+      </tr>
+      {% else %}<tr><td colspan="5" class="vacio">Sin cobros todavía.</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script>
+const f = document.getElementById('caja');
+f.addEventListener('change', () => { f.dataset.canal = f.querySelector('[name=canal]:checked').value; });
+document.querySelectorAll('[data-monto]').forEach(b => b.addEventListener('click', () => {
+  document.getElementById('monto').value = (b.dataset.monto / 100).toFixed(2);
+  document.getElementById('concepto').value = b.dataset.concepto;
+}));
+f.addEventListener('submit', () => f.querySelector('[type=submit]').disabled = true);
+document.addEventListener('mistique:evento', (e) => { if (e.detail.tipo === 'pago') setTimeout(() => location.reload(), 1200); });
+</script>{% endblock %}

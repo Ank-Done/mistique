@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block titulo %}{{ giro.clientes }}{% endblock %}
+{% block contenido %}
+<div class="rejilla-2">
+  <section class="tarjeta">
+    <div class="tarjeta-titulo"><h2>{{ giro.clientes }}</h2><span class="chip">{{ clientes|length }}</span></div>
+    <div class="tabla-scroll"><table class="tabla">
+      <thead><tr><th>Nombre</th>{% if giro.id == "escuela" %}<th>Tutor</th><th>Grupo</th><th>Beca</th>{% else %}<th>{{ "Aseguradora" if giro.id == "hospital" else "Plan / grupo" }}</th>{% endif %}<th>Celular</th><th>RFC</th></tr></thead>
+      <tbody>
+      {% for c in clientes %}
+        <tr><td>{{ c.nombre }}</td>
+        {% if giro.id == "escuela" %}<td>{{ c.tutor }}</td><td>{{ c.grupo }}</td><td>{{ c.beca_pct ~ "%" if c.beca_pct else "—" }}</td>{% else %}<td>{{ c.grupo or "—" }}</td>{% endif %}
+        <td class="mono">{{ c.telefono or "—" }}</td><td class="mono">{{ c.rfc or "—" }}</td></tr>
+      {% else %}<tr><td colspan="6" class="vacio">Sin registros.</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+    <p class="tenue" style="font-size: .85rem">Los registros de la demo son ficticios y no tienen celular: las notificaciones CoDi sólo se envían a un número que escribas tú.</p>
+  </section>
+  <form class="tarjeta form-pila" method="post" action="/o/{{ org.id }}/clientes">
+    <h2>Agregar {{ giro.cliente }}</h2>
+    <label>Nombre completo <input name="nombre" required maxlength="120"></label>
+    {% if giro.id == "escuela" %}
+    <div class="form-fila"><label>Tutor que paga <input name="tutor"></label><label>Grado y grupo <input name="grupo" placeholder="4° Primaria A"></label></div>
+    <label>Beca (%) <input name="beca_pct" type="number" min="0" max="100" value="0"></label>
+    {% else %}
+    <label>{{ "Aseguradora / tipo" if giro.id == "hospital" else "Plan o grupo" }} <input name="grupo"></label>
+    {% endif %}
+    <div class="form-fila"><label>Celular para CoDi <input name="telefono" inputmode="numeric" placeholder="10 dígitos"></label><label>Correo <input name="email" type="email"></label></div>
+    <label>RFC (para comprobante) <input name="rfc" maxlength="13"></label>
+    <div><button class="btn btn-acento">Guardar</button></div>
+  </form>
+</div>
+{% endblock %}

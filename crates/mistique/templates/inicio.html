@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block titulo %}Mis negocios{% endblock %}
+{% block cabeza %}<style>
+.heroe { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; margin-bottom: 22px; }
+.heroe h1 { font-size: clamp(1.7rem, 3vw, 2.5rem); }
+.org-tarjeta { --c: var(--acento); display: flex; flex-direction: column; gap: 10px; text-decoration: none; }
+.org-tarjeta .fila-k { display: flex; justify-content: space-between; font-size: .85rem; color: var(--tenue); }
+.org-tarjeta strong.m { font-size: 1.4rem; color: var(--texto); }
+.que-eres { margin-top: 28px; }
+.que-eres .giro-tarjeta { cursor: pointer; text-align: left; font: inherit; color: var(--texto); }
+.que-eres .giro-tarjeta.elegido { border-color: var(--c); box-shadow: 0 0 0 2px var(--c); }
+</style>{% endblock %}
+{% block contenido %}
+<div class="heroe">
+  <div>
+    <small class="tenue">Hackatón México 2026 · CoDi + pey</small>
+    <h1>Un solo Mistique, muchas formas.</h1>
+    <p class="tenue" style="max-width: 640px">Cada negocio de abajo usa el mismo motor de cobro CoDi. Lo que cambia es su forma: los módulos, el vocabulario y lo que pasa cuando entra el dinero.</p>
+  </div>
+  <a class="btn btn-acento" href="#que-eres">✨ Transformar un negocio nuevo</a>
+</div>
+
+<div class="giros">
+  {% for o in orgs %}
+  {% set g = giros|selectattr("id", "equalto", o.giro)|first %}
+  <a class="giro-tarjeta org-tarjeta" href="/o/{{ o.id }}" style="--c: {{ o.color }}">
+    <span class="ico">{{ g.icono if g else "✦" }}</span>
+    <strong>{{ o.nombre }}</strong>
+    <small>{{ g.nombre if g else o.giro }}</small>
+    <div class="fila-k"><span>Cobrado hoy por CoDi</span><span>{{ o.pendientes }} pendiente{{ "s" if o.pendientes != 1 }}</span></div>
+    <strong class="m">{{ o.cobrado_hoy|pesos }}</strong>
+  </a>
+  {% endfor %}
+</div>
+
+<section class="que-eres tarjeta" id="que-eres">
+  <h2>¿Qué es tu negocio?</h2>
+  <p class="tenue">Escribe el nombre, elige qué eres y Mistique toma esa forma en un segundo: catálogo, módulos y flujo de cobro CoDi listos.</p>
+  <form method="post" action="/nueva" class="form-pila">
+    <label>Nombre del negocio <input name="nombre" maxlength="80" required placeholder="Ej. Clínica Dental Sonrisa"></label>
+    <input type="hidden" name="giro" id="giro-elegido" value="hospital">
+    <div class="giros">
+      {% for g in giros %}
+      <button type="button" class="giro-tarjeta {% if loop.first %}elegido{% endif %}" style="--c: {{ g.color }}" data-giro="{{ g.id }}">
+        <span class="ico">{{ g.icono }}</span><strong>{{ g.nombre }}</strong><small class="tenue">{{ g.lema }}</small>
+      </button>
+      {% endfor %}
+    </div>
+    <div><button class="btn btn-acento" type="submit">Transformar Mistique</button></div>
+  </form>
+</section>
+{% endblock %}
+{% block scripts %}<script>
+document.querySelectorAll('[data-giro]').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('[data-giro]').forEach(x => x.classList.remove('elegido'));
+  b.classList.add('elegido');
+  document.getElementById('giro-elegido').value = b.dataset.giro;
+  document.body.style.setProperty('--acento', getComputedStyle(b).getPropertyValue('--c'));
+}));
+</script>{% endblock %}

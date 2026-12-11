@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block titulo %}Cobro {{ c.concepto }}{% endblock %}
+{% block contenido %}
+<div class="rejilla-2 {% if c.estado == 'pagado' %}es-pagado{% endif %}" id="cobro" data-id="{{ c.id }}" data-estado="{{ c.estado }}">
+  <section class="tarjeta" style="text-align: center">
+    <small class="tenue">{{ {"qr": "Escanea con la app de tu banco (CoDi)", "pn": "Notificación CoDi enviada al celular", "link": "Enlace de pago de pey"}[c.canal] }}</small>
+    <div class="monto-grande">{{ c.monto_c|pesos if c.monto_c else "Monto libre" }}</div>
+    <p style="margin-top: 0">{{ c.concepto }}</p>
+    {% if c.estado == "error" %}
+      <div class="alerta mal">{{ c.error }}</div>
+    {% elif c.canal == "qr" %}
+      <div class="cobro-qr">{{ c.qr_string|qr_svg }}</div>
+    {% elif c.canal == "pn" %}
+      <div class="tarjeta" style="max-width: 360px; margin: 0 auto"><div style="font-size: 3rem">📲</div><p>Pídele a tu {{ giro.cliente }} que abra la notificación de su banco y autorice el pago.</p><p class="mono tenue">Cel. ******{{ c.telefono[-4:] }} · folio CoDi {{ c.codi_folio }}</p></div>
+    {% else %}
+      <div class="tarjeta" style="max-width: 420px; margin: 0 auto">
+        <p><a href="{{ c.link_url }}" target="_blank" rel="noopener">{{ c.link_url }}</a></p>
+        <div class="fila" style="justify-content: center">
+          <button class="btn btn-chico" type="button" id="copiar">Copiar enlace</button>
+          <a class="btn btn-chico" target="_blank" rel="noopener" href="https://wa.me/?text={{ ('Hola, aquí tu enlace de pago de ' ~ org.nombre ~ ' (' ~ c.concepto ~ '): ' ~ c.link_url)|urlencode }}">Enviar por WhatsApp</a>
+        </div>
+        <div class="cobro-qr mt" style="width: 200px">{{ c.link_url|qr_svg }}</div>
+      </div>
+    {% endif %}
+    <div class="cobro-estado">
+      {% if c.estado == "pendiente" %}<span class="pulso">Esperando el pago… pey nos avisará al instante</span>{% endif %}
+      <div class="pagado-sello"><div class="sello">✓ PAGADO</div><p id="folio">{% if folio %}Comprobante <a href="/o/{{ org.id }}/facturas/{{ folio }}.pdf" target="_blank">{{ folio }}</a> emitido{% endif %}</p></div>
+    </div>
+  </section>
+  <section class="tarjeta">
+    <h2>Detalle del cobro</h2>
+    <table class="tabla">
+      <tr><td class="tenue">Estado</td><td><span class="chip chip-{{ c.estado }}" id="chip">{{ c.estado }}</span></td></tr>
+      <tr><td class="tenue">Monto del concepto</td><td>{{ c.monto_c|pesos if c.monto_c else "libre" }}</td></tr>
+      <tr><td class="tenue">Monto enviado a CoDi</td><td>{{ c.monto_cobrado_c|pesos if c.monto_cobrado_c else "lo escribe quien paga" }}{% if c.monto_cobrado_c and c.monto_cobrado_c < c.monto_c %} <span class="chip chip-demo">modo demo</span>{% endif %}</td></tr>
+      <tr><td class="tenue">Canal</td><td>{{ {"qr": "QR CoDi (POST /codi/qr)", "pn": "Notificación CoDi (POST /codi/pn)", "link": "Enlace de pago (POST /payment-link/create)"}[c.canal] }}</td></tr>
+      <tr><td class="tenue">ID en pey</td><td class="mono">{{ c.pey_id or "—" }}</td></tr>
+      <tr><td class="tenue">Referencia numérica</td><td class="mono">{{ c.num_ref }}</td></tr>
+      <tr><td class="tenue">Origen</td><td>{{ {"caja": "Caja", "cita": "Agenda", "cargo": "Cuenta por cobrar", "comanda": "Mesa", "multipago": "QR multipago"}[c.origen_tipo] or c.origen_tipo }}</td></tr>
+      <tr><td class="tenue">Creado</td><td>{{ c.creado }}</td></tr>
+    </table>
+    {% if pagos %}
+    <h2 class="mt">Pagos recibidos</h2>
+    <table class="tabla"><thead><tr><th>Transacción pey</th><th>Vía</th><th class="num">Monto</th></tr></thead><tbody>
+    {% for p in pagos %}<tr><td class="mono">{{ p[0] }}</td><td>{{ "webhook firmado" if p[2] == "webhook" else "conciliación" }}</td><td class="num">{{ p[1]|pesos }}</td></tr>{% endfor %}
+    </tbody></table>
+    {% endif %}
+    <div class="fila mt">
+      {% if c.canal == "qr" and c.estado != "error" %}<a class="btn" href="/pantalla/{{ c.id }}" target="_blank">🖥 Mostrar al cliente</a>{% endif %}
+      {% if c.estado == "pendiente" %}<button class="btn" id="consultar" type="button">↻ Consultar a pey ahora</button>{% endif %}
+      <a class="btn" href="/o/{{ org.id }}/caja">Nuevo cobro</a>
+    </div>
+    <p class="tenue mt" style="font-size: .85rem">Mistique se entera del pago por el webhook firmado de pey (Standard Webhooks, HMAC-SHA256) y, como respaldo, consulta la API cada pocos segundos. Al confirmarse, ejecuta la reacción del giro y emite el comprobante.</p>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script>
+(() => {
+  const box = document.getElementById('cobro'), id = box.dataset.id;
+  const marcar = (r) => {
+    if (r.estado !== 'pagado' || box.classList.contains('es-pagado')) return;
+    box.classList.add('es-pagado');
+    const chip = document.getElementById('chip'); chip.textContent = 'pagado'; chip.className = 'chip chip-pagado';
+    if (r.folio) document.getElementById('folio').innerHTML = `Comprobante <a target="_blank" href="/o/${Mistique.org}/facturas/${r.folio}.pdf">${r.folio}</a> emitido`;
+    setTimeout(() => location.reload(), 3500);
+  };
+  const revisar = () => fetch(`/o/${Mistique.org}/cobros/${id}/estado`).then(r => r.json()).then(marcar).catch(() => {});
+  document.addEventListener('mistique:evento', (e) => { if (e.detail.cobro_id === id) setTimeout(revisar, 300); });
+  if (box.dataset.estado === 'pendiente') setInterval(revisar, 5000);
+  document.getElementById('consultar')?.addEventListener('click', async (e) => {
+    e.target.disabled = true;
+    const r = await Mistique.post(`/o/${Mistique.org}/cobros/${id}/conciliar`);
+    Mistique.aviso(r.ok ? (r.nuevos ? 'Pago encontrado en pey' : 'pey aún no reporta el pago') : r.error, r.ok ? 'info' : 'error');
+    e.target.disabled = false; revisar();
+  });
+  document.getElementById('copiar')?.addEventListener('click', () => navigator.clipboard.writeText('{{ c.link_url }}').then(() => Mistique.aviso('Enlace copiado')));
+})();
+</script>{% endblock %}

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block titulo %}Configuración{% endblock %}
+{% block contenido %}
+<div class="rejilla-2">
+  <form class="tarjeta form-pila" method="post" action="/o/{{ org.id }}/config">
+    <h2>Negocio y forma</h2>
+    <label>Nombre comercial <input name="nombre" value="{{ org.nombre }}" required></label>
+    <div class="form-fila"><label>Razón social <input name="razon_social" value="{{ org.razon_social }}"></label><label>RFC <input name="rfc" value="{{ org.rfc }}" maxlength="13"></label></div>
+    <label>Giro: cambia la forma de Mistique
+      <select name="giro">{% for g in giros %}<option value="{{ g.id }}" {% if g.id == org.giro %}selected{% endif %}>{{ g.icono }} {{ g.nombre }}</option>{% endfor %}</select>
+    </label>
+    <small class="tenue">Al cambiar de giro se encienden otros módulos y se agrega el catálogo base del giro nuevo. Los datos existentes se conservan.</small>
+    <label class="check"><input type="checkbox" name="modo_demo" {% if org.modo_demo %}checked{% endif %} {% if not sesion.admin %}disabled{% endif %}> Modo demo (CoDi cobra como máximo {{ tope_demo|pesos }}){% if not sesion.admin %} · sólo el dueño puede apagarlo{% endif %}</label>
+    {% if not sesion.admin %}<input type="hidden" name="modo_demo" value="on">{% endif %}
+    <div><button class="btn btn-acento">Guardar</button></div>
+  </form>
+
+  <section class="tarjeta form-pila">
+    <h2>Cuenta para recibir CoDi</h2>
+    <p class="tenue" style="margin: 0">Cada negocio cobra a <strong>su propia CLABE</strong>, registrada en pey (<code>POST /bank-account</code>). Mientras no esté activa, los cobros van a la cuenta CoDi ligada a la llave de API.</p>
+    {% if org.pey_bank_account_id %}
+      <div class="entre"><span>CLABE ****{{ org.clabe[-4:] }}</span><span class="chip chip-{{ org.pey_bank_status }}">{{ org.pey_bank_status }}</span></div>
+      <form method="post" action="/o/{{ org.id }}/config/clabe/estado"><button class="btn btn-chico">Consultar estado en pey</button></form>
+    {% endif %}
+    {% if sesion.admin %}
+    <form class="form-pila" method="post" action="/o/{{ org.id }}/config/clabe">
+      <div class="form-fila"><label>CLABE (18 dígitos) <input name="clabe" inputmode="numeric" maxlength="18" required></label><label>Titular <input name="titular" required></label></div>
+      <label class="check"><input type="checkbox" name="persona_moral" checked> Persona moral</label>
+      <div><button class="btn">Registrar en pey</button></div>
+    </form>
+    {% else %}<div class="alerta">Sólo el dueño puede registrar cuentas bancarias.</div>{% endif %}
+    <h2 class="mt">Integración pey</h2>
+    <table class="tabla">
+      <tr><td class="tenue">API CoDi</td><td>{% if pey_listo %}<span class="chip chip-pagado">conectada · producción</span>{% else %}<span class="chip chip-error">sin llave</span>{% endif %}</td></tr>
+      <tr><td class="tenue">Webhook</td><td class="mono" style="font-size: .8rem">{{ public_url }}/webhooks/pey</td></tr>
+      <tr><td class="tenue">Firma</td><td>{% if webhook_listo %}<span class="chip chip-pagado">Standard Webhooks verificada</span>{% else %}<span class="chip chip-pendiente">falta secreto · conciliación activa</span>{% endif %}</td></tr>
+    </table>
+  </section>
+</div>
+{% endblock %}

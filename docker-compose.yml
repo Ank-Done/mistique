@@ -1,0 +1,28 @@
+# Mistique en producción: app + túnel de Cloudflare (mistique-frentefrio.online).
+name: mistique
+services:
+  mistique:
+    build: .
+    image: mistique:latest
+    container_name: mistique
+    restart: unless-stopped
+    env_file: .env
+    read_only: true
+    tmpfs: [/tmp]
+    volumes:
+      - mistique_data:/app/data
+    ports:
+      - "127.0.0.1:8090:8080"   # sólo local; el público entra por el túnel
+    security_opt: [no-new-privileges:true]
+
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    container_name: mistique-tunnel
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      - TUNNEL_TOKEN=${TUNNEL_TOKEN}
+    depends_on: [mistique]
+
+volumes:
+  mistique_data:

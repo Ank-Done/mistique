@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block titulo %}Tablero{% endblock %}
+{% block contenido %}
+<div class="rejilla">
+  <div class="tarjeta kpi verde"><small>Cobrado hoy · CoDi</small><strong data-kpi="hoy">{{ k.cobrado_hoy|pesos }}</strong></div>
+  <div class="tarjeta kpi"><small>Cobrado este mes</small><strong>{{ k.cobrado_mes|pesos }}</strong><small>{{ k.pagos_mes }} pago{{ "s" if k.pagos_mes != 1 }} confirmados</small></div>
+  <div class="tarjeta kpi"><small>Comisiones ahorradas vs. tarjeta</small><strong>{{ ahorro_c|pesos }}</strong><small>Una terminal cobraría ≈{{ pct_tarjeta }}% con IVA; CoDi, $0.</small></div>
+  <div class="tarjeta kpi"><small>Por cobrar</small><strong>{{ k.por_cobrar|pesos }}</strong><small>{{ k.pendientes }} cobro{{ "s" if k.pendientes != 1 }} CoDi en espera</small></div>
+</div>
+
+<div class="rejilla-2 mt">
+  <section class="tarjeta">
+    <div class="tarjeta-titulo"><h2>En vivo</h2><span class="chip chip-acento"><span class="pulso" style="color: var(--ok)"></span> escuchando pey</span></div>
+    <ul class="bitacora" id="bitacora">
+      {% for b in bitacora %}<li class="t-{{ b.tipo }}"><time>{{ b.ts|hora }}</time><span>{{ b.mensaje }}</span></li>{% else %}<li class="vacio">Aún no hay movimientos. Crea un cobro CoDi y míralo aparecer aquí.</li>{% endfor %}
+    </ul>
+  </section>
+  <div>
+    <section class="tarjeta">
+      <h2>{{ giro.icono }} Así usa CoDi {{ org.nombre }}</h2>
+      <p class="tenue" style="margin-top: 0">{{ giro.lema }}</p>
+      <ul class="lista-codi">{% for t in giro.codi_aqui %}<li>{{ t }}</li>{% endfor %}</ul>
+    </section>
+    <section class="tarjeta">
+      <h2>Últimos 7 días</h2>
+      {% if semana %}
+      {% set maximo = semana|map(attribute=1)|max %}
+      <div class="barras">{% for d in semana %}<div><small>{{ d[1]|pesos }}</small><span style="height: {{ (d[1] * 100 / (maximo or 1))|round|int }}%"></span>{{ d[0][8:10] }}/{{ d[0][5:7] }}</div>{% endfor %}</div>
+      {% else %}<p class="vacio">Las barras aparecen con el primer pago CoDi confirmado.</p>{% endif %}
+    </section>
+  </div>
+</div>
+
+<section class="mt">
+  <h2>Módulos de esta forma</h2>
+  <div class="giros">
+    {% for m in nav %}{% if m.id != "tablero" %}
+    <a class="giro-tarjeta" style="--c: var(--acento)" href="/o/{{ org.id }}/{{ m.ruta }}"><span class="ico">{{ m.icono }}</span><strong>{{ m.titulo }}</strong><small class="tenue">{{ m.descripcion }}</small></a>
+    {% endif %}{% endfor %}
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}<script>
+if (new URLSearchParams(location.search).has('nuevo')) document.querySelector('.contenido').classList.add('transformando');
+document.addEventListener('mistique:evento', (e) => {
+  const ev = e.detail, ul = document.getElementById('bitacora');
+  ul.querySelector('.vacio')?.remove();
+  const li = document.createElement('li');
+  li.className = `t-${ev.tipo} nuevo`;
+  const t = new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Mexico_City' });
+  li.innerHTML = `<time>${t}</time><span></span>`;
+  li.querySelector('span').textContent = ev.mensaje;
+  ul.prepend(li);
+  if (ev.tipo === 'pago') setTimeout(() => location.reload(), 2500);
+});
+</script>{% endblock %}

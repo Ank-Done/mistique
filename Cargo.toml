@@ -20,7 +20,7 @@ async-stream = "0.3"
 hex = "0.4"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
 hmac = "0.12"
-minijinja = { version = "2", features = ["loader", "json", "builtins", "serde"] }
+minijinja = { version = "2", features = ["loader", "json", "builtins", "serde", "urlencode"] }
 printpdf = "0.7"
 qrcode = { version = "0.14", default-features = false, features = ["svg"] }
 rand = "0.8"

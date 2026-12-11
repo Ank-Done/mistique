@@ -1,0 +1,8 @@
+target
+.git
+.env
+.env.*
+data
+voz
+tools/voz/salida
+*.wav

@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block titulo %}Mistique{% endblock %}</title>
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/mistique.css">
+{% block cabeza %}{% endblock %}
+</head>
+<body class="publico" style="--acento: {% block acento %}#7C5CFF{% endblock %};">
+<div class="niebla" aria-hidden="true"></div>
+{% block contenido %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block titulo %}Comprobantes{% endblock %}
+{% block contenido %}
+<section class="tarjeta">
+  <div class="tarjeta-titulo">
+    <div><h2>Comprobantes CFDI-ready</h2><small class="tenue">Se emiten solos cuando pey confirma el pago CoDi. Incluyen importe con letra y la referencia CoDi; listos para timbrar con tu PAC.</small></div>
+    <div class="kpi" style="text-align: right"><small>Total amparado</small><strong>{{ total|pesos }}</strong></div>
+  </div>
+  <div class="tabla-scroll"><table class="tabla">
+    <thead><tr><th>Folio</th><th>Fecha</th><th>Receptor</th><th>Concepto</th><th>Referencia CoDi</th><th class="num">Importe</th><th></th></tr></thead>
+    <tbody>
+    {% for f in facturas %}
+    <tr><td class="mono">{{ f.folio }}</td><td>{{ f.emitida|fecha }} {{ f.emitida|hora }}</td><td>{{ f.cliente_nombre }}<br><small class="mono tenue">{{ f.cliente_rfc }}</small></td><td>{{ f.concepto }}</td><td class="mono" style="font-size: .78rem">{{ f.referencia }}</td><td class="num">{{ f.monto_c|pesos }}</td><td><a class="btn btn-chico" target="_blank" href="/o/{{ org.id }}/facturas/{{ f.folio }}.pdf">PDF</a></td></tr>
+    {% else %}<tr><td colspan="7" class="vacio">Todavía no hay comprobantes. Aparecen en cuanto entra el primer pago CoDi.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% endblock %}
+{% block scripts %}<script>document.addEventListener('mistique:evento', (e) => { if (e.detail.tipo === 'factura') setTimeout(() => location.reload(), 800); });</script>{% endblock %}
