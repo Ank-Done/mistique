@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+{% block titulo %}{{ titulo }}{% endblock %}
+{% block cabeza %}
+<style>
+  .cx-cabeza { margin-bottom: 16px; }
+  .cx-cabeza p { margin: 4px 0 0; max-width: 860px; }
+  .cx-fuentes { font-size: .78rem; color: var(--tenue); margin-top: 8px; }
+  .cx-fuentes a { color: var(--tenue); }
+  .cx-res { margin-top: 14px; }
+  .cx-res:empty { display: none; }
+  .cx-codigo { font-family: var(--mono); font-size: 1.5rem; letter-spacing: .06em; word-break: break-all; }
+  .cx-ok { color: var(--ok); font-weight: 700; }
+  .cx-mal { color: var(--mal); font-weight: 700; }
+  .cx-partes { display: grid; grid-template-columns: repeat(4, auto); gap: 4px 18px; justify-content: start; margin-top: 10px; }
+  .cx-partes span { font-family: var(--mono); font-size: 1.2rem; }
+  .cx-partes small { grid-row: 2; }
+  .cx-pasos { margin: 8px 0 0; padding-left: 20px; }
+  .cx-pasos li { margin: 4px 0; }
+  .cx-pasos code { user-select: all; }
+  .cx-nota { font-size: .85rem; color: var(--tenue); }
+  .cx-nota b { color: var(--texto); }
+  .cx-tabla td small { display: block; color: var(--tenue); }
+  .cx-tabla tr.cx-ya td { color: var(--ok); }
+  details summary { cursor: pointer; color: var(--tenue); }
+</style>
+{% endblock %}
+
+{% block contenido %}
+<section class="cx-cabeza">
+  <a class="volver" href="/o/{{ org.id }}/conectores">← Conectores de pago</a>
+  <h2 style="font-size:1.4rem">{{ titulo }} <span class="chip {{ ficha.chip }}">{{ ficha.estado_txt }}</span></h2>
+  <p class="tenue">{{ ficha.que_es }}</p>
+  <div class="cx-fuentes">Fuente:
+    {% for f in ficha.fuentes %}<a href="{{ f.url }}" target="_blank" rel="noopener noreferrer">{{ f.texto }}</a>{% if not loop.last %} · {% endif %}{% endfor %}
+  </div>
+</section>
+
+{% if herramienta == "referencias" %}
+<div class="rejilla-2">
+  <div class="tarjeta">
+    <div class="tarjeta-titulo"><h2>Generar una referencia</h2></div>
+    <form data-api="referencia" data-accion="generar" data-render="referencia" data-salida="#cx-gen" class="form-pila">
+      {% if cargos %}
+      <label>Tomar de una cuenta por cobrar pendiente
+        <select data-relleno>
+          <option value="">— Escribir a mano —</option>
+          {% for c in cargos %}<option data-id="{{ c.id }}" data-fecha="{{ c.vence }}">#{{ c.id }} · {{ c.cliente }} · {{ c.concepto }} · {{ c.monto_c|pesos }} · vence {{ c.vence|fecha }}</option>{% endfor %}
+        </select>
+      </label>
+      {% endif %}
+      <div class="form-fila">
+        <label>Algoritmo
+          <select name="algoritmo">
+            <option value="spei7">Referencia SPEI de 7 dígitos (Luhn)</option>
+            <option value="luhn">Luhn · módulo 10 (numérica)</option>
+            <option value="rf">ISO 11649 «RF» · MOD 97-10</option>
+          </select>
+        </label>
+        <label>Folio del cargo o cliente<input name="id" required maxlength="21" placeholder="p. ej. 1042"></label>
+        <label>Fecha (opcional)<input type="date" name="fecha"></label>
+      </div>
+      <div><button class="btn btn-acento">Generar</button></div>
+    </form>
+    <div id="cx-gen" class="cx-res"></div>
+  </div>
+  <div class="tarjeta">
+    <div class="tarjeta-titulo"><h2>Validar una referencia</h2></div>
+    <form data-api="referencia" data-accion="validar" data-render="referencia" data-salida="#cx-val" class="form-pila">
+      <label>Referencia que capturó tu cliente<input name="texto" required maxlength="40" placeholder="2345674 o RF18 5390 0754 7034"></label>
+      <div><button class="btn">Validar</button></div>
+    </form>
+    <div id="cx-val" class="cx-res"></div>
+  </div>
+</div>
+<div class="tarjeta mt cx-nota">
+  <p><b>Cómo funciona.</b> <b>Luhn</b> (ISO/IEC 7812-1, anexo B): desde la derecha se duplica un dígito sí y uno no, se suman las cifras y el verificador es lo que falta para llegar a la siguiente decena. Detecta cualquier dígito equivocado y casi todas las transposiciones de dos dígitos vecinos. <b>ISO 11649</b>: «RF» + dos dígitos de control + hasta 21 letras o números; los dígitos se calculan con MOD 97-10 (ISO/IEC 7064), el mismo método del IBAN.</p>
+  <p><b>El importe no va codificado.</b> Estos estándares validan la captura, no el monto: concilia el monto contra el cargo. La referencia SPEI de 7 dígitos cabe en el campo «referencia numérica» de una transferencia.</p>
+  <p><b>Convenios bancarios.</b> Si tu banco te da un convenio de depósito referenciado (p. ej. CIE de BBVA), usa el algoritmo de su anexo técnico: cada banco define el suyo y aquí no lo suponemos.</p>
+</div>
+
+{% elif herramienta == "clabe" %}
+<div class="tarjeta">
+  <form data-api="clabe" data-render="clabe" data-salida="#cx-clabe" class="form-fila">
+    <label>CLABE (18 dígitos)<input name="clabe" required inputmode="numeric" maxlength="24" value="{{ org_clabe }}" placeholder="002 010 07777777777 1"></label>
+    <div><button class="btn btn-acento">Validar</button></div>
+  </form>
+  <div id="cx-clabe" class="cx-res"></div>
+</div>
+<div class="tarjeta mt cx-nota">
+  <p><b>Estructura.</b> Banco (3 dígitos) · plaza (3) · número de cuenta (11) · dígito de control (1). El dígito de control se calcula multiplicando los 17 primeros dígitos por 3, 7, 1, 3, 7, 1…, sumando el último dígito de cada producto y restando de 10 el último dígito de la suma (si da 10, es 0).</p>
+  <p><b>Banco.</b> Los 3 primeros dígitos son los 3 últimos de la clave de institución que publica Banxico en el CEP (p. ej. 40012 → 012 BBVA). Una CLABE válida sólo dice que está bien formada, no a nombre de quién está: Dimo y el CEP muestran el nombre del titular.</p>
+  <details>
+    <summary>Catálogo de instituciones de Banxico ({{ instituciones|length }})</summary>
+    <div class="tabla-scroll"><table class="tabla"><thead><tr><th>CLABE</th><th>Clave Banxico</th><th>Institución</th></tr></thead><tbody>
+      {% for i in instituciones %}<tr><td class="mono">{{ i.codigo }}</td><td class="mono">{{ i.clave }}</td><td>{{ i.nombre }}</td></tr>{% endfor %}
+    </tbody></table></div>
+  </details>
+</div>
+
+{% elif herramienta == "rep" %}
+<div class="alerta" style="margin-bottom:16px">▤ <b>{{ marca_borrador }}.</b> El XML sigue la estructura CFDI 4.0 + Pagos 2.0 de la guía de llenado del SAT, pero no tiene sello, certificado ni timbre. Complétalo y mándalo a timbrar con tu PAC.</div>
+<div class="tarjeta">
+  <div class="tarjeta-titulo"><h2>Pagos CoDi recibidos</h2><small>{{ pagos|length }} pago(s)</small></div>
+  {% if pagos %}
+  <div class="tabla-scroll"><table class="tabla cx-tabla">
+    <thead><tr><th>Pago</th><th>Comprobante</th><th>Número de operación</th><th class="num">Monto</th><th></th></tr></thead>
+    <tbody>
+    {% for p in pagos %}
+      <tr>
+        <td>{{ p.concepto }}<small>{{ p.pagado_en|fecha }} {{ p.pagado_en|hora }}</small></td>
+        <td>{% if p.folio %}{{ p.folio }}<small>{{ p.cliente }}</small>{% else %}<small>Sin comprobante</small>{% endif %}</td>
+        <td class="mono">{% if p.rastreo %}{{ p.rastreo }}<small>clave de rastreo</small>{% else %}{{ p.transaction_id }}<small>id de transacción pey</small>{% endif %}</td>
+        <td class="num">{{ p.monto_c|pesos }}</td>
+        <td><a class="btn btn-chico btn-acento" href="{{ p.url_xml }}" download>Descargar XML</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <p class="vacio">Aún no hay pagos CoDi recibidos. <a href="/o/{{ org.id }}/caja">Cobra desde la caja</a> y vuelve aquí: cada pago tendrá su borrador.</p>
+  {% endif %}
+</div>
+<div class="tarjeta mt cx-nota">
+  <p><b>¿Lo necesitas?</b> Sólo si la factura se emitió como <b>PPD</b> (pago en parcialidades o diferido) antes de recibir el pago. Si facturas cuando el cobro CoDi ya está pagado completo, es <b>PUE</b> y no lleva complemento. El REP se emite a más tardar el quinto día natural del mes siguiente al pago.</p>
+  <p><b>Qué llena Mistique.</b> Comprobante tipo «P» con SubTotal y Total 0, Moneda XXX, Exportación 01, UsoCFDI CP01, el concepto 84111506 «Pago»; en el complemento: FormaDePagoP 03 (transferencia electrónica de fondos), MonedaP MXN, TipoCambioP 1, el monto recibido, la fecha del pago y como NumOperacion la clave de rastreo SPEI que manda pey (o su id de transacción).</p>
+  <p><b>Qué completas tú.</b> Los valores entre corchetes: código postal de expedición, régimen fiscal, datos fiscales del receptor y el UUID de la factura PPD timbrada. Si esa factura tiene IVA, ObjetoImpDR es 02 y se agregan los impuestos del documento relacionado.</p>
+  <p><b>Modo demo.</b> En demo CoDi cobra {{ tope_demo|pesos }}: el borrador refleja lo realmente recibido y el resto queda como saldo insoluto.</p>
+</div>
+
+{% elif herramienta == "cep" %}
+<div class="rejilla-2">
+  <div class="tarjeta">
+    <div class="tarjeta-titulo"><h2>Datos de la transferencia</h2></div>
+    <form data-api="cep" data-render="cep" data-salida="#cx-cep" class="form-pila" id="cx-form-cep">
+      <div class="form-fila">
+        <label>Fecha del pago<input type="date" name="fecha" required max="{{ hoy }}" value="{{ hoy }}"></label>
+        <label>Buscar por
+          <select name="criterio"><option value="rastreo">Clave de rastreo</option><option value="referencia">Número de referencia</option></select>
+        </label>
+        <label>Clave de rastreo o referencia<input name="clave" required maxlength="30" placeholder="MBAN01002612090001"></label>
+      </div>
+      <div class="form-fila">
+        <label>Banco que envió<input name="emisor" list="cx-bancos" required placeholder="BBVA MEXICO"></label>
+        <label>Banco que recibió<input name="receptor" list="cx-bancos" value="{{ receptor }}" placeholder="Se deduce de la CLABE"></label>
+      </div>
+      <div class="form-fila">
+        <label>Cuenta beneficiaria<input name="cuenta" inputmode="numeric" value="{{ org_clabe }}" placeholder="CLABE, tarjeta o celular"></label>
+        <label>Monto<input name="monto" inputmode="decimal" placeholder="850.00"></label>
+      </div>
+      <datalist id="cx-bancos">{% for i in instituciones %}<option value="{{ i.nombre }}">{% endfor %}</datalist>
+      <div><button class="btn btn-acento">Preparar consulta</button></div>
+    </form>
+    <div id="cx-cep" class="cx-res"></div>
+  </div>
+  <div class="tarjeta">
+    <div class="tarjeta-titulo"><h2>Pagos CoDi recibidos</h2></div>
+    {% if pagos %}
+    <div class="tabla-scroll"><table class="tabla cx-tabla"><tbody>
+      {% for p in pagos %}
+      <tr>
+        <td>{{ p.concepto }}<small>{{ p.pagado_en|fecha }} · {{ p.monto_c|pesos }}{% if p.emisor %} · desde {{ p.emisor }}{% endif %}</small></td>
+        <td class="mono">{{ p.rastreo or "—" }}</td>
+        <td>{% if p.rastreo %}<button type="button" class="btn btn-chico" data-prefill='{{ {"fecha": p.pagado_en[:10], "criterio": "rastreo", "clave": p.rastreo, "emisor": p.emisor, "monto_c": p.monto_c}|tojson }}'>Usar</button>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody></table></div>
+    {% else %}
+    <p class="vacio">Cuando recibas pagos CoDi, aquí aparecerán con la clave de rastreo que manda pey para verificarlos en un clic.</p>
+    {% endif %}
+  </div>
+</div>
+<div class="tarjeta mt cx-nota">
+  <p><b>Por qué no lo consultamos por ti.</b> El CEP es un servicio de Banco de México con código de seguridad; Mistique no raspa su sitio. Te prepara los valores exactos para capturarlos en <a href="{{ url_cep }}" target="_blank" rel="noopener noreferrer">{{ url_cep }}</a>.</p>
+  <p><b>Datos.</b> La clave de rastreo tiene hasta 30 letras y números; la referencia numérica, hasta 7 dígitos. La cuenta beneficiaria puede ser CLABE, tarjeta de débito o número celular. Sin cuenta beneficiaria y monto, Banxico sólo muestra el estado del pago.</p>
+</div>
+
+{% elif herramienta == "costos" %}
+<div class="tarjeta">
+  <form data-api="costos" data-render="costos" data-salida="#cx-costos" class="form-fila">
+    <label>Monto del cobro<input name="monto" inputmode="decimal" value="500.00" required></label>
+    <div><button class="btn btn-acento">Comparar</button></div>
+  </form>
+  <div id="cx-costos" class="cx-res">
+    <div class="tabla-scroll"><table class="tabla cx-tabla">
+      <thead><tr><th>Riel</th><th>Tarifa publicada</th><th class="num">Comisión</th><th class="num">Te queda</th><th>Fuente</th></tr></thead>
+      <tbody>
+      {% for f in filas_costos %}
+        <tr{% if f.en_mistique %} class="cx-ya"{% endif %}>
+          <td>{{ f.riel }}<small>{{ f.nota }}</small></td>
+          <td>{{ f.tarifa }}</td>
+          <td class="num">{% if f.comision_c is not none %}{{ f.comision_c|pesos }}<small>{{ f.pct }}</small>{% else %}—{% endif %}</td>
+          <td class="num">{% if f.neto_c is not none %}{{ f.neto_c|pesos }}{% else %}—{% endif %}</td>
+          <td><a href="{{ f.fuente }}" target="_blank" rel="noopener noreferrer">ver</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  </div>
+</div>
+<p class="cx-nota mt">Montos de ejemplo con las tarifas estándar publicadas (con IVA donde el proveedor lo indica aparte); tu contrato puede tener otras. Mistique sólo cobra con CoDi: los demás rieles requieren cuenta propia con cada proveedor.</p>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}<script src="/static/conectores.js" defer></script>{% endblock %}

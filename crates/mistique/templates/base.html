@@ -6,36 +6,39 @@
 <title>{% block titulo %}Mistique{% endblock %}{% if org %} · {{ org.nombre }}{% endif %}</title>
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/static/mistique.css">
+<meta name="theme-color" content="#04050A">
+<script src="/static/transformacion.js"></script>
 <meta name="csrf" content="{{ sesion.csrf }}">
 {% block cabeza %}{% endblock %}
 </head>
 <body class="{% if org %}con-org giro-{{ giro.id }}{% endif %} {% block clase_body %}{% endblock %}"
-      style="--acento: {{ org.color if org else '#7C5CFF' }};"
+      style="--acento: {{ (giro.color if giro else org.color) if org else '#4D7CFF' }};"
       {% if org %}data-org="{{ org.id }}"{% endif %}>
-<div class="niebla" aria-hidden="true"></div>
+<a class="salto" href="#contenido">Saltar al contenido</a>
+<div class="niebla" aria-hidden="true"><div class="escamas"></div></div>
 <aside class="lateral">
-  <a class="marca" href="/">
-    <span class="marca-logo" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M4 26 L10 6 L16 18 L22 6 L28 26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+  <a class="marca" href="/" aria-label="Mistique · inicio">
+    <span class="marca-logo" aria-hidden="true">{% include "_marca.svg" %}</span>
     <span class="marca-texto">Mistique</span>
   </a>
   {% if org %}
   <div class="forma-actual">
-    <span class="forma-icono">{{ giro.icono }}</span>
+    <span class="forma-icono" aria-hidden="true">{{ giro.icono }}</span>
     <div><small>Forma actual</small><strong>{{ giro.nombre }}</strong></div>
   </div>
-  <nav class="nav">
+  <nav class="nav" aria-label="Módulos">
     {% for m in nav %}
-    <a href="/o/{{ org.id }}{% if m.ruta %}/{{ m.ruta }}{% endif %}" class="{% if modulo == m.id %}activo{% endif %}" title="{{ m.descripcion }}">
-      <span class="nav-ico">{{ m.icono }}</span><span>{{ m.titulo }}</span>
+    <a href="/o/{{ org.id }}{% if m.ruta %}/{{ m.ruta }}{% endif %}" class="{% if modulo == m.id %}activo{% endif %}" {% if modulo == m.id %}aria-current="page"{% endif %} title="{{ m.descripcion }}">
+      <span class="nav-ico" aria-hidden="true">{{ m.icono }}</span><span>{{ m.titulo }}</span>
     </a>
     {% endfor %}
-    <a href="/o/{{ org.id }}/config" class="{% if modulo == 'config' %}activo{% endif %}"><span class="nav-ico">⚙</span><span>Configuración</span></a>
+    <a href="/o/{{ org.id }}/config" class="{% if modulo == 'config' %}activo{% endif %}"><span class="nav-ico" aria-hidden="true">⚙</span><span>Configuración</span></a>
   </nav>
   {% else %}
-  <nav class="nav">
-    <a href="/" class="{% if modulo == 'inicio' %}activo{% endif %}"><span class="nav-ico">◎</span><span>Mis negocios</span></a>
-    {% if sesion.admin %}<a href="/voz" class="{% if modulo == 'voz' %}activo{% endif %}"><span class="nav-ico">🎙</span><span>Estudio de voz</span></a>
-    <a href="/accesos" class="{% if modulo == 'accesos' %}activo{% endif %}"><span class="nav-ico">⚿</span><span>Accesos</span></a>{% endif %}
+  <nav class="nav" aria-label="Módulos">
+    <a href="/" class="{% if modulo == 'inicio' %}activo{% endif %}"><span class="nav-ico" aria-hidden="true">◎</span><span>Mis negocios</span></a>
+    {% if sesion.admin %}<a href="/voz" class="{% if modulo == 'voz' %}activo{% endif %}"><span class="nav-ico" aria-hidden="true">🎙</span><span>Estudio de voz</span></a>
+    <a href="/accesos" class="{% if modulo == 'accesos' %}activo{% endif %}"><span class="nav-ico" aria-hidden="true">⚿</span><span>Accesos</span></a>{% endif %}
   </nav>
   {% endif %}
   <div class="lateral-pie">
@@ -46,7 +49,7 @@
     <a class="salir" href="/salir">Salir ({{ sesion.rol }})</a>
   </div>
 </aside>
-<main class="contenido">
+<main class="contenido" id="contenido" tabindex="-1">
   {% if org %}
   <header class="barra">
     <div>
@@ -55,7 +58,7 @@
     </div>
     <div class="barra-acciones">
       {% if org.modo_demo %}<span class="chip chip-demo" title="En modo demo, CoDi cobra como máximo {{ tope_demo|pesos }} aunque el concepto valga más.">Modo demo · CoDi cobra {{ tope_demo|pesos }}</span>{% endif %}
-      <a class="btn btn-acento" href="/o/{{ org.id }}/caja">⌁ Cobrar con CoDi</a>
+      <a class="btn btn-acento" href="/o/{{ org.id }}/caja"><span aria-hidden="true">⌁</span> Cobrar con CoDi</a>
     </div>
   </header>
   {% endif %}

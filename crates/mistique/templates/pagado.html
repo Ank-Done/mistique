@@ -1,11 +1,18 @@
 {% extends "publico.html" %}
 {% block titulo %}Pago recibido · {{ org }}{% endblock %}
-{% block acento %}{{ color }}{% endblock %}
+{% block acento %}{% set legado = {"#22C3A6": "#5CC8FF", "#F5B43C": "#E86BD0", "#FF6B5A": "#FF5A7A", "#7C5CFF": "#9A6BFF", "#38BDF8": "#4D7CFF"} %}{{ legado[color] or color }}{% endblock %}
+{% block cabeza %}<style>
+.pagado-tarjeta { animation: materializa .8s var(--ease-sale) both; }
+.pagado-forma { width: 64px; height: 64px; margin: 0 auto 14px; animation: vt-marca .9s var(--ease-resorte) both; }
+.pagado-forma svg { width: 100%; height: 100%; }
+.pagado-tarjeta .sello { animation: sello .6s var(--ease-resorte) .45s both; }
+</style>{% endblock %}
 {% block contenido %}
 <div class="centro">
-  <div class="tarjeta" style="max-width: 460px; text-align: center">
-    <div class="sello" style="font-size: 3rem">✓</div>
-    <h1>¡Gracias!</h1>
+  <div class="tarjeta pagado-tarjeta" style="max-width: 460px; text-align: center">
+    <div class="pagado-forma" aria-hidden="true">{% include "_marca.svg" %}</div>
+    {% if estado == "pagado" %}<div class="sello">✓ PAGADO</div>{% else %}<div class="pulso">Confirmando con tu banco…</div>{% endif %}
+    <h1 class="mt">¡Gracias!</h1>
     <p>Tu pago para <strong>{{ org }}</strong> por <em>{{ concepto }}</em> {% if estado == "pagado" %}ya está confirmado.{% else %}se está confirmando con tu banco vía CoDi.{% endif %}</p>
     <p class="tenue">Recibirás tu comprobante del negocio. Cobro procesado con CoDi · pey.</p>
   </div>

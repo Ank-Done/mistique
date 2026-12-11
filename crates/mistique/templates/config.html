@@ -2,17 +2,29 @@
 {% block titulo %}Configuración{% endblock %}
 {% block contenido %}
 <div class="rejilla-2">
-  <form class="tarjeta form-pila" method="post" action="/o/{{ org.id }}/config">
+  <form class="tarjeta form-pila" method="post" action="/o/{{ org.id }}/config" id="config-forma" data-giro="{{ org.giro }}" data-plugins="{{ org.plugins }}">
     <h2>Negocio y forma</h2>
     <label>Nombre comercial <input name="nombre" value="{{ org.nombre }}" required></label>
     <div class="form-fila"><label>Razón social <input name="razon_social" value="{{ org.razon_social }}"></label><label>RFC <input name="rfc" value="{{ org.rfc }}" maxlength="13"></label></div>
     <label>Giro: cambia la forma de Mistique
-      <select name="giro">{% for g in giros %}<option value="{{ g.id }}" {% if g.id == org.giro %}selected{% endif %}>{{ g.icono }} {{ g.nombre }}</option>{% endfor %}</select>
+      <select name="giro" id="giro-select" aria-describedby="forma-previa-ayuda">{% for g in giros %}<option value="{{ g.id }}" {% if g.id == org.giro %}selected{% endif %}
+        data-color="{{ g.color }}" data-icono="{{ g.icono }}" data-nombre="{{ g.nombre }}" data-lema="{{ g.lema }}"
+        data-modulos="{% for m in g.modulos %}{{ m.id }}|{{ m.icono }}|{{ m.titulo }}{% if not loop.last %};{% endif %}{% endfor %}">{{ g.icono }} {{ g.nombre }}</option>{% endfor %}</select>
     </label>
-    <small class="tenue">Al cambiar de giro se encienden otros módulos y se agrega el catálogo base del giro nuevo. Los datos existentes se conservan.</small>
+    <div class="forma-previa" id="forma-previa" style="--previa: {{ giro.color }}">
+      <div class="forma-previa-cab">
+        <span class="forma-icono" id="fp-icono" aria-hidden="true">{{ giro.icono }}</span>
+        <div><small class="tenue" id="fp-estado">Forma actual</small><strong style="display: block" id="fp-nombre">{{ giro.nombre }}</strong></div>
+      </div>
+      <p class="tenue" style="margin: 0 0 10px; font-size: .88rem" id="fp-lema">{{ giro.lema }}</p>
+      <ul class="modulos-previa" id="fp-modulos" aria-label="Módulos de esta forma">
+        {% for m in nav %}<li data-id="{{ m.id }}" style="view-transition-name: mp-{{ m.id }}"><span aria-hidden="true">{{ m.icono }}</span>{{ m.titulo }}</li>{% endfor %}
+      </ul>
+    </div>
+    <small class="tenue" id="forma-previa-ayuda">Elige otro giro y mira la nueva forma antes de guardar. Al guardar se encienden sus módulos y se agrega el catálogo base del giro nuevo; los datos existentes se conservan.</small>
     <label class="check"><input type="checkbox" name="modo_demo" {% if org.modo_demo %}checked{% endif %} {% if not sesion.admin %}disabled{% endif %}> Modo demo (CoDi cobra como máximo {{ tope_demo|pesos }}){% if not sesion.admin %} · sólo el dueño puede apagarlo{% endif %}</label>
     {% if not sesion.admin %}<input type="hidden" name="modo_demo" value="on">{% endif %}
-    <div><button class="btn btn-acento">Guardar</button></div>
+    <div><button class="btn btn-acento" id="guardar-forma">Guardar</button></div>
   </form>
 
   <section class="tarjeta form-pila">
@@ -38,3 +50,46 @@
   </section>
 </div>
 {% endblock %}
+{% block scripts %}<script>
+(() => {
+  const T = window.Transformacion;
+  const f = document.getElementById('config-forma'), sel = document.getElementById('giro-select');
+  const previa = document.getElementById('forma-previa'), lista = document.getElementById('fp-modulos');
+  const original = f.dataset.giro, plugins = (f.dataset.plugins || '').trim();
+  const actuales = [...lista.children].map((li) => ({ id: li.dataset.id, icono: li.firstElementChild.textContent, titulo: li.textContent.slice(li.firstElementChild.textContent.length) }));
+  const clasesGiro = [...sel.options].map((o) => 'giro-' + o.value);
+  const pinta = (mods) => {
+    lista.replaceChildren(...mods.map((m) => {
+      const li = document.createElement('li');
+      li.dataset.id = m.id; li.style.viewTransitionName = 'mp-' + m.id;
+      const ico = document.createElement('span'); ico.setAttribute('aria-hidden', 'true'); ico.textContent = m.icono;
+      li.append(ico, m.titulo);
+      return li;
+    }));
+  };
+  // Vista previa en vivo: el cromo se re-tiñe, cambia la piel (textura) y los módulos se reacomodan.
+  sel.addEventListener('change', () => {
+    const o = sel.selectedOptions[0], d = o.dataset;
+    const delGiro = d.modulos.split(';').map((x) => { const [id, icono, titulo] = x.split('|'); return { id, icono, titulo }; });
+    // Con plugins a la medida se conservan los módulos encendidos, con el vocabulario del giro nuevo.
+    const mods = plugins ? actuales.map((m) => delGiro.find((g) => g.id === m.id) || m) : delGiro;
+    // Los conectores de pago vienen en toda forma.
+    const con = actuales.find((m) => m.id === 'conectores');
+    if (con && !mods.some((m) => m.id === 'conectores')) mods.push(con);
+    T.transicion(() => {
+      previa.style.setProperty('--previa', d.color);
+      document.getElementById('fp-icono').textContent = d.icono;
+      document.getElementById('fp-nombre').textContent = d.nombre;
+      document.getElementById('fp-lema').textContent = d.lema;
+      document.getElementById('fp-estado').textContent = o.value === original ? 'Forma actual' : 'Vista previa · guarda para transformar';
+      pinta(o.value === original ? actuales : mods);
+      document.body.classList.remove(...clasesGiro); document.body.classList.add('giro-' + o.value);
+      document.body.style.setProperty('--acento', d.color);
+    });
+  });
+  // Si el giro cambió, el tablero llegará transformándose.
+  f.addEventListener('submit', () => {
+    if (sel.value !== original) T.marcar(T.origenDe(null, document.getElementById('guardar-forma')));
+  });
+})();
+</script>{% endblock %}

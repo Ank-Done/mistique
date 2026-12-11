@@ -5,28 +5,53 @@
 .contenido { padding: 0; } .barra { display: none; }
 .kiosco { min-height: 100vh; display: grid; place-items: center; text-align: center; padding: 24px; }
 .kiosco h1 { font-size: clamp(1.4rem, 3vw, 2.2rem); margin-bottom: 4px; }
-.kiosco .cobro-qr { width: min(420px, 80vw); }
-.pasos { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; color: var(--tenue); margin-top: 22px; font-size: .95rem; }
-.pasos b { color: var(--acento); }
+.kiosco .cobro-qr { width: min(420px, 80vw); border-radius: 28px; padding: 20px; }
+.kiosco-marca { display: inline-flex; align-items: center; gap: 10px; color: var(--tenue); margin-bottom: 10px; }
+.kiosco-marca svg { width: 30px; height: 30px; }
+.pasos { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; color: var(--tenue); margin-top: 22px; font-size: 1rem; padding: 0; list-style: none; }
+.pasos li { display: inline-flex; align-items: center; gap: 8px; animation: materializa .6s var(--ease-sale) backwards; animation-delay: calc(900ms + var(--i) * 140ms); }
+.pasos b { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--grad-marca); color: #fff; font-size: .9rem; }
 .es-pagado .sello { font-size: clamp(2.4rem, 8vw, 5rem); }
+.es-pagado .pasos { display: none; }
+.kiosco .recibo { max-width: 420px; }
+.kiosco .monto-grande { font-size: clamp(2.6rem, 7vw, 4.6rem); }
 </style>{% endblock %}
 {% block contenido %}
-<div class="kiosco {% if c.estado == 'pagado' %}es-pagado{% endif %}" id="kiosco" data-id="{{ c.id }}">
+<div class="kiosco {% if c.estado == 'pagado' %}es-pagado{% endif %}" id="kiosco" data-id="{{ c.id }}" data-estado="{{ c.estado }}">
   <div>
-    <small class="tenue">{{ org.nombre }}</small>
+    <div class="kiosco-marca" aria-hidden="true">{% with mq = "-k" %}{% include "_marca.svg" %}{% endwith %}<span>{{ org.nombre }}</span></div>
     <h1>{{ c.concepto }}</h1>
     <div class="monto-grande">{{ c.monto_cobrado_c|pesos if c.monto_cobrado_c else "Monto libre" }}</div>
-    <div class="pagado-sello"><div class="sello">✓ ¡Pago recibido!</div><p>Gracias. Tu comprobante ya está listo.</p></div>
-    <div class="cobro-qr mt">{{ c.qr_string|qr_svg }}</div>
-    <div class="pasos"><span><b>1</b> Abre la app de tu banco</span><span><b>2</b> Elige CoDi / Cobro QR</span><span><b>3</b> Escanea y autoriza</span></div>
+    <div class="pagado-sello" aria-live="polite">
+      <div class="sello" id="sello">✓ ¡Pago recibido!</div>
+      <div class="recibo" role="group" aria-label="Comprobante">
+        <h3>{{ org.nombre }} · Comprobante CoDi</h3>
+        <dl><dt>Concepto</dt><dd>{{ c.concepto }}</dd><dt>Referencia</dt><dd class="mono">{{ c.num_ref }}</dd></dl>
+        <div class="entre"><span class="recibo-total">{{ c.monto_cobrado_c|pesos if c.monto_cobrado_c else "Pagado" }}</span><span>Gracias. Tu comprobante ya está listo.</span></div>
+      </div>
+    </div>
+    <div class="cobro-qr mt" id="forma" role="img" aria-label="Código QR CoDi para pagar">{{ c.qr_string|qr_svg }}</div>
+    <ol class="pasos"><li style="--i: 0"><b>1</b> Abre la app de tu banco</li><li style="--i: 1"><b>2</b> Elige CoDi / Cobro QR</li><li style="--i: 2"><b>3</b> Escanea y autoriza</li></ol>
     <p class="pulso mt">Esperando tu pago</p>
   </div>
 </div>
 {% endblock %}
 {% block scripts %}<script>
 (() => {
+  const T = window.Transformacion;
   const k = document.getElementById('kiosco'), id = k.dataset.id;
-  const revisar = () => fetch(`/o/${Mistique.org}/cobros/${id}/estado`).then(r => r.json()).then(r => { if (r.estado === 'pagado') k.classList.add('es-pagado'); }).catch(() => {});
+  const forma = document.getElementById('forma'), sello = document.getElementById('sello');
+  if (k.dataset.estado !== 'pagado') T.escamas(forma, { modo: 'revela', dur: 1400, r: 14, cubierta: '#04050A' });
+  let marcando = false;
+  const pagado = async () => {
+    if (marcando || k.classList.contains('es-pagado')) return;
+    marcando = true;
+    forma.style.viewTransitionName = 'forma-cobro';
+    await T.escamas(forma, { modo: 'cubre', dur: 800, r: 14, paleta: ['#4D7CFF', '#D4163C', '#2EDB8F'], cubierta: '#2EDB8F' });
+    await T.transicion(() => { forma.style.viewTransitionName = ''; sello.style.viewTransitionName = 'forma-cobro'; k.classList.add('es-pagado'); });
+    sello.style.viewTransitionName = '';
+  };
+  const revisar = () => fetch(`/o/${Mistique.org}/cobros/${id}/estado`).then(r => r.json()).then(r => { if (r.estado === 'pagado') pagado(); }).catch(() => {});
   document.addEventListener('mistique:evento', (e) => { if (e.detail.cobro_id === id) revisar(); });
   setInterval(revisar, 4000);
 })();

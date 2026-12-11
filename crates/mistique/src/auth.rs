@@ -43,6 +43,7 @@ fn firma(secreto: &[u8], datos: &str) -> String {
     B64.encode(mac.finalize().into_bytes())
 }
 
+#[cfg(test)]
 pub fn emitir(secreto: &[u8], rol: &str, ahora: i64) -> String {
     emitir_org(secreto, rol, None, ahora)
 }

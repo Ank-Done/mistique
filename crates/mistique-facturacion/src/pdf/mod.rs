@@ -76,32 +76,44 @@ impl Color {
     }
 }
 
-/// Palette of `pdf_invoice.py` (shared by certificates).
+/// Identidad visual del recibo.
 pub mod palette {
+    // Identidad Mistique: negro abismo, azul profundo, carmesí y blanco.
     use super::Color;
+    /// Negro abismo (bandas de encabezado y texto principal sobre claro).
     pub fn dark() -> Color {
-        Color::hex("#0E1116")
+        Color::hex("#070A16")
     }
+    /// Panel azul noche (banda del total).
     pub fn panel() -> Color {
-        Color::hex("#161B22")
+        Color::hex("#121A36")
     }
+    /// Azul de marca (antes cian). 4.8:1 sobre `light()`, 3.8:1 sobre `dark()` en texto grande.
     pub fn cyan() -> Color {
-        Color::hex("#38BDF8")
+        Color::hex("#2F5BFF")
+    }
+    /// Carmesí de marca: filetes y detalles; nunca significa error.
+    pub fn crimson() -> Color {
+        Color::hex("#D4163C")
+    }
+    /// Carmesí claro para texto sobre `dark()` (≈7:1).
+    pub fn crimson_light() -> Color {
+        Color::hex("#FF6B81")
     }
     pub fn green() -> Color {
-        Color::hex("#34D399")
+        Color::hex("#13784A")
     }
     pub fn amber() -> Color {
         Color::hex("#F5B43C")
     }
     pub fn light() -> Color {
-        Color::hex("#F4F6F8")
+        Color::hex("#F5F7FF")
     }
     pub fn grey() -> Color {
-        Color::hex("#5B6470")
+        Color::hex("#545D7A")
     }
     pub fn line() -> Color {
-        Color::hex("#D7DCE2")
+        Color::hex("#D5DAEA")
     }
 }
 

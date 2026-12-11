@@ -1,19 +1,63 @@
 {% extends "base.html" %}
 {% block titulo %}Comprobantes{% endblock %}
 {% block contenido %}
+<div class="facturas-rejilla">
 <section class="tarjeta">
   <div class="tarjeta-titulo">
     <div><h2>Comprobantes CFDI-ready</h2><small class="tenue">Se emiten solos cuando pey confirma el pago CoDi. Incluyen importe con letra y la referencia CoDi; listos para timbrar con tu PAC.</small></div>
     <div class="kpi" style="text-align: right"><small>Total amparado</small><strong>{{ total|pesos }}</strong></div>
   </div>
   <div class="tabla-scroll"><table class="tabla">
-    <thead><tr><th>Folio</th><th>Fecha</th><th>Receptor</th><th>Concepto</th><th>Referencia CoDi</th><th class="num">Importe</th><th></th></tr></thead>
-    <tbody>
+    <caption class="sr">Comprobantes emitidos. Pasa el cursor o enfoca una fila para ver la vista previa.</caption>
+    <thead><tr><th>Folio</th><th>Fecha</th><th>Receptor</th><th>Concepto</th><th>Referencia CoDi</th><th class="num">Importe</th><th><span class="sr">PDF</span></th></tr></thead>
+    <tbody class="materializa" id="facturas">
     {% for f in facturas %}
-    <tr><td class="mono">{{ f.folio }}</td><td>{{ f.emitida|fecha }} {{ f.emitida|hora }}</td><td>{{ f.cliente_nombre }}<br><small class="mono tenue">{{ f.cliente_rfc }}</small></td><td>{{ f.concepto }}</td><td class="mono" style="font-size: .78rem">{{ f.referencia }}</td><td class="num">{{ f.monto_c|pesos }}</td><td><a class="btn btn-chico" target="_blank" href="/o/{{ org.id }}/facturas/{{ f.folio }}.pdf">PDF</a></td></tr>
+    <tr style="--i: {{ loop.index0 }}" tabindex="0" data-folio="{{ f.folio }}" data-fecha="{{ f.emitida|fecha }} {{ f.emitida|hora }}" data-receptor="{{ f.cliente_nombre }}" data-rfc="{{ f.cliente_rfc }}" data-concepto="{{ f.concepto }}" data-ref="{{ f.referencia }}" data-importe="{{ f.monto_c|pesos }}">
+      <td class="mono">{{ f.folio }}</td><td>{{ f.emitida|fecha }} {{ f.emitida|hora }}</td><td>{{ f.cliente_nombre }}<br><small class="mono tenue">{{ f.cliente_rfc }}</small></td><td>{{ f.concepto }}</td><td class="mono" style="font-size: .78rem">{{ f.referencia }}</td><td class="num">{{ f.monto_c|pesos }}</td><td><a class="btn btn-chico" target="_blank" href="/o/{{ org.id }}/facturas/{{ f.folio }}.pdf" aria-label="PDF del comprobante {{ f.folio }}">PDF</a></td></tr>
     {% else %}<tr><td colspan="7" class="vacio">Todavía no hay comprobantes. Aparecen en cuanto entra el primer pago CoDi.</td></tr>{% endfor %}
     </tbody>
   </table></div>
 </section>
+<aside class="vista-recibo" aria-live="polite" aria-label="Vista previa del comprobante">
+  <div class="vista-recibo-giro" id="giro-recibo">
+    <div class="vista-recibo-cara anverso">
+      <div style="width: 72px; height: 72px" aria-hidden="true">{% with mq = "-v" %}{% include "_marca.svg" %}{% endwith %}</div>
+      <p><strong>Vista previa</strong></p>
+      <p>Pasa el cursor sobre un comprobante y aquí se transforma en su recibo.</p>
+    </div>
+    <div class="vista-recibo-cara reverso"><div class="recibo" id="recibo-vista"></div></div>
+  </div>
+</aside>
+</div>
 {% endblock %}
-{% block scripts %}<script>document.addEventListener('mistique:evento', (e) => { if (e.detail.tipo === 'factura') setTimeout(() => location.reload(), 800); });</script>{% endblock %}
+{% block scripts %}<script>
+(() => {
+  const giro = document.getElementById('giro-recibo'), recibo = document.getElementById('recibo-vista');
+  const h = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const llenar = (d) => {
+    recibo.innerHTML = `<h3>Comprobante · folio ${h(d.folio)}</h3>
+      <dl><dt>Fecha</dt><dd>${h(d.fecha)}</dd><dt>Receptor</dt><dd>${h(d.receptor)}</dd>${d.rfc ? `<dt>RFC</dt><dd class="mono">${h(d.rfc)}</dd>` : ''}
+      <dt>Concepto</dt><dd>${h(d.concepto)}</dd><dt>Ref. CoDi</dt><dd class="mono" style="font-size: .75rem; word-break: break-all">${h(d.ref)}</dd></dl>
+      <div class="entre"><span class="recibo-total">${h(d.importe)}</span><span class="chip chip-pagado">pagado</span></div>`;
+  };
+  // Cada comprobante «voltea» la tarjeta: al girar media vuelta cambia el contenido de la cara oculta.
+  let actual = null, temporizador = 0;
+  const ver = (tr) => {
+    if (!tr || tr === actual) return;
+    document.querySelectorAll('tr.viendo').forEach((x) => x.classList.remove('viendo'));
+    tr.classList.add('viendo');
+    clearTimeout(temporizador);
+    if (!actual) { llenar(tr.dataset); giro.classList.add('volteado'); actual = tr; return; }
+    actual = tr;
+    if (Transformacion.quieto()) { llenar(tr.dataset); return; }
+    giro.classList.remove('volteado');
+    temporizador = setTimeout(() => { llenar(tr.dataset); giro.classList.add('volteado'); }, 260);
+  };
+  document.querySelectorAll('tr[data-folio]').forEach((tr) => {
+    tr.addEventListener('mouseenter', () => ver(tr));
+    tr.addEventListener('focus', () => ver(tr));
+    tr.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target === tr) tr.querySelector('a')?.click(); });
+  });
+  document.addEventListener('mistique:evento', (e) => { if (e.detail.tipo === 'factura') setTimeout(() => location.reload(), 800); });
+})();
+</script>{% endblock %}

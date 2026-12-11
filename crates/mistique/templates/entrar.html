@@ -3,20 +3,26 @@
 {% block cabeza %}<style>
 .entrada { display: grid; grid-template-columns: 1.1fr .9fr; gap: 40px; max-width: 1060px; width: 100%; align-items: center; }
 .entrada h1 { font-size: clamp(2.2rem, 5vw, 3.6rem); line-height: 1.02; margin-bottom: 14px; }
-.entrada h1 em { font-style: normal; background: linear-gradient(90deg, #7C5CFF, #22C3A6, #F5B43C, #FF6B5A); -webkit-background-clip: text; background-clip: text; color: transparent; background-size: 300% 100%; animation: mover 8s linear infinite; }
-@keyframes mover { to { background-position: 300% 0; } }
-.formas { display: flex; gap: 8px; flex-wrap: wrap; margin: 18px 0; }
-.formas span { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--borde); background: var(--panel); font-size: .85rem; }
+.entrada h1 em { font-style: normal; background: linear-gradient(90deg, var(--azul-200), var(--azul-400) 30%, var(--carmesi-400) 65%, var(--carmesi-200), var(--azul-200)); -webkit-background-clip: text; background-clip: text; color: transparent; background-size: 200% 100%; animation: mover 7s ease-in-out 2 alternate; }
+@keyframes mover { to { background-position: 100% 0; } }
+.entrada .marca { font-size: 1.6rem; }
+.entrada .marca-logo, .entrada .marca-logo svg { width: 48px; height: 48px; }
+.formas { display: flex; gap: 8px; flex-wrap: wrap; margin: 18px 0; padding: 0; list-style: none; }
+.formas li { --c: var(--acento); display: inline-flex; gap: 6px; align-items: center; padding: 6px 12px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--c) 45%, var(--borde)); background: var(--panel); font-size: .85rem; color: var(--texto);
+  animation: materializa var(--dur-3) var(--ease-sale) backwards; animation-delay: calc(300ms + var(--i) * 90ms); }
+.formas li span { color: var(--c); }
+.entrada form { animation: materializa .7s var(--ease-sale) .15s backwards; }
+.entrada form::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; border-radius: var(--radio) var(--radio) 0 0; background: var(--grad-marca-h); }
 @media (max-width: 820px) { .entrada { grid-template-columns: 1fr; } }
 </style>{% endblock %}
 {% block contenido %}
 <div class="centro">
   <div class="entrada">
     <section>
-      <div class="marca" style="margin-bottom: 26px"><span class="marca-logo"><svg viewBox="0 0 32 32"><path d="M4 26 L10 6 L16 18 L22 6 L28 26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="marca-texto">Mistique</span></div>
+      <div class="marca" style="margin-bottom: 26px"><span class="marca-logo" aria-hidden="true">{% include "_marca.svg" %}</span><span class="marca-texto">Mistique</span></div>
       <h1>Un sistema de cobro que <em>cambia de forma</em> según tu negocio.</h1>
       <p class="tenue">Cobros CoDi sin comisión por transacción, con la API de pey. Dile a Mistique qué eres y se transforma: agenda para tu hospital, colegiaturas para tu escuela, mesas e inventario para tu restaurante.</p>
-      <div class="formas">{% for g in giros %}<span style="color: {{ g.color }}">{{ g.icono }} {{ g.nombre }}</span>{% endfor %}</div>
+      <ul class="formas" aria-label="Formas disponibles">{% for g in giros %}<li class="giro-{{ g.id }}" style="--c: {{ g.color }}; --i: {{ loop.index0 }}"><span aria-hidden="true">{{ g.icono }}</span> {{ g.nombre }}</li>{% endfor %}</ul>
     </section>
     <form class="tarjeta form-pila" method="post" action="/entrar">
       <h2>Entrar</h2>
@@ -26,6 +32,7 @@
       <input type="hidden" name="siguiente" value="{{ siguiente }}">
       <button class="btn btn-acento" type="submit">Entrar a la demo</button>
       <small>Jurado del Hackatón México 2026: las credenciales de prueba vienen en la postulación.</small>
+      <a class="btn" href="/crear">✨ Crea tu Mistique — sin cuenta, en un minuto</a>
     </form>
   </div>
 </div>

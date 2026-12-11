@@ -1,0 +1,54 @@
+{% extends "publico.html" %}
+{% block titulo %}Crea tu Mistique{% endblock %}
+{% block cabeza %}<link rel="stylesheet" href="/static/asistente.css">{% endblock %}
+{% block contenido %}
+<div class="asis" id="asistente">
+  <header class="asis-cabeza">
+    <a class="marca" href="/entrar" title="Volver a la entrada">
+      <span class="marca-logo" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M4 26 L10 6 L16 18 L22 6 L28 26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <span class="marca-texto">Mistique</span>
+    </a>
+    <div class="asis-progreso" id="asis-progreso" role="progressbar" aria-label="Avance" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
+    <span class="asis-paso" id="asis-paso"></span>
+  </header>
+
+  <main class="asis-escena" id="asis-escena" aria-live="polite">
+    <noscript>
+      <form class="tarjeta form-pila asis-sinjs" method="post" action="/crear">
+        <h1>Crea tu Mistique</h1>
+        <p class="tenue">Contesta y Mistique toma la forma de tu negocio.</p>
+        <label>¿Cómo se llama tu negocio? <input name="nombre" maxlength="80" required></label>
+        <label>¿A qué se dedica?
+          <select name="giro">{% for g in giros %}<option value="{{ g.id }}">{{ g.nombre }}</option>{% endfor %}<option value="otro">Otro</option></select>
+        </label>
+        <fieldset class="form-pila"><legend class="tenue">Marca lo que aplica</legend>
+          <label class="check"><input type="checkbox" name="reservas" value="si"> Mis clientes reservan horario</label>
+          <label class="check"><input type="checkbox" name="mensualidades" value="si"> Cobro mensualidades o a plazos</label>
+          <label class="check"><input type="checkbox" name="domicilio" value="si"> Voy a domicilio o recibo pedidos con dirección</label>
+          <label class="check"><input type="checkbox" name="mesas" value="si"> Atiendo en mesas</label>
+          <label class="check"><input type="checkbox" name="insumos" value="si"> Vendo productos que gastan insumos</label>
+          <label class="check"><input type="checkbox" name="nomina" value="si"> Pago nómina o proveedores</label>
+          <label class="check"><input type="checkbox" name="directorio" value="si"> Necesito directorio de clientes con RFC</label>
+          <label class="check"><input type="checkbox" name="rieles" value="si"> Me interesan SPEI, referencias y CFDI</label>
+        </fieldset>
+        <label>¿Cómo prefieres que te paguen?
+          <select name="cobro"><option value="ambos">Ambos</option><option value="mostrador">En mostrador</option><option value="distancia">A distancia</option></select>
+        </label>
+        <label>Tu usuario <input name="usuario" required pattern="[a-z0-9._\-]{3,24}" autocomplete="username"></label>
+        <label class="check"><input type="checkbox" name="generar" value="si" checked> Generar una clave por mí</label>
+        <label>…o escribe tu clave (mínimo 8) <input name="clave" type="password" autocomplete="new-password"></label>
+        <div class="asis-trampa" aria-hidden="true"><label>No llenar <input name="sitio_web" tabindex="-1" autocomplete="off"></label></div>
+        <button class="btn btn-acento" type="submit">Crear mi Mistique</button>
+      </form>
+    </noscript>
+  </main>
+
+  <footer class="asis-pie">
+    <button class="btn asis-atras" id="asis-atras" type="button" hidden>← Atrás</button>
+    <div class="asis-forma" id="asis-forma" aria-label="Tu forma hasta ahora"></div>
+    <small class="tenue asis-atajos">Teclado: <kbd>1</kbd>–<kbd>6</kbd> elige · <kbd>Enter</kbd> sigue · <kbd>Esc</kbd> regresa</small>
+  </footer>
+</div>
+<script type="application/json" id="asistente-datos">{{ {"giros": giros, "catalogo": catalogo}|tojson }}</script>
+<script src="/static/asistente.js" defer></script>
+{% endblock %}

@@ -8,23 +8,29 @@
 .org-tarjeta strong.m { font-size: 1.4rem; color: var(--texto); }
 .que-eres { margin-top: 28px; }
 .que-eres .giro-tarjeta { cursor: pointer; text-align: left; font: inherit; color: var(--texto); }
-.que-eres .giro-tarjeta.elegido { border-color: var(--c); box-shadow: 0 0 0 2px var(--c); }
+.que-eres .giro-tarjeta.elegido { border-color: var(--c); box-shadow: 0 0 0 2px var(--c), 0 14px 40px color-mix(in srgb, var(--c) 25%, transparent); }
+.que-eres .giro-tarjeta.elegido .ico::after { content: " ✓"; font-size: .9rem; vertical-align: middle; }
+.giros.materializa > * { animation-delay: calc(var(--i, 0) * 70ms); }
+.heroe h1 em { font-style: normal; background: linear-gradient(90deg, var(--azul-200), var(--azul-400) 40%, var(--carmesi-400)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 </style>{% endblock %}
 {% block contenido %}
 <div class="heroe">
   <div>
     <small class="tenue">Hackatón México 2026 · CoDi + pey</small>
-    <h1>Un solo Mistique, muchas formas.</h1>
+    <h1>Un solo Mistique, <em>muchas formas</em>.</h1>
     <p class="tenue" style="max-width: 640px">Cada negocio de abajo usa el mismo motor de cobro CoDi. Lo que cambia es su forma: los módulos, el vocabulario y lo que pasa cuando entra el dinero.</p>
   </div>
-  <a class="btn btn-acento" href="#que-eres">✨ Transformar un negocio nuevo</a>
+  <div style="display:flex;gap:10px;flex-wrap:wrap">
+    <a class="btn btn-acento" href="/crear"><span aria-hidden="true">✨</span> Crea tu Mistique (asistente guiado)</a>
+    <a class="btn" href="#que-eres"><span aria-hidden="true">✦</span> Forma rápida por giro</a>
+  </div>
 </div>
 
-<div class="giros">
+<div class="giros materializa">
   {% for o in orgs %}
   {% set g = giros|selectattr("id", "equalto", o.giro)|first %}
-  <a class="giro-tarjeta org-tarjeta" href="/o/{{ o.id }}" style="--c: {{ o.color }}">
-    <span class="ico">{{ g.icono if g else "✦" }}</span>
+  <a class="giro-tarjeta org-tarjeta giro-{{ o.giro }}" href="/o/{{ o.id }}" style="--c: {{ g.color if g else o.color }}; --i: {{ loop.index0 }}">
+    <span class="ico" aria-hidden="true">{{ g.icono if g else "✦" }}</span>
     <strong>{{ o.nombre }}</strong>
     <small>{{ g.nombre if g else o.giro }}</small>
     <div class="fila-k"><span>Cobrado hoy por CoDi</span><span>{{ o.pendientes }} pendiente{{ "s" if o.pendientes != 1 }}</span></div>
@@ -36,25 +42,49 @@
 <section class="que-eres tarjeta" id="que-eres">
   <h2>¿Qué es tu negocio?</h2>
   <p class="tenue">Escribe el nombre, elige qué eres y Mistique toma esa forma en un segundo: catálogo, módulos y flujo de cobro CoDi listos.</p>
-  <form method="post" action="/nueva" class="form-pila">
+  <form method="post" action="/nueva" class="form-pila" id="nueva">
     <label>Nombre del negocio <input name="nombre" maxlength="80" required placeholder="Ej. Clínica Dental Sonrisa"></label>
     <input type="hidden" name="giro" id="giro-elegido" value="hospital">
-    <div class="giros">
+    <div class="giros" role="radiogroup" aria-label="Forma del negocio">
       {% for g in giros %}
-      <button type="button" class="giro-tarjeta {% if loop.first %}elegido{% endif %}" style="--c: {{ g.color }}" data-giro="{{ g.id }}">
-        <span class="ico">{{ g.icono }}</span><strong>{{ g.nombre }}</strong><small class="tenue">{{ g.lema }}</small>
+      <button type="button" class="giro-tarjeta giro-{{ g.id }} {% if loop.first %}elegido{% endif %}" style="--c: {{ g.color }}" data-giro="{{ g.id }}" role="radio" aria-checked="{{ 'true' if loop.first else 'false' }}">
+        <span class="ico" aria-hidden="true">{{ g.icono }}</span><strong>{{ g.nombre }}</strong><small class="tenue">{{ g.lema }}</small>
       </button>
       {% endfor %}
     </div>
-    <div><button class="btn btn-acento" type="submit">Transformar Mistique</button></div>
+    <div><button class="btn btn-acento" type="submit"><span aria-hidden="true">✦</span> Transformar Mistique</button></div>
   </form>
 </section>
 {% endblock %}
 {% block scripts %}<script>
-document.querySelectorAll('[data-giro]').forEach(b => b.addEventListener('click', () => {
-  document.querySelectorAll('[data-giro]').forEach(x => x.classList.remove('elegido'));
-  b.classList.add('elegido');
-  document.getElementById('giro-elegido').value = b.dataset.giro;
-  document.body.style.setProperty('--acento', getComputedStyle(b).getPropertyValue('--c'));
-}));
+(() => {
+  const T = window.Transformacion, giros = [...document.querySelectorAll('[data-giro]')];
+  const clases = giros.map((b) => 'giro-' + b.dataset.giro);
+  // Elegir una forma re-tiñe el cromo y cambia la piel (textura) de toda la página, en vivo.
+  giros.forEach((b) => b.addEventListener('click', () => {
+    T.transicion(() => {
+      giros.forEach((x) => { x.classList.remove('elegido'); x.setAttribute('aria-checked', 'false'); });
+      b.classList.add('elegido'); b.setAttribute('aria-checked', 'true');
+      document.getElementById('giro-elegido').value = b.dataset.giro;
+      document.body.classList.remove(...clases); document.body.classList.add('giro-' + b.dataset.giro);
+      document.body.style.setProperty('--acento', getComputedStyle(b).getPropertyValue('--c').trim());
+    });
+  }));
+  // Teclado: flechas para moverse entre formas (patrón radiogroup).
+  giros.forEach((b, i) => b.addEventListener('keydown', (e) => {
+    const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!d) return;
+    e.preventDefault();
+    const sig = giros[(i + d + giros.length) % giros.length];
+    sig.focus(); sig.click();
+  }));
+  // Al transformar: la onda de escamas cubre la pantalla y la nueva forma llega revelándose (?nuevo=1).
+  const f = document.getElementById('nueva');
+  f.addEventListener('submit', (e) => {
+    if (T.quieto() || f.dataset.enviando) return;
+    e.preventDefault(); f.dataset.enviando = '1';
+    const btn = f.querySelector('[type=submit]'); btn.classList.add('cargando'); btn.disabled = true;
+    T.metamorfosis({ modo: 'cubre', dur: 700, origen: T.origenDe(null, btn) }).then(() => f.submit());
+  });
+})();
 </script>{% endblock %}

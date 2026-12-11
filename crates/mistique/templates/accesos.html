@@ -17,10 +17,10 @@
   <h2>Cuentas por empresa</h2>
   <div class="tabla-scroll"><table class="tabla">
     <thead><tr><th>Empresa</th><th>Forma</th><th>Usuario</th><th>Clave</th><th></th></tr></thead>
-    <tbody>
+    <tbody class="materializa">
     {% for c in cuentas %}
       {% set g = giros|selectattr("id", "equalto", c.giro)|first %}
-      <tr><td>{{ c.org_nombre or "—" }}</td><td>{{ g.icono if g }} {{ g.nombre if g else c.giro }}{% if c.plugins %} <span class="chip chip-acento">a la medida</span>{% endif %}</td>
+      <tr style="--i: {{ loop.index0 }}"><td>{{ c.org_nombre or "—" }}</td><td>{% if g %}<span aria-hidden="true" style="color: {{ g.color }}">{{ g.icono }}</span> {% endif %}{{ g.nombre if g else c.giro }}{% if c.plugins %} <span class="chip chip-acento">a la medida</span>{% endif %}</td>
       <td class="mono">{{ c.usuario }}</td><td class="mono">{{ c.clave_demo or "(elegida por su creador)" }}</td>
       <td>{% if c.org_id %}<a class="btn btn-chico" href="/o/{{ c.org_id }}">Abrir</a>{% endif %}</td></tr>
     {% endfor %}

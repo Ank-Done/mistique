@@ -12,9 +12,23 @@
     if (!caja) return;
     const el = document.createElement('div');
     el.className = `aviso t-${tipo}`;
-    el.textContent = texto;
+    if (tipo === 'error') el.setAttribute('role', 'alert');
+    const cuerpo = document.createElement('span');
+    cuerpo.textContent = texto;
+    const vida = document.createElement('i');
+    vida.className = 'aviso-vida';
+    vida.style.animationDuration = ms + 'ms';
+    el.append(cuerpo, vida);
     caja.appendChild(el);
-    setTimeout(() => el.remove(), ms);
+    // Sale con su propia animación (o de inmediato si el usuario pidió menos movimiento).
+    const quitar = () => {
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return el.remove();
+      el.classList.add('sale');
+      el.addEventListener('animationend', (e) => { if (e.target === el) el.remove(); });
+      setTimeout(() => el.remove(), 600);
+    };
+    setTimeout(quitar, ms);
+    el.addEventListener('click', quitar);
   }
 
   async function post(url, datos) {

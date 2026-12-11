@@ -215,18 +215,15 @@ pub fn build(d: &InvoiceDoc, assets: &PdfAssets) -> anyhow::Result<Vec<u8>> {
     let row_h = left_h.max(right_h) + 2.0 * pad;
     let top = page_h - 16.0 * MM;
     p.rect(x0, top - row_h, head_w, row_h, Some(palette::dark()), None);
-    p.line(
-        x0,
-        top - row_h,
-        x0 + head_w,
-        top - row_h,
-        palette::cyan(),
-        3.0,
-    );
+    // Filete de marca: azul que se transforma en carmesí.
+    let split = x0 + head_w * 0.62;
+    p.line(x0, top - row_h, split, top - row_h, palette::cyan(), 3.0);
+    p.line(split, top - row_h, x0 + head_w, top - row_h, palette::crimson(), 3.0);
+    p.rect(x0, top - row_h, 4.0, row_h, Some(palette::cyan()), None);
     let block_top = top - pad - (row_h - 2.0 * pad - left_h) / 2.0;
     let mut base = first_baseline(block_top, 20.0);
     for line in &brand_lines {
-        p.text(x0 + pad, base, line, brand_font, 20.0, palette::cyan());
+        p.text(x0 + pad, base, line, brand_font, 20.0, white);
         base -= 22.0;
     }
     let sub_top = block_top - brand_lines.len() as f32 * 22.0;
@@ -246,7 +243,7 @@ pub fn build(d: &InvoiceDoc, assets: &PdfAssets) -> anyhow::Result<Vec<u8>> {
         &format!("FOLIO {}", d.folio),
         Font::HelveticaBold,
         12.0,
-        palette::amber(),
+        palette::crimson_light(),
     );
     p.text_right(
         rx,
@@ -390,7 +387,7 @@ pub fn build(d: &InvoiceDoc, assets: &PdfAssets) -> anyhow::Result<Vec<u8>> {
         &amount,
         Font::HelveticaBold,
         13.0,
-        palette::amber(),
+        white,
     );
     y -= total_h + 10.0;
 

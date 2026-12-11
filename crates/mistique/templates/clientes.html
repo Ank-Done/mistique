@@ -3,12 +3,12 @@
 {% block contenido %}
 <div class="rejilla-2">
   <section class="tarjeta">
-    <div class="tarjeta-titulo"><h2>{{ giro.clientes }}</h2><span class="chip">{{ clientes|length }}</span></div>
+    <div class="tarjeta-titulo"><h2>{{ giro.clientes }}</h2><span class="chip chip-acento">{{ clientes|length }} registro{{ "s" if clientes|length != 1 }}</span></div>
     <div class="tabla-scroll"><table class="tabla">
       <thead><tr><th>Nombre</th>{% if giro.id == "escuela" %}<th>Tutor</th><th>Grupo</th><th>Beca</th>{% else %}<th>{{ "Aseguradora" if giro.id == "hospital" else "Plan / grupo" }}</th>{% endif %}<th>Celular</th><th>RFC</th></tr></thead>
-      <tbody>
+      <tbody class="materializa">
       {% for c in clientes %}
-        <tr><td>{{ c.nombre }}</td>
+        <tr style="--i: {{ loop.index0 }}"><td>{{ c.nombre }}</td>
         {% if giro.id == "escuela" %}<td>{{ c.tutor }}</td><td>{{ c.grupo }}</td><td>{{ c.beca_pct ~ "%" if c.beca_pct else "—" }}</td>{% else %}<td>{{ c.grupo or "—" }}</td>{% endif %}
         <td class="mono">{{ c.telefono or "—" }}</td><td class="mono">{{ c.rfc or "—" }}</td></tr>
       {% else %}<tr><td colspan="6" class="vacio">Sin registros.</td></tr>{% endfor %}

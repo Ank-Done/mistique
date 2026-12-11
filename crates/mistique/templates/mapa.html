@@ -1,0 +1,335 @@
+{% extends "base.html" %}
+{% block titulo %}{{ titulo }}{% endblock %}
+{% block cabeza %}
+<link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
+<style>
+/* Colores por estado (variables del sistema visual; nada de paleta propia) */
+.mp .e-nueva, .mp-dlg .e-nueva { --c: var(--aviso); }
+.mp .e-asignada { --c: var(--acento); }
+.mp .e-en_camino { --c: var(--texto); }
+.mp .e-atendida { --c: var(--ok); }
+.mp .e-cancelada { --c: var(--tenue); }
+.mp .e-nuevo { --c: var(--mal); }
+.mp-dot { display: inline-block; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--c, var(--tenue)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c, var(--tenue)) 22%, transparent); }
+
+.mp-cabeza { margin-bottom: 14px; align-items: flex-end; }
+.mp-eyebrow { text-transform: uppercase; letter-spacing: .09em; font-size: .72rem; color: var(--acento); font-weight: 700; }
+.mp-titulo { font-size: clamp(1.2rem, 2vw, 1.5rem); margin: 2px 0 2px; }
+.mp-kpis { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); margin-bottom: 16px; }
+.mp-kpis .tarjeta { margin-top: 0; padding: 14px 16px; }
+.mp-kpis .kpi strong { font-size: 1.5rem; }
+.mp-kpis .kpi small b { color: var(--texto); }
+.kpi.mp-k-mal strong { color: var(--mal); }
+.kpi.mp-k-aviso strong { color: var(--aviso); }
+
+.mp-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 16px; align-items: start; }
+.mp-mapa-caja { position: relative; }
+.mp-mapa { position: relative; z-index: 0; height: calc(100vh - 300px); min-height: 470px; border-radius: var(--radio); border: 1px solid var(--borde); overflow: hidden; background: var(--fondo-2); box-shadow: var(--sombra); }
+.mp-leyenda { position: absolute; z-index: 5; left: 12px; bottom: 26px; display: flex; flex-wrap: wrap; gap: 4px 12px; max-width: calc(100% - 24px); padding: 7px 11px; border-radius: 11px; font-size: .74rem; color: var(--tenue);
+  background: color-mix(in srgb, var(--panel) 88%, transparent); border: 1px solid var(--borde); backdrop-filter: blur(6px); pointer-events: none; }
+.mp-leyenda span { display: inline-flex; align-items: center; gap: 6px; }
+.mp-leyenda .mp-anillo { width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 0 2px var(--ok); }
+.mp-eligiendo-aviso { display: none; position: absolute; z-index: 6; top: 14px; left: 50%; transform: translateX(-50%); align-items: center; gap: 10px; padding: 9px 12px 9px 16px; border-radius: 999px;
+  background: var(--panel); border: 1px solid var(--acento); box-shadow: 0 8px 30px color-mix(in srgb, var(--acento) 35%, transparent); font-weight: 600; white-space: nowrap; }
+body.mp-eligiendo .mp-eligiendo-aviso { display: flex; }
+body.mp-eligiendo #mp-mapa, body.mp-eligiendo #mp-mapa * { cursor: crosshair !important; }
+
+/* Panel lateral */
+.mp-panel { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 10px; height: calc(100vh - 300px); min-height: 470px; padding: 14px; }
+.mp-seg { display: inline-flex; border: 1px solid var(--borde); border-radius: 11px; overflow: hidden; background: var(--panel-2); }
+.mp-seg button { flex: 1; padding: 7px 12px; color: var(--tenue); font: inherit; font-weight: 600; font-size: .85rem; background: none; border: 0; cursor: pointer; white-space: nowrap; }
+.mp-seg > * + * { border-left: 1px solid var(--borde); }
+.mp-seg button:hover { color: var(--texto); }
+.mp-seg .activo { color: #0B0B14; background: var(--acento); }
+.mp-tabs { display: flex; }
+.mp-filtros { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.mp-filtros select { padding: 7px 9px; font-size: .86rem; min-width: 0; }
+.mp-filtros .mp-seg { grid-column: 1 / -1; }
+.mp-cuenta { font-size: .78rem; color: var(--tenue); }
+.mp-lista, .mp-ruta-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.mp-scroll { flex: 1; min-height: 0; overflow: auto; margin: 0 -4px; padding: 0 4px; }
+.mp-item { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 10px; border-radius: 12px; border: 1px solid var(--borde); background: var(--fondo-2); cursor: pointer; transition: border-color .15s, background .15s; }
+.mp-item:hover, .mp-item:focus-visible, .mp-item.activo { border-color: var(--acento); outline: none; }
+.mp-item.activo { background: color-mix(in srgb, var(--acento) 9%, var(--fondo-2)); }
+.mp-item .mp-dot { margin-top: 5px; }
+.mp-item strong { display: block; font-size: .9rem; line-height: 1.25; }
+.mp-item small { display: block; font-size: .76rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mp-item.e-cancelada strong { text-decoration: line-through; color: var(--tenue); }
+.mp-item-der { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; font-size: .8rem; font-variant-numeric: tabular-nums; }
+.mp-item-der .chip { font-size: .68rem; padding: 2px 8px; }
+.mp-item.recien, .mp-ruta-lista li.recien { animation: destello 2.4s ease; }
+
+/* Ruta del día */
+.mp-ruta-form { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.mp-ruta-form select, .mp-ruta-form input { padding: 7px 9px; font-size: .86rem; min-width: 0; color-scheme: dark; }
+.mp-ruta-form .btn { grid-column: 1 / -1; }
+.mp-ruta-resumen { margin: 10px 0 8px; font-size: .88rem; }
+.mp-ruta-lista li { display: grid; grid-template-columns: 26px minmax(0, 1fr) 12px; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 11px; border: 1px solid var(--borde); background: var(--fondo-2); cursor: pointer; }
+.mp-ruta-lista li:hover { border-color: var(--acento); }
+.mp-ruta-lista strong { display: block; font-size: .86rem; }
+.mp-ruta-lista small { display: block; font-size: .75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mp-ruta-lista li.e-atendida strong { text-decoration: line-through; color: var(--tenue); }
+.mp-num { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--acento); color: #0B0B14; font-weight: 800; font-size: .76rem; border: 2px solid #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, .5); }
+.mp-nota { font-size: .76rem; margin: 10px 0; }
+
+/* Marcadores */
+.mp-icono { background: none !important; border: 0 !important; }
+.mp-m { --c: var(--tenue); position: relative; display: block; width: 34px; height: 42px; }
+.mp-pin { position: absolute; left: 3px; top: 2px; width: 28px; height: 28px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: var(--c); border: 2px solid #fff;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, .55); display: grid; place-items: center; transition: transform .2s; }
+.mp-pin i { transform: rotate(45deg); font-style: normal; font-weight: 800; font-size: .64rem; letter-spacing: -.02em; color: #0B0B14; }
+.mp-m:hover .mp-pin { transform: rotate(-45deg) scale(1.12); }
+.mp-m.e-cancelada { opacity: .55; }
+.mp-m.e-en_camino .mp-pin::before { content: ""; position: absolute; inset: -7px; border-radius: inherit; border: 2px solid var(--c); animation: mp-onda 1.6s ease-out infinite; }
+.mp-m.pagada .mp-pin { box-shadow: 0 0 0 3px var(--ok), 0 0 20px var(--ok); }
+.mp-badge { position: absolute; top: -5px; right: -4px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 99px; background: var(--mal); color: #fff; font-size: .66rem; font-weight: 800; display: grid; place-items: center; border: 2px solid var(--fondo); }
+.mp-codi { position: absolute; left: 50%; bottom: -9px; transform: translateX(-50%); white-space: nowrap; font-size: .58rem; font-weight: 800; padding: 1px 6px; border-radius: 99px; background: var(--ok); color: #0B0B14; box-shadow: 0 2px 6px rgba(0, 0, 0, .5); }
+.mp-m.cobrar .mp-codi, .mp-m.espera .mp-codi { background: var(--aviso); }
+.mp-m.espera .mp-codi { animation: late 1.4s infinite; }
+.mp-m.recien { animation: mp-salto .8s cubic-bezier(.2, 1.6, .4, 1) 3; }
+@keyframes mp-onda { from { opacity: .9; transform: scale(.8); } to { opacity: 0; transform: scale(1.6); } }
+@keyframes mp-salto { 50% { transform: translateY(-16px) scale(1.25); } }
+
+/* Leaflet con el tema de Mistique */
+.mp .leaflet-container { font: inherit; background: var(--fondo-2); }
+.mp-oscuro .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.88) contrast(.92) saturate(.55); }
+.mp .leaflet-popup-content-wrapper, .mp .leaflet-popup-tip { background: var(--panel); color: var(--texto); border: 1px solid var(--borde); box-shadow: var(--sombra); }
+.mp .leaflet-popup-content-wrapper { border-radius: 14px; }
+.mp .leaflet-popup-content { margin: 14px 16px; min-width: 260px; font-size: .86rem; line-height: 1.4; }
+.mp .leaflet-container a.leaflet-popup-close-button { color: var(--tenue); top: 6px; right: 6px; }
+.mp .leaflet-bar a, .mp .leaflet-control-layers { background: var(--panel); color: var(--texto); border-color: var(--borde); }
+.mp .leaflet-bar a:hover { background: var(--panel-2); }
+.mp .leaflet-bar { border-color: var(--borde); }
+.mp .leaflet-control-layers-expanded { padding: 8px 12px; }
+.mp .leaflet-container .leaflet-control-attribution { background: color-mix(in srgb, var(--fondo) 78%, transparent); color: var(--tenue); }
+.mp .leaflet-control-attribution a { color: var(--texto); }
+.mp-pop .fila { gap: 6px; }
+.mp-pop h4 { margin: 8px 0 2px; font-size: 1rem; }
+.mp-pop .mp-desc { margin: 2px 0 0; color: var(--tenue); font-size: .82rem; }
+.mp-pop dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 10px; margin: 10px 0; font-size: .82rem; }
+.mp-pop dt { color: var(--tenue); }
+.mp-pop dd { margin: 0; }
+.mp-pop .mp-ok { color: var(--ok); }
+.mp-asignar { display: flex; gap: 6px; }
+.mp-asignar select { flex: 1; min-width: 0; padding: 5px 8px; font-size: .82rem; }
+.mp-acciones { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.mp-acciones a.btn { text-decoration: none; }
+
+/* Diálogos */
+dialog.mp-dlg { width: min(600px, calc(100vw - 28px)); }
+.mp-dlg-cabeza { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.mp-dlg-cabeza h3 { margin: 6px 0 0; font-size: 1.25rem; }
+.mp-x { background: none; border: 0; color: var(--tenue); font-size: 1.1rem; cursor: pointer; padding: 4px; }
+.mp-buscar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.mp-resultados { list-style: none; margin: 0; padding: 6px; border: 1px solid var(--borde); border-radius: 11px; background: var(--fondo-2); max-height: 170px; overflow: auto; font-size: .82rem; }
+.mp-lugar { display: block; width: 100%; text-align: left; padding: 7px 9px; border: 0; border-radius: 8px; background: none; color: var(--texto); font: inherit; cursor: pointer; }
+.mp-lugar:hover { background: color-mix(in srgb, var(--acento) 16%, transparent); }
+.mp-ubicacion { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 9px 12px; border-radius: 11px; border: 1px dashed var(--borde); font-size: .86rem; color: var(--tenue); }
+.mp-ubicacion.ok { border-style: solid; border-color: color-mix(in srgb, var(--ok) 45%, transparent); color: var(--texto); }
+.mp-pie { display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px; }
+.mp-cobro-flujo { margin: 0; font-size: .82rem; color: var(--tenue); }
+
+@media (max-width: 1100px) {
+  .mp-cuerpo { grid-template-columns: 1fr; }
+  .mp-panel { position: static; height: auto; min-height: 0; }
+  .mp-scroll { max-height: 60vh; }
+  .mp-mapa { height: 62vh; min-height: 360px; }
+}
+</style>
+{% endblock %}
+
+{% block contenido %}
+<section class="mp">
+  <div class="entre mp-cabeza">
+    <div>
+      <span class="mp-eyebrow">⌖ {{ titulo }}</span>
+      <h2 class="mp-titulo">Visitas y servicios a domicilio</h2>
+      <small>Cada solicitud en el mapa, con su técnico, su ruta y su cobro CoDi en sitio. Se actualiza en vivo.</small>
+    </div>
+    <button type="button" class="btn btn-acento" data-acc="nueva">＋ Nueva solicitud</button>
+  </div>
+
+  <div class="mp-kpis">
+    <div class="tarjeta kpi"><small>Abiertas</small><strong data-kpi="abiertas">{{ d.kpis.abiertas }}</strong></div>
+    <div class="tarjeta kpi mp-k-mal"><small>Urgentes</small><strong data-kpi="urgentes">{{ d.kpis.urgentes }}</strong></div>
+    <div class="tarjeta kpi"><small>En camino</small><strong data-kpi="en_camino">{{ d.kpis.en_camino }}</strong></div>
+    <div class="tarjeta kpi verde"><small>Cobradas hoy · <b data-kpi="cobradas_hoy">{{ d.kpis.cobradas_hoy }}</b></small><strong data-kpi="cobrado_hoy_c" data-pesos>{{ d.kpis.cobrado_hoy_c|pesos }}</strong></div>
+    <div class="tarjeta kpi mp-k-aviso"><small>Por cobrar · <b data-kpi="por_cobrar">{{ d.kpis.por_cobrar }}</b></small><strong data-kpi="por_cobrar_c" data-pesos>{{ d.kpis.por_cobrar_c|pesos }}</strong></div>
+  </div>
+
+  <div class="mp-cuerpo">
+    <div class="mp-mapa-caja">
+      <div id="mp-mapa" class="mp-mapa" data-lat="{{ centro_lat }}" data-lng="{{ centro_lng }}" role="application" aria-label="Mapa de solicitudes"></div>
+      <div class="mp-eligiendo-aviso" role="status">📍 Haz clic en el mapa donde está el cliente
+        <button type="button" class="btn btn-chico" data-acc="cancelar-eleccion">Cancelar</button></div>
+      <div class="mp-leyenda" aria-hidden="true">
+        <span class="e-nueva"><i class="mp-dot"></i>Nueva</span>
+        <span class="e-asignada"><i class="mp-dot"></i>Asignada</span>
+        <span class="e-en_camino"><i class="mp-dot"></i>En camino</span>
+        <span class="e-atendida"><i class="mp-dot"></i>Atendida</span>
+        <span class="e-cancelada"><i class="mp-dot"></i>Cancelada</span>
+        <span><i class="mp-anillo"></i>Pagada por CoDi</span>
+      </div>
+    </div>
+
+    <aside class="mp-panel tarjeta">
+      <div class="mp-seg mp-tabs" role="tablist">
+        <button type="button" class="activo" data-tab="lista" role="tab">Solicitudes</button>
+        <button type="button" data-tab="ruta" role="tab">🧭 Ruta del día</button>
+      </div>
+
+      <div id="mp-tab-lista" class="form-pila" style="flex:1; min-height:0; gap:10px">
+        <div class="mp-filtros">
+          <select id="mp-f-estado" aria-label="Filtrar por estado">
+            <option value="activas">Activas (sin canceladas)</option>
+            <option value="abiertas">Abiertas</option>
+            <option value="nueva">Nuevas</option>
+            <option value="asignada">Asignadas</option>
+            <option value="en_camino">En camino</option>
+            <option value="atendida">Atendidas</option>
+            <option value="por_cobrar">Por cobrar</option>
+            <option value="pagadas">Pagadas por CoDi</option>
+            <option value="cancelada">Canceladas</option>
+            <option value="todas">Todas</option>
+          </select>
+          <select id="mp-f-tecnico" aria-label="Filtrar por técnico">
+            <option value="">Todo el equipo</option>
+            <option value="sin">Sin asignar</option>
+            {% for p in d.personal %}<option value="{{ p.id }}">{{ p.nombre }}</option>{% endfor %}
+          </select>
+          <div class="mp-seg" role="group" aria-label="Periodo">
+            <button type="button" class="activo" data-periodo="todo">Todas las fechas</button>
+            <button type="button" data-periodo="hoy">Hoy</button>
+            <button type="button" data-periodo="semana">Próximos 7 días</button>
+          </div>
+        </div>
+        <div class="mp-cuenta" id="mp-cuenta"></div>
+        <div class="mp-scroll"><ul class="mp-lista" id="mp-lista"><li class="vacio">Cargando solicitudes…</li></ul></div>
+      </div>
+
+      <div id="mp-tab-ruta" class="oculto" style="flex:1; min-height:0; display:flex; flex-direction:column">
+        <p class="tenue" style="margin:0 0 10px; font-size:.84rem">Las visitas del día de un técnico, en orden sugerido y trazadas en el mapa.</p>
+        <div class="mp-ruta-form">
+          <select id="mp-r-tecnico" aria-label="Técnico">
+            {% for p in d.personal %}<option value="{{ p.id }}">{{ p.nombre }}{% if p.especialidad %} · {{ p.especialidad }}{% endif %}</option>{% endfor %}
+          </select>
+          <input type="date" id="mp-r-dia" value="{{ d.hoy }}" aria-label="Día">
+          <button type="button" class="btn btn-acento" data-acc="trazar" {% if not d.personal %}disabled{% endif %}>Trazar ruta</button>
+        </div>
+        <div class="mp-scroll" id="mp-ruta-res"></div>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<script id="mp-datos" type="application/json">{{ d|tojson }}</script>
+
+{# Nueva solicitud #}
+<dialog class="mp-dlg" id="mp-nueva">
+  <form id="mp-nueva-form" class="form-pila" novalidate>
+    <div class="mp-dlg-cabeza">
+      <div><span class="chip chip-acento">⌖ Mapa</span><h3>Nueva solicitud</h3></div>
+      <button type="button" class="mp-x" data-cerrar aria-label="Cerrar">✕</button>
+    </div>
+    <label>¿Qué hay que hacer?
+      <input name="titulo" maxlength="120" placeholder="Minisplit no enfría, instalar cámaras…" autocomplete="off">
+    </label>
+    <div class="form-fila">
+      <label>Cliente
+        <select name="cliente_id">
+          <option value="">Sin cliente</option>
+          <option value="nuevo">＋ Cliente nuevo…</option>
+          {% for c in clientes %}<option value="{{ c.id }}">{{ c.nombre }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="oculto" id="mp-cli-nuevo">Nombre del cliente nuevo
+        <input name="cliente_nuevo" maxlength="80" placeholder="Nombre o razón social" autocomplete="off">
+      </label>
+    </div>
+    <div class="form-fila">
+      <label>Servicio
+        <select name="servicio_id">
+          <option value="" data-precio="">Sin servicio del catálogo</option>
+          {% for s in servicios %}<option value="{{ s.id }}" data-precio="{{ s.precio_c }}">{{ s.nombre }} · {{ s.precio_c|pesos }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Monto (MXN)
+        <input name="monto" inputmode="decimal" placeholder="0.00" autocomplete="off">
+      </label>
+    </div>
+    <div class="form-pila" style="gap:6px">
+      <label for="mp-direccion">Dirección</label>
+      <div class="mp-buscar">
+        <input id="mp-direccion" name="direccion" maxlength="200" placeholder="Calle y número, colonia, municipio" autocomplete="off">
+        <button type="button" class="btn" data-acc="buscar">Buscar dirección</button>
+      </div>
+      <ul class="mp-resultados oculto" id="mp-resultados"></ul>
+    </div>
+    <div class="mp-ubicacion" id="mp-ubicacion">
+      <span id="mp-coords">Sin ubicación: búscala o márcala en el mapa</span>
+      <button type="button" class="btn btn-chico" data-acc="elegir">📍 Marcar en el mapa</button>
+    </div>
+    <div class="form-fila">
+      <label>Prioridad
+        <select name="prioridad">
+          <option value="normal">Normal</option>
+          <option value="urgente">Urgente</option>
+          <option value="baja">Baja</option>
+        </select>
+      </label>
+      <label>Técnico
+        <select name="personal_id">
+          <option value="">Sin asignar</option>
+          {% for p in d.personal %}<option value="{{ p.id }}">{{ p.nombre }}{% if p.especialidad %} · {{ p.especialidad }}{% endif %}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Programada
+        <input type="datetime-local" name="programada" step="900" style="color-scheme: dark" data-sugerida="{{ sugerida }}">
+      </label>
+    </div>
+    <label>Notas (opcional)
+      <textarea name="descripcion" rows="2" maxlength="500" placeholder="Síntomas, acceso, material a llevar…"></textarea>
+    </label>
+    <small class="tenue">La búsqueda de direcciones usa OpenStreetMap (Nominatim): sólo se envía el texto de la dirección.</small>
+    <div class="alerta mal oculto" id="mp-nueva-error"></div>
+    <div class="mp-pie">
+      <button type="button" class="btn" data-cerrar>Cancelar</button>
+      <button class="btn btn-acento" id="mp-nueva-ok">Guardar solicitud</button>
+    </div>
+  </form>
+</dialog>
+
+{# Cobrar con CoDi en sitio #}
+<dialog class="mp-dlg" id="mp-cobro">
+  <form id="mp-cobro-form" class="form-pila" novalidate>
+    <div class="mp-dlg-cabeza">
+      <div><span class="chip chip-acento">⌁ CoDi</span><h3>Cobrar en sitio</h3><small id="mp-cobro-concepto"></small></div>
+      <button type="button" class="mp-x" data-cerrar aria-label="Cerrar">✕</button>
+    </div>
+    <p class="mp-cobro-flujo" id="mp-cobro-cliente"></p>
+    <label>Monto a cobrar (MXN)
+      <input name="monto" inputmode="decimal" autocomplete="off" placeholder="0.00">
+    </label>
+    <div class="canales">
+      <label class="canal"><input type="radio" name="canal" value="qr" checked><b>▦ QR</b><span>Muéstralo en tu celular al cliente</span></label>
+      <label class="canal"><input type="radio" name="canal" value="pn"><b>📲 Celular</b><span>Notificación CoDi al banco del cliente</span></label>
+      <label class="canal"><input type="radio" name="canal" value="link"><b>🔗 Enlace</b><span>Para WhatsApp o correo</span></label>
+    </div>
+    <label class="oculto" id="mp-tel">Celular del cliente (10 dígitos)
+      <input type="tel" name="telefono" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="81 1234 5678">
+      <small>Escríbelo en este momento: Mistique no usa teléfonos guardados.</small>
+    </label>
+    {% if org.modo_demo %}<p class="tenue" style="font-size:.8rem; margin:0">Modo demo: CoDi cobrará {{ tope_demo|pesos }}; la solicitud se marca pagada igual.</p>{% endif %}
+    <div class="alerta mal oculto" id="mp-cobro-error"></div>
+    <div class="mp-pie">
+      <button type="button" class="btn" data-cerrar>Cancelar</button>
+      <button class="btn btn-acento" id="mp-cobro-ok">Cobrar con CoDi</button>
+    </div>
+  </form>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/vendor/leaflet/leaflet.js" defer></script>
+<script src="/static/mapa.js" defer></script>
+{% endblock %}

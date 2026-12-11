@@ -1,27 +1,27 @@
 {% extends "base.html" %}
 {% block titulo %}Tablero{% endblock %}
 {% block contenido %}
-<div class="rejilla">
-  <div class="tarjeta kpi verde"><small>Cobrado hoy · CoDi</small><strong data-kpi="hoy">{{ k.cobrado_hoy|pesos }}</strong></div>
-  <div class="tarjeta kpi"><small>Cobrado este mes</small><strong>{{ k.cobrado_mes|pesos }}</strong><small>{{ k.pagos_mes }} pago{{ "s" if k.pagos_mes != 1 }} confirmados</small></div>
-  <div class="tarjeta kpi"><small>Comisiones ahorradas vs. tarjeta</small><strong>{{ ahorro_c|pesos }}</strong><small>Una terminal cobraría ≈{{ pct_tarjeta }}% con IVA; CoDi, $0.</small></div>
-  <div class="tarjeta kpi"><small>Por cobrar</small><strong>{{ k.por_cobrar|pesos }}</strong><small>{{ k.pendientes }} cobro{{ "s" if k.pendientes != 1 }} CoDi en espera</small></div>
+<div class="rejilla materializa" id="kpis">
+  <div style="--i: 0" class="tarjeta kpi verde"><small>Cobrado hoy · CoDi</small><strong data-kpi="hoy">{{ k.cobrado_hoy|pesos }}</strong></div>
+  <div style="--i: 1" class="tarjeta kpi"><small>Cobrado este mes</small><strong>{{ k.cobrado_mes|pesos }}</strong><small>{{ k.pagos_mes }} pago{{ "s" if k.pagos_mes != 1 }} confirmados</small></div>
+  <div style="--i: 2" class="tarjeta kpi"><small>Comisiones ahorradas vs. tarjeta</small><strong>{{ ahorro_c|pesos }}</strong><small>Una terminal cobraría ≈{{ pct_tarjeta }}% con IVA; CoDi, $0.</small></div>
+  <div style="--i: 3" class="tarjeta kpi"><small>Por cobrar</small><strong>{{ k.por_cobrar|pesos }}</strong><small>{{ k.pendientes }} cobro{{ "s" if k.pendientes != 1 }} CoDi en espera</small></div>
 </div>
 
 <div class="rejilla-2 mt">
   <section class="tarjeta">
     <div class="tarjeta-titulo"><h2>En vivo</h2><span class="chip chip-acento"><span class="pulso" style="color: var(--ok)"></span> escuchando pey</span></div>
-    <ul class="bitacora" id="bitacora">
-      {% for b in bitacora %}<li class="t-{{ b.tipo }}"><time>{{ b.ts|hora }}</time><span>{{ b.mensaje }}</span></li>{% else %}<li class="vacio">Aún no hay movimientos. Crea un cobro CoDi y míralo aparecer aquí.</li>{% endfor %}
+    <ul class="bitacora materializa" id="bitacora" aria-live="polite" aria-relevant="additions">
+      {% for b in bitacora %}<li class="t-{{ b.tipo }}" style="--i: {{ loop.index0 }}"><time>{{ b.ts|hora }}</time><span>{{ b.mensaje }}</span></li>{% else %}<li class="vacio">Aún no hay movimientos. Crea un cobro CoDi y míralo aparecer aquí.</li>{% endfor %}
     </ul>
   </section>
   <div>
     <section class="tarjeta">
-      <h2>{{ giro.icono }} Así usa CoDi {{ org.nombre }}</h2>
+      <h2><span aria-hidden="true">{{ giro.icono }}</span> Así usa CoDi {{ org.nombre }}</h2>
       <p class="tenue" style="margin-top: 0">{{ giro.lema }}</p>
       <ul class="lista-codi">{% for t in giro.codi_aqui %}<li>{{ t }}</li>{% endfor %}</ul>
     </section>
-    <section class="tarjeta">
+    <section class="tarjeta" id="semana">
       <h2>Últimos 7 días</h2>
       {% if semana %}
       {% set maximo = semana|map(attribute=1)|max %}
@@ -33,24 +33,44 @@
 
 <section class="mt">
   <h2>Módulos de esta forma</h2>
-  <div class="giros">
+  <div class="giros materializa">
     {% for m in nav %}{% if m.id != "tablero" %}
-    <a class="giro-tarjeta" style="--c: var(--acento)" href="/o/{{ org.id }}/{{ m.ruta }}"><span class="ico">{{ m.icono }}</span><strong>{{ m.titulo }}</strong><small class="tenue">{{ m.descripcion }}</small></a>
+    <a class="giro-tarjeta" style="--c: var(--acento); --i: {{ loop.index0 }}" href="/o/{{ org.id }}/{{ m.ruta }}"><span class="ico" aria-hidden="true">{{ m.icono }}</span><strong>{{ m.titulo }}</strong><small class="tenue">{{ m.descripcion }}</small></a>
     {% endif %}{% endfor %}
   </div>
 </section>
 {% endblock %}
 {% block scripts %}<script>
-if (new URLSearchParams(location.search).has('nuevo')) document.querySelector('.contenido').classList.add('transformando');
-document.addEventListener('mistique:evento', (e) => {
-  const ev = e.detail, ul = document.getElementById('bitacora');
-  ul.querySelector('.vacio')?.remove();
-  const li = document.createElement('li');
-  li.className = `t-${ev.tipo} nuevo`;
-  const t = new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Mexico_City' });
-  li.innerHTML = `<time>${t}</time><span></span>`;
-  li.querySelector('span').textContent = ev.mensaje;
-  ul.prepend(li);
-  if (ev.tipo === 'pago') setTimeout(() => location.reload(), 2500);
-});
+(() => {
+  const T = window.Transformacion, ul = document.getElementById('bitacora');
+  // Refresco suave tras un pago: los KPI cuentan desde su valor actual al nuevo, las barras vuelven a crecer.
+  let refrescando = false;
+  const refrescar = async () => {
+    if (refrescando) return; refrescando = true;
+    try {
+      const html = await fetch(location.pathname, { headers: { Accept: 'text/html' } }).then((r) => r.text());
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      const nuevos = doc.querySelectorAll('#kpis .kpi strong');
+      document.querySelectorAll('#kpis .kpi').forEach((k, i) => {
+        const n = nuevos[i]; if (!n) return;
+        const el = k.querySelector('strong'), antes = el.textContent;
+        if (antes !== n.textContent) { k.querySelectorAll('small').forEach((s, j) => { const ns = n.closest('.kpi').querySelectorAll('small')[j]; if (ns) s.textContent = ns.textContent; }); T.contar(el, antes, n.textContent); }
+      });
+      const sem = doc.getElementById('semana'), mio = document.getElementById('semana');
+      if (sem && mio) T.transicion(() => { mio.innerHTML = sem.innerHTML; });
+    } catch { location.reload(); }
+    refrescando = false;
+  };
+  document.addEventListener('mistique:evento', (e) => {
+    const ev = e.detail;
+    ul.querySelector('.vacio')?.remove();
+    const li = document.createElement('li');
+    li.className = `t-${ev.tipo} nuevo`;
+    const t = new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Mexico_City' });
+    li.innerHTML = `<time>${t}</time><span></span>`;
+    li.querySelector('span').textContent = ev.mensaje;
+    ul.prepend(li);
+    if (ev.tipo === 'pago') setTimeout(refrescar, 900);
+  });
+})();
 </script>{% endblock %}

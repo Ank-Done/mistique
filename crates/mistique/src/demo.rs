@@ -366,6 +366,7 @@ pub async fn usuarios_demo(db: &SqlitePool) -> anyhow::Result<()> {
             "colegio-aurora" => "colegio".to_string(),
             "la-frontera-cocina" => "frontera".to_string(),
             "pulso-estudio" => "pulso".to_string(),
+            "servicios-tecnicos-norte" => "tecnicos".to_string(),
             otro => otro.chars().take(24).collect(),
         };
         let mut usuario = base.clone();

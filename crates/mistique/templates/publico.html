@@ -6,10 +6,15 @@
 <title>{% block titulo %}Mistique{% endblock %}</title>
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/static/mistique.css">
+<meta name="theme-color" content="#04050A">
+<script src="/static/transformacion.js"></script>
 {% block cabeza %}{% endblock %}
 </head>
-<body class="publico" style="--acento: {% block acento %}#7C5CFF{% endblock %};">
-<div class="niebla" aria-hidden="true"></div>
+<body class="publico {% block clase_body %}{% endblock %}" style="--acento: {% block acento %}#4D7CFF{% endblock %};">
+<div class="niebla" aria-hidden="true"><div class="escamas"></div></div>
+<main id="contenido">
 {% block contenido %}{% endblock %}
+</main>
+{% block scripts %}{% endblock %}
 </body>
 </html>
