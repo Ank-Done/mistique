@@ -306,6 +306,15 @@ async fn reaccionar(st: &AppState, c: &Cobro) -> anyhow::Result<()> {
                 .await?;
             st.bitacora(&c.org_id, "mesa", &format!("🍽️ Cuenta pagada y mesa liberada: {}", c.concepto), Some(&c.id), None).await;
         }
+        "solicitud" => {
+            sqlx::query("UPDATE solicitudes SET pagada = 1, cobro_id = ? WHERE id = ? AND org_id = ?")
+                .bind(&c.id)
+                .bind(oid)
+                .bind(&c.org_id)
+                .execute(&st.db)
+                .await?;
+            st.bitacora(&c.org_id, "mapa", &format!("📍 Solicitud pagada por CoDi: {}", c.concepto), Some(&c.id), None).await;
+        }
         _ => {}
     }
     Ok(())

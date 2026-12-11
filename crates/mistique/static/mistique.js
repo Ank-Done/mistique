@@ -52,7 +52,7 @@
       if (ev.tipo === 'pago') aviso(ev.mensaje, 'pago', 8000);
       else if (!document.body.classList.contains('silencio')) aviso(ev.mensaje, ev.tipo, 4500);
     };
-    ['cobro', 'pago', 'agenda', 'cargo', 'mesa', 'inventario', 'factura', 'egreso', 'sistema'].forEach((t) => es.addEventListener(t, manejar));
+    ['cobro', 'pago', 'agenda', 'cargo', 'mesa', 'inventario', 'factura', 'egreso', 'sistema', 'mapa'].forEach((t) => es.addEventListener(t, manejar));
   }
 
   window.Mistique = { post, cobrar, aviso, csrf, org,

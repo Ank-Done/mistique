@@ -1,6 +1,7 @@
 //! Mistique — la plataforma de cobro CoDi que cambia de forma según el negocio.
 //! Rust + axum + SQLite. Integración con la API CoDi de pey (QR, notificación, enlace, webhooks).
 
+mod asistente;
 mod auth;
 mod cobros;
 mod config;
@@ -73,6 +74,7 @@ pub fn app(st: AppState) -> Router {
         .route("/o/{org}/facturas/{archivo}", get(facturas::pdf))
         .merge(modulos::rutas())
         .merge(voz::rutas())
+        .merge(asistente::rutas())
         .nest_service("/static", ServeDir::new(static_dir))
         .layer(DefaultBodyLimit::max(25 * 1024 * 1024))
         .layer(SetResponseHeaderLayer::overriding(header::X_CONTENT_TYPE_OPTIONS, HeaderValue::from_static("nosniff")))
@@ -95,6 +97,7 @@ async fn main() -> anyhow::Result<()> {
     std::fs::create_dir_all(&cfg.data_dir)?;
     let db = conectar(&format!("sqlite://{}", cfg.data_dir.join("mistique.db").display())).await?;
     demo::sembrar(&db).await?;
+    modulos::mapa::sembrar(&db).await?;
     demo::usuarios_demo(&db).await?;
     if cfg.pey_api_key.is_empty() {
         tracing::warn!("PEY_API_KEY vacía: los cobros CoDi fallarán con un mensaje claro");

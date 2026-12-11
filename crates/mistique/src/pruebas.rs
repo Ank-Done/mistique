@@ -31,6 +31,7 @@ pub async fn estado() -> AppState {
     let cfg = config();
     let db = crate::conectar("sqlite::memory:").await.expect("db");
     crate::demo::sembrar(&db).await.expect("demo");
+    crate::modulos::mapa::sembrar(&db).await.expect("mapa");
     crate::demo::usuarios_demo(&db).await.expect("usuarios");
     let (tx, _) = tokio::sync::broadcast::channel(64);
     AppState {

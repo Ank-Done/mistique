@@ -7,8 +7,10 @@ use crate::state::AppState;
 
 pub mod agenda;
 pub mod cargos;
+pub mod conectores;
 pub mod egresos;
 pub mod inventario;
+pub mod mapa;
 pub mod mesas;
 
 pub fn rutas() -> Router<AppState> {
@@ -18,4 +20,6 @@ pub fn rutas() -> Router<AppState> {
         .merge(egresos::rutas())
         .merge(mesas::rutas())
         .merge(inventario::rutas())
+        .merge(mapa::rutas())
+        .merge(conectores::rutas())
 }
