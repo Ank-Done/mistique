@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulación · celular con CoDi (demo)</title>
+<!--
+  Maqueta de un celular con una app bancaria GENÉRICA y FICTICIA («Tu banco») que recibe un cobro CoDi.
+  Sólo para el video demo mientras la cuenta de pey no tiene CoDi habilitado: NO es una app real,
+  NO usa marcas, logotipos ni colores de ningún banco, ni de pey ni de Banxico, y lleva siempre la
+  etiqueta «Simulación · demo». Sin dependencias externas.
+
+  Uso:
+    telefono.html?variante=pn|qr&comercio=Hospital%20Valle%20Alto&concepto=Consulta&monto=850&paso=inicio&auto=1
+    Pasos pn: inicio → aviso → detalle → autorizando → enviado
+    Pasos qr: inicio → camara → detectado → detalle → autorizando → enviado
+    Teclado: → / espacio = siguiente paso · ← = anterior · A = reproducir solo.
+    API (desde la página que lo contiene): Telefono.configurar({...}), Telefono.ir('detalle'),
+    await Telefono.tocar('autorizar'), await Telefono.reproducir().
+-->
+<style>
+  :root { --fondo: #04050A; --tinta: #10151F; --tenue: #667085; --linea: #E6E8EE; --banco: #1F6F5C; --banco-2: #2C8C75; --banco-claro: #E5F2EE; --ok: #12A16B; --mal: #C2410C; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: transparent; font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  body { display: grid; place-items: center; overflow: hidden; }
+  body.suelto { background: radial-gradient(80% 60% at 50% 30%, #0E1428, #04050A); }
+
+  .escenario { position: relative; padding-top: 34px; }
+  /* Etiqueta obligatoria: esto es una simulación. */
+  .simulacion { position: absolute; top: 0; right: 6px; z-index: 5; display: inline-flex; align-items: center; gap: 7px;
+    padding: 5px 12px; border-radius: 999px; background: rgba(255, 194, 75, .14); border: 1px solid rgba(255, 194, 75, .65);
+    color: #FFD27A; font: 600 15px/1.1 "Segoe UI", system-ui, sans-serif; letter-spacing: .02em; }
+  .simulacion::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #FFC24B; }
+
+  .telefono { position: relative; width: 412px; height: 868px; border-radius: 62px; padding: 12px; background: linear-gradient(145deg, #2A2F3A, #0B0D12 60%, #20242D);
+    box-shadow: 0 0 0 2px #3A404D, 0 30px 80px rgba(0, 0, 0, .65), inset 0 0 0 1px rgba(255, 255, 255, .06); }
+  .telefono::before { content: ""; position: absolute; right: -4px; top: 190px; width: 4px; height: 90px; border-radius: 0 3px 3px 0; background: #2A2F3A; }
+  .telefono::after { content: ""; position: absolute; left: -4px; top: 160px; width: 4px; height: 60px; border-radius: 3px 0 0 3px; background: #2A2F3A; }
+  .pantalla { position: relative; width: 388px; height: 844px; border-radius: 50px; overflow: hidden; background: #F6F7F9; color: var(--tinta); isolation: isolate; }
+  .isla { position: absolute; z-index: 30; top: 11px; left: 50%; width: 118px; height: 34px; margin-left: -59px; border-radius: 20px; background: #000; }
+
+  .estado { position: absolute; z-index: 25; top: 0; left: 0; right: 0; height: 54px; display: flex; align-items: center; justify-content: space-between;
+    padding: 6px 30px 0 38px; font: 600 16px/1 "Segoe UI", system-ui, sans-serif; color: var(--tinta); transition: color .3s; }
+  .estado.claro { color: #fff; }
+  .estado svg { display: block; }
+  .estado .der { display: flex; gap: 6px; align-items: center; }
+
+  .vista { position: absolute; inset: 0; padding-top: 54px; display: flex; flex-direction: column; opacity: 0; transform: translateX(26px); transition: opacity .32s ease, transform .38s cubic-bezier(.2, .8, .2, 1); pointer-events: none; }
+  .vista.activa { opacity: 1; transform: none; pointer-events: auto; }
+  .vista.sale { opacity: 0; transform: translateX(-26px); }
+
+  /* Inicio de la app «Tu banco» */
+  .app-cab { padding: 14px 22px 20px; background: linear-gradient(160deg, var(--banco), #164E41); color: #fff; border-radius: 0 0 26px 26px; }
+  .app-marca { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; }
+  .logo { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: rgba(255, 255, 255, .16); border: 1px solid rgba(255, 255, 255, .3); font-weight: 800; font-size: 14px; letter-spacing: .02em; }
+  .saludo { margin: 18px 0 2px; opacity: .85; font-size: 14px; }
+  .saldo { font-size: 32px; font-weight: 700; letter-spacing: -.01em; }
+  .cuenta { font-size: 13px; opacity: .8; margin-top: 2px; }
+  .accesos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 18px 18px 6px; }
+  .acceso { display: flex; flex-direction: column; align-items: center; gap: 7px; font-size: 12.5px; color: var(--tinta); text-align: center; }
+  .acceso i { width: 52px; height: 52px; border-radius: 16px; background: #fff; box-shadow: 0 2px 10px rgba(16, 21, 31, .08); display: grid; place-items: center; font-style: normal; font-size: 21px; color: var(--banco); }
+  .acceso.codi i { background: var(--banco-claro); font-weight: 800; font-size: 15px; }
+  .movs { margin: 12px 18px; padding: 6px 16px; background: #fff; border-radius: 18px; box-shadow: 0 2px 10px rgba(16, 21, 31, .06); }
+  .movs h4 { margin: 10px 0 4px; font-size: 14px; color: var(--tenue); font-weight: 600; }
+  .mov { display: flex; justify-content: space-between; padding: 11px 0; border-top: 1px solid var(--linea); font-size: 14px; }
+  .mov:first-of-type { border-top: 0; }
+  .mov small { display: block; color: var(--tenue); font-size: 12px; margin-top: 2px; }
+  .mov b { font-weight: 600; }
+
+  /* Notificación */
+  .aviso { position: absolute; z-index: 40; top: 12px; left: 10px; right: 10px; padding: 13px 14px; border-radius: 22px; background: rgba(250, 250, 252, .86);
+    backdrop-filter: blur(18px) saturate(1.4); box-shadow: 0 10px 34px rgba(0, 0, 0, .28); transform: translateY(-140%); transition: transform .55s cubic-bezier(.2, 1.1, .3, 1); }
+  .aviso.ver { transform: translateY(46px); }
+  .aviso-cab { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--tenue); text-transform: uppercase; letter-spacing: .04em; }
+  .aviso-cab .logo { width: 22px; height: 22px; border-radius: 6px; font-size: 9px; background: var(--banco); color: #fff; border: 0; }
+  .aviso-cab span:last-child { margin-left: auto; text-transform: none; letter-spacing: 0; }
+  .aviso strong { display: block; margin-top: 7px; font-size: 15.5px; }
+  .aviso p { margin: 3px 0 0; font-size: 14.5px; line-height: 1.35; }
+
+  /* Cámara (QR) */
+  .camara { background: #0B0D10; color: #fff; }
+  .visor { position: relative; flex: 1; overflow: hidden; background: radial-gradient(120% 70% at 50% 40%, #3B3F46 0%, #1B1E23 55%, #0B0D10 100%); }
+  .visor::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(255, 255, 255, .012) 0 2px, transparent 2px 4px); }
+  .visor-qr { position: absolute; left: 50%; top: 44%; width: 232px; height: 232px; margin: -116px 0 0 -116px; background: #fff; border-radius: 14px; padding: 14px;
+    transform: perspective(700px) rotateX(9deg) rotateZ(-3deg) scale(.96); filter: blur(.35px) brightness(.93); box-shadow: 0 18px 40px rgba(0, 0, 0, .55); transition: transform .9s ease, filter .9s; }
+  .visor-qr svg { width: 100%; height: 100%; display: block; }
+  .camara.enfocado .visor-qr { transform: perspective(700px) rotateX(3deg) rotateZ(-1deg) scale(1); filter: none; }
+  .mira { position: absolute; left: 50%; top: 44%; width: 290px; height: 290px; margin: -145px 0 0 -145px; }
+  .mira i { position: absolute; width: 46px; height: 46px; border: 5px solid #fff; transition: border-color .25s; }
+  .mira i:nth-child(1) { left: 0; top: 0; border-right: 0; border-bottom: 0; border-radius: 16px 0 0 0; }
+  .mira i:nth-child(2) { right: 0; top: 0; border-left: 0; border-bottom: 0; border-radius: 0 16px 0 0; }
+  .mira i:nth-child(3) { left: 0; bottom: 0; border-right: 0; border-top: 0; border-radius: 0 0 0 16px; }
+  .mira i:nth-child(4) { right: 0; bottom: 0; border-left: 0; border-top: 0; border-radius: 0 0 16px 0; }
+  .mira b { position: absolute; left: 14px; right: 14px; top: 10%; height: 3px; border-radius: 3px; background: linear-gradient(90deg, transparent, #7CF0C9, transparent); box-shadow: 0 0 14px #7CF0C9; animation: barrido 1.6s ease-in-out infinite alternate; }
+  @keyframes barrido { to { top: 88%; } }
+  .camara.detectado .mira i { border-color: #34D399; }
+  .camara.detectado .mira b { display: none; }
+  .camara-cab { position: absolute; z-index: 2; top: 54px; left: 0; right: 0; padding: 12px 22px; display: flex; justify-content: space-between; align-items: center; font-weight: 600; }
+  .camara-pie { padding: 22px 26px 40px; text-align: center; font-size: 15px; color: #D7DBE2; background: #0B0D10; }
+  .camara-pie strong { display: block; color: #fff; font-size: 17px; margin-bottom: 4px; }
+
+  /* Detalle del cobro */
+  .barra { display: flex; align-items: center; gap: 12px; padding: 10px 20px 14px; font-weight: 700; font-size: 17px; }
+  .barra .atras { font-size: 22px; color: var(--banco); }
+  .etiqueta-codi { margin-left: auto; font-size: 12px; font-weight: 700; color: var(--banco); background: var(--banco-claro); padding: 5px 10px; border-radius: 999px; }
+  .cobro { margin: 4px 18px 0; padding: 22px 20px 8px; background: #fff; border-radius: 22px; box-shadow: 0 2px 14px rgba(16, 21, 31, .07); }
+  .cobro .quien { display: flex; align-items: center; gap: 12px; }
+  .cobro .ini { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; background: #EEF2FF; color: #3446B8; font-weight: 800; font-size: 17px; }
+  .cobro .quien small { display: block; color: var(--tenue); font-size: 13px; }
+  .cobro .quien b { font-size: 16.5px; }
+  .cobro .monto { margin: 20px 0 4px; font-size: 42px; font-weight: 700; letter-spacing: -.02em; }
+  .cobro .monto small { font-size: 18px; font-weight: 600; color: var(--tenue); margin-left: 4px; }
+  .cobro dl { margin: 14px 0 0; }
+  .cobro dl div { display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; border-top: 1px solid var(--linea); font-size: 14px; }
+  .cobro dt { color: var(--tenue); }
+  .cobro dd { margin: 0; text-align: right; font-weight: 600; }
+  .nota { margin: 14px 22px 0; font-size: 12.5px; color: var(--tenue); line-height: 1.4; }
+  .botones { margin-top: auto; display: grid; grid-template-columns: 1fr 1.35fr; gap: 12px; padding: 18px 18px 34px; }
+  .boton { position: relative; overflow: hidden; height: 56px; border-radius: 16px; border: 0; font: 700 16.5px "Segoe UI", system-ui, sans-serif; cursor: pointer; }
+  .boton.sec { background: #fff; color: var(--tinta); box-shadow: inset 0 0 0 1.5px #CDD2DC; }
+  .boton.pri { background: linear-gradient(160deg, var(--banco-2), var(--banco)); color: #fff; box-shadow: 0 8px 22px rgba(31, 111, 92, .35); transition: transform .12s; }
+  .boton.pri.presion { transform: scale(.97); }
+
+  /* Autorizando */
+  .velo { position: absolute; inset: 0; z-index: 35; display: grid; place-items: center; background: rgba(8, 12, 18, .55); backdrop-filter: blur(4px); opacity: 0; pointer-events: none; transition: opacity .3s; }
+  .velo.ver { opacity: 1; }
+  .velo-caja { width: 300px; padding: 26px 22px; border-radius: 24px; background: #fff; text-align: center; box-shadow: 0 20px 50px rgba(0, 0, 0, .35); }
+  .huella { width: 74px; height: 74px; margin: 0 auto 12px; border-radius: 50%; display: grid; place-items: center; background: var(--banco-claro); color: var(--banco); }
+  .huella svg { width: 44px; height: 44px; }
+  .velo.leyendo .huella { animation: late 1s ease-in-out infinite; }
+  @keyframes late { 50% { box-shadow: 0 0 0 10px rgba(31, 111, 92, .14); } }
+  .giro { width: 30px; height: 30px; margin: 8px auto 0; border-radius: 50%; border: 3px solid var(--banco-claro); border-top-color: var(--banco); animation: gira .8s linear infinite; }
+  @keyframes gira { to { transform: rotate(360deg); } }
+
+  /* Enviado */
+  .enviado { align-items: center; text-align: center; padding-left: 24px; padding-right: 24px; }
+  .palomita { width: 112px; height: 112px; margin: 64px auto 18px; border-radius: 50%; background: var(--ok); display: grid; place-items: center; box-shadow: 0 0 0 14px rgba(18, 161, 107, .14); transform: scale(.4); opacity: 0; }
+  .vista.activa .palomita { animation: brota .55s cubic-bezier(.2, 1.4, .4, 1) .05s forwards; }
+  @keyframes brota { to { transform: none; opacity: 1; } }
+  .palomita svg { width: 58px; height: 58px; }
+  .palomita path { stroke-dasharray: 60; stroke-dashoffset: 60; }
+  .vista.activa .palomita path { animation: traza .45s ease-out .4s forwards; }
+  @keyframes traza { to { stroke-dashoffset: 0; } }
+  .enviado h2 { margin: 0; font-size: 26px; }
+  .enviado .monto-env { font-size: 34px; font-weight: 700; margin: 8px 0 2px; }
+  .enviado .a-quien { color: var(--tenue); font-size: 15px; }
+  .recibo { width: 100%; margin-top: 22px; padding: 6px 18px; background: #fff; border-radius: 20px; box-shadow: 0 2px 14px rgba(16, 21, 31, .07); text-align: left; }
+  .recibo div { display: flex; justify-content: space-between; gap: 12px; padding: 11px 0; border-top: 1px solid var(--linea); font-size: 13.5px; }
+  .recibo div:first-child { border-top: 0; }
+  .recibo span { color: var(--tenue); }
+  .recibo b { font-weight: 600; font-family: "Cascadia Code", Consolas, monospace; font-size: 12.5px; }
+  .listo { margin-top: auto; margin-bottom: 34px; width: 100%; }
+
+  /* Toque visible (como la opción «mostrar toques» al grabar pantalla) */
+  .toque { position: absolute; z-index: 60; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: rgba(120, 130, 150, .38); border: 2px solid rgba(255, 255, 255, .85);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, .25); pointer-events: none; animation: toque .65s ease-out forwards; }
+  @keyframes toque { 0% { transform: scale(.55); opacity: 0; } 18% { transform: scale(1); opacity: 1; } 70% { opacity: 1; } 100% { transform: scale(1.25); opacity: 0; } }
+  .indicador { position: absolute; z-index: 30; bottom: 8px; left: 50%; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: rgba(16, 21, 31, .85); }
+  .camara-activa .indicador { background: rgba(255, 255, 255, .8); }
+</style>
+</head>
+<body>
+<div class="escenario">
+  <div class="simulacion" title="Esta pantalla es una maqueta para el video; no es una app bancaria real">Simulación · demo</div>
+  <div class="telefono">
+    <div class="pantalla" id="pantalla">
+      <div class="isla"></div>
+      <div class="estado" id="estado">
+        <span id="hora">10:24</span>
+        <span class="der" aria-hidden="true">
+          <svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="currentColor"/><rect x="10" y="3" width="3" height="9" rx="1" fill="currentColor"/><rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor"/></svg>
+          <svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 11.5 5.6 9a3.4 3.4 0 0 1 4.8 0zM3.5 6.9a6.4 6.4 0 0 1 9 0l-1.4 1.4a4.4 4.4 0 0 0-6.2 0zM1.3 4.6a9.6 9.6 0 0 1 13.4 0l-1.4 1.4a7.6 7.6 0 0 0-10.6 0z" fill="currentColor"/></svg>
+          <svg width="26" height="12" viewBox="0 0 26 12"><rect x=".5" y=".5" width="22" height="11" rx="3" fill="none" stroke="currentColor" opacity=".5"/><rect x="2" y="2" width="16" height="8" rx="1.6" fill="currentColor"/><rect x="23.5" y="4" width="2" height="4" rx="1" fill="currentColor" opacity=".5"/></svg>
+        </span>
+      </div>
+
+      <!-- Notificación del banco (canal pn) -->
+      <div class="aviso" id="aviso">
+        <div class="aviso-cab"><span class="logo">TB</span><span>Tu banco</span><span>ahora</span></div>
+        <strong>Mensaje de cobro CoDi</strong>
+        <p><span data-t="comercio"></span> te solicita <b data-t="monto"></b> · <span data-t="concepto"></span></p>
+      </div>
+
+      <!-- Inicio -->
+      <section class="vista activa" id="v-inicio">
+        <div class="app-cab">
+          <div class="app-marca"><span class="logo">TB</span> Tu banco</div>
+          <div class="saludo">Saldo disponible</div>
+          <div class="saldo">$12,480.50</div>
+          <div class="cuenta">Cuenta de débito •••• 4821</div>
+        </div>
+        <div class="accesos">
+          <div class="acceso"><i>⇄</i>Transferir</div>
+          <div class="acceso codi" id="acceso-codi"><i>CoDi</i>Cobrar y pagar</div>
+          <div class="acceso"><i>▤</i>Servicios</div>
+          <div class="acceso"><i>⋯</i>Más</div>
+        </div>
+        <div class="movs">
+          <h4>Movimientos recientes</h4>
+          <div class="mov"><div>Supermercado (ejemplo)<small>Ayer · Tarjeta</small></div><b>−$642.30</b></div>
+          <div class="mov"><div>Transferencia recibida<small>9 dic · SPEI</small></div><b>+$2,500.00</b></div>
+          <div class="mov"><div>Recarga de celular<small>8 dic</small></div><b>−$150.00</b></div>
+          <div class="mov"><div>Farmacia (ejemplo)<small>7 dic · Tarjeta</small></div><b>−$318.90</b></div>
+        </div>
+      </section>
+
+      <!-- Cámara para escanear el QR CoDi -->
+      <section class="vista camara" id="v-camara">
+        <div class="camara-cab"><span>✕</span><span>Pagar con QR CoDi</span><span>⚡</span></div>
+        <div class="visor">
+          <div class="visor-qr" id="visor-qr"></div>
+          <div class="mira"><i></i><i></i><i></i><i></i><b></b></div>
+        </div>
+        <div class="camara-pie"><strong id="camara-texto">Apunta al código QR CoDi</strong>Se leerá solo, sin tomar foto.</div>
+      </section>
+
+      <!-- Detalle del cobro -->
+      <section class="vista" id="v-detalle">
+        <div class="barra"><span class="atras">‹</span><span id="detalle-titulo">Mensaje de cobro</span><span class="etiqueta-codi">CoDi</span></div>
+        <div class="cobro">
+          <div class="quien"><span class="ini" id="iniciales">HV</span><div><small>Te cobra</small><b data-t="comercio"></b></div></div>
+          <div class="monto"><span data-t="monto"></span><small>MXN</small></div>
+          <dl>
+            <div><dt>Concepto</dt><dd data-t="concepto"></dd></div>
+            <div><dt>Referencia</dt><dd data-t="referencia"></dd></div>
+            <div><dt>Cuenta de cargo</dt><dd>Débito •••• 4821</dd></div>
+            <div><dt>Comisión</dt><dd>$0.00</dd></div>
+          </dl>
+        </div>
+        <p class="nota">El dinero llega en segundos a la cuenta del comercio. Revisa el monto antes de autorizar.</p>
+        <div class="botones">
+          <button class="boton sec" id="rechazar" type="button">Rechazar</button>
+          <button class="boton pri" id="autorizar" type="button">Autorizar</button>
+        </div>
+      </section>
+
+      <!-- Enviado -->
+      <section class="vista enviado" id="v-enviado">
+        <div class="palomita"><svg viewBox="0 0 48 48"><path d="M12 25 l8 8 l16 -18" fill="none" stroke="#fff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <h2>Pago enviado ✓</h2>
+        <div class="monto-env" data-t="monto"></div>
+        <div class="a-quien">a <span data-t="comercio"></span></div>
+        <div class="recibo">
+          <div><span>Concepto</span><b data-t="concepto" style="font-family:inherit;font-size:13.5px"></b></div>
+          <div><span>Clave de rastreo</span><b id="rastreo"></b></div>
+          <div><span>Fecha</span><b id="fecha"></b></div>
+          <div><span>Operación</span><b>CoDi · transferencia</b></div>
+        </div>
+        <button class="boton pri listo" type="button">Listo</button>
+      </section>
+
+      <div class="velo" id="velo"><div class="velo-caja">
+        <div class="huella"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M7.5 4.6A8 8 0 0 1 20 11"/><path d="M4 9a8 8 0 0 1 1.3-2.4"/><path d="M4.3 15a12 12 0 0 0 .7-4 7 7 0 0 1 .6-2.8"/><path d="M8 20a16 16 0 0 0 1.6-7 2.4 2.4 0 1 1 4.8 0 22 22 0 0 1-.6 5"/><path d="M11.9 13a19 19 0 0 1-2 8.5"/><path d="M16.6 19a26 26 0 0 0 .8-6 5.4 5.4 0 0 0-8.4-4.5"/><path d="M20 15.5a28 28 0 0 0 .1-2.5"/></svg></div>
+        <strong id="velo-texto">Confirma con tu huella</strong>
+        <div class="giro" id="velo-giro" hidden></div>
+      </div></div>
+
+      <div class="indicador"></div>
+    </div>
+  </div>
+</div>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const pantalla = $('#pantalla');
+  const q = new URLSearchParams(location.search);
+  const pesos = (n) => '$' + Number(n).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  const datos = {
+    variante: q.get('variante') || 'pn',
+    comercio: q.get('comercio') || 'Hospital Valle Alto',
+    concepto: q.get('concepto') || 'Consulta de pediatría',
+    monto: Number(q.get('monto') || 850),
+    referencia: q.get('referencia') || '0000127',
+    qr: null,
+  };
+  if (window.top === window) document.body.classList.add('suelto');
+
+  // QR de muestra para el visor (patrón ficticio, no codifica nada) si la página que lo contiene no manda el suyo.
+  function qrMuestra() {
+    const n = 29, s = 10; let semilla = 7;
+    const azar = () => ((semilla = (semilla * 9301 + 49297) % 233280) / 233280);
+    let r = '';
+    const ojo = (x, y) => { r += `<rect x="${x * s}" y="${y * s}" width="${7 * s}" height="${7 * s}" fill="#000"/><rect x="${(x + 1) * s}" y="${(y + 1) * s}" width="${5 * s}" height="${5 * s}" fill="#fff"/><rect x="${(x + 2) * s}" y="${(y + 2) * s}" width="${3 * s}" height="${3 * s}" fill="#000"/>`; };
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const enOjo = (x < 8 && y < 8) || (x > n - 9 && y < 8) || (x < 8 && y > n - 9);
+      if (!enOjo && azar() > .52) r += `<rect x="${x * s}" y="${y * s}" width="${s}" height="${s}" fill="#000"/>`;
+    }
+    ojo(0, 0); ojo(n - 7, 0); ojo(0, n - 7);
+    return `<svg viewBox="0 0 ${n * s} ${n * s}" shape-rendering="crispEdges">${r}</svg>`;
+  }
+
+  function pintarDatos() {
+    document.querySelectorAll('[data-t]').forEach((el) => {
+      const k = el.dataset.t;
+      el.textContent = k === 'monto' ? pesos(datos.monto) : datos[k];
+    });
+    $('#iniciales').textContent = datos.comercio.split(/\s+/).filter((p) => p.length > 2).slice(0, 2).map((p) => p[0]).join('').toUpperCase();
+    $('#detalle-titulo').textContent = datos.variante === 'qr' ? 'Pago con QR CoDi' : 'Mensaje de cobro';
+    $('#visor-qr').innerHTML = datos.qr || qrMuestra();
+    const ahora = new Date();
+    const f = (o) => ahora.toLocaleString('es-MX', { timeZone: 'America/Mexico_City', ...o });
+    $('#hora').textContent = f({ hour: '2-digit', minute: '2-digit', hour12: false });
+    $('#fecha').textContent = f({ day: '2-digit', month: 'short', year: 'numeric' }) + ' ' + f({ hour: '2-digit', minute: '2-digit', hour12: false });
+    // Clave de rastreo de ejemplo (ficticia, sólo para la maqueta).
+    const ymd = f({ year: 'numeric', month: '2-digit', day: '2-digit' }).split('/').reverse().join('');
+    $('#rastreo').textContent = `DEMO${ymd}${String(Math.floor(ahora.getTime() / 1000) % 1000000).padStart(6, '0')}`;
+  }
+
+  const SECUENCIAS = { pn: ['inicio', 'aviso', 'detalle', 'autorizando', 'enviado'], qr: ['inicio', 'camara', 'detectado', 'detalle', 'autorizando', 'enviado'] };
+  let paso = 'inicio';
+  function vista(id) {
+    const nueva = $('#v-' + id);
+    document.querySelectorAll('.vista.activa').forEach((v) => { if (v !== nueva) { v.classList.remove('activa'); v.classList.add('sale'); setTimeout(() => v.classList.remove('sale'), 400); } });
+    nueva.classList.add('activa');
+    const oscura = id === 'camara';
+    $('#estado').classList.toggle('claro', oscura || id === 'inicio');
+    pantalla.classList.toggle('camara-activa', oscura);
+  }
+  function ir(p) {
+    paso = p;
+    const aviso = $('#aviso'), velo = $('#velo');
+    aviso.classList.toggle('ver', p === 'aviso');
+    velo.classList.toggle('ver', p === 'autorizando');
+    if (p === 'inicio' || p === 'aviso') vista('inicio');
+    if (p === 'camara') { vista('camara'); $('#v-camara').classList.remove('detectado', 'enfocado'); $('#camara-texto').textContent = 'Apunta al código QR CoDi'; setTimeout(() => $('#v-camara').classList.add('enfocado'), 300); }
+    if (p === 'detectado') { vista('camara'); $('#v-camara').classList.add('enfocado', 'detectado'); $('#camara-texto').textContent = 'Código CoDi leído ✓'; }
+    if (p === 'detalle') vista('detalle');
+    if (p === 'autorizando') {
+      vista('detalle');
+      velo.classList.add('leyendo'); $('#velo-texto').textContent = 'Confirma con tu huella'; $('#velo-giro').hidden = true;
+      setTimeout(() => { if (paso === 'autorizando') { velo.classList.remove('leyendo'); $('#velo-texto').textContent = 'Enviando pago CoDi…'; $('#velo-giro').hidden = false; } }, 900);
+    }
+    if (p === 'enviado') { vista('enviado'); window.parent?.postMessage({ telefono: 'enviado' }, '*'); dispatchEvent(new CustomEvent('telefono:enviado')); }
+    document.body.dataset.paso = p;
+  }
+
+  // Toque visible en un punto del teléfono y, si corresponde, avance.
+  async function tocar(objetivo) {
+    const el = typeof objetivo === 'string' ? ($('#' + objetivo) || $(objetivo)) : objetivo;
+    const b = el.getBoundingClientRect(), p = pantalla.getBoundingClientRect();
+    const t = document.createElement('div');
+    t.className = 'toque';
+    t.style.left = (b.left - p.left + b.width / 2) + 'px';
+    t.style.top = (b.top - p.top + b.height / 2) + 'px';
+    pantalla.appendChild(t);
+    el.classList.add('presion');
+    await espera(180);
+    el.classList.remove('presion');
+    setTimeout(() => t.remove(), 700);
+    await espera(220);
+  }
+
+  const siguiente = () => { const s = SECUENCIAS[datos.variante]; const i = s.indexOf(paso); if (i < s.length - 1) ir(s[i + 1]); };
+  const anterior = () => { const s = SECUENCIAS[datos.variante]; const i = s.indexOf(paso); if (i > 0) ir(s[i - 1]); };
+
+  // Reproducción automática con tiempos naturales (para usarla sin el grabador).
+  async function reproducir() {
+    if (datos.variante === 'qr') {
+      ir('inicio'); await espera(900); await tocar('acceso-codi'); ir('camara'); await espera(1900); ir('detectado'); await espera(800);
+    } else {
+      ir('inicio'); await espera(900); ir('aviso'); await espera(1800); await tocar('aviso');
+    }
+    ir('detalle'); await espera(2200); await tocar('autorizar'); ir('autorizando'); await espera(1900); ir('enviado');
+  }
+
+  addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); siguiente(); }
+    if (e.key === 'ArrowLeft') anterior();
+    if (e.key === 'a' || e.key === 'A') reproducir();
+  });
+
+  window.Telefono = {
+    configurar(o) { Object.assign(datos, o); pintarDatos(); },
+    ir, tocar, reproducir, siguiente, anterior,
+    get paso() { return paso; },
+  };
+  pintarDatos();
+  ir(q.get('paso') || 'inicio');
+  if (q.has('auto')) setTimeout(reproducir, 600);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+# Imagen «xtts» (= analisis + esto, ~3 GB): síntesis con Coqui XTTS-v2 en CPU.
+# coqui-tts es el fork mantenido (idiap) de Coqui TTS; torch/torchaudio salen del índice CPU
+# (ver Dockerfile) para no bajar los ~2.5 GB de CUDA, que no sirven con una Radeon.
+# Versiones fijas, probadas juntas. Lo más nuevo se rompe: transformers 5 quitó isin_mps_friendly
+# y torch ≥ 2.9 exige torchcodec para leer audio.
+coqui-tts==0.26.2
+torch==2.5.1
+torchaudio==2.5.1
+transformers>=4.47,<4.52
+six>=1.16

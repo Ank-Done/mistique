@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<title>Escena 05 · cobro CoDi + celular (simulación)</title>
+<!--
+  Composición 1920×1080 para la escena 05: a la izquierda Mistique real (iframe del mismo origen;
+  el grabador sirve esta página en /__video/escena05.html de la instancia local), a la derecha la
+  maqueta del celular (telefono.html) con su etiqueta «Simulación · demo».
+  Parámetros: ?app=/o/hospital-valle-alto/agenda&variante=qr|pn&comercio=…&concepto=…&monto=…
+-->
+<style>
+  html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #04050A; }
+  body { display: grid; grid-template-columns: 1300px 620px; }
+  .izq { position: relative; width: 1300px; height: 1080px; }
+  .izq iframe { width: 1300px; height: 1080px; border: 0; display: block; background: #04050A; }
+  .der { position: relative; display: grid; place-items: center; background:
+    radial-gradient(70% 55% at 50% 42%, rgba(35, 70, 232, .22), transparent 70%),
+    radial-gradient(60% 50% at 70% 100%, rgba(212, 22, 60, .14), transparent 70%), #04050A;
+    border-left: 1px solid #26325E; }
+  .der iframe { width: 470px; height: 940px; border: 0; background: transparent; }
+  .rotulo { position: absolute; top: 34px; left: 0; right: 0; text-align: center; color: #A6B0D4; font: 600 15px/1.2 "Segoe UI", system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; }
+</style>
+</head>
+<body>
+  <div class="izq"><iframe id="app" title="Mistique"></iframe></div>
+  <div class="der">
+    <div class="rotulo" id="rotulo">Celular del paciente</div>
+    <iframe id="tel" title="Celular (simulación)" allowtransparency="true"></iframe>
+  </div>
+<script>
+  const q = new URLSearchParams(location.search);
+  document.getElementById('app').src = q.get('app') || '/o/hospital-valle-alto/agenda';
+  const t = new URLSearchParams();
+  for (const k of ['variante', 'comercio', 'concepto', 'monto', 'referencia']) if (q.get(k)) t.set(k, q.get(k));
+  document.getElementById('tel').src = '/__video/telefono.html?' + t.toString();
+  if (q.get('rotulo')) document.getElementById('rotulo').textContent = q.get('rotulo');
+</script>
+</body>
+</html>

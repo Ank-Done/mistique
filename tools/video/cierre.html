@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<title>Mistique · cierre</title>
+<!-- Tarjeta de cierre del video (1920×1080). Paleta y tipografías de static/mistique.css; marca de templates/_marca.svg. -->
+<style>
+  :root { --azul-400: #4D7CFF; --azul: #2346E8; --azul-700: #1631B8; --azul-200: #A9BDFF; --carmesi: #D4163C; --carmesi-400: #FF4D6A; --carmesi-200: #FF9AAB;
+    --fondo: #04050A; --panel: #0E1428; --borde: #26325E; --texto: #F5F7FF; --tenue: #A6B0D4;
+    --fuente: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; --display: "Bahnschrift", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; }
+  html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: var(--fondo); color: var(--texto); font-family: var(--fuente); }
+  body { display: grid; place-items: center; background:
+    radial-gradient(60% 55% at 50% 40%, rgba(35, 70, 232, .26), transparent 70%),
+    radial-gradient(45% 45% at 80% 95%, rgba(212, 22, 60, .18), transparent 70%), var(--fondo); }
+  canvas { position: fixed; inset: 0; }
+  .centro { position: relative; z-index: 1; text-align: center; }
+  .marca { width: 190px; height: 190px; margin: 0 auto 26px; filter: drop-shadow(0 18px 50px rgba(77, 124, 255, .45)); animation: entra 1.1s cubic-bezier(.2, 1.2, .3, 1) both; }
+  .marca svg { width: 100%; height: 100%; }
+  .marca .mq-m { stroke-dasharray: 60; stroke-dashoffset: 60; animation: traza 1s ease-out .45s forwards; }
+  @keyframes entra { from { transform: scale(.6) rotate(-30deg); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes traza { to { stroke-dashoffset: 0; } }
+  .nombre { font-family: var(--display); font-weight: 700; font-size: 96px; letter-spacing: .01em; margin: 0;
+    background: linear-gradient(90deg, #F5F7FF 30%, var(--azul-200) 60%, var(--carmesi-200)); -webkit-background-clip: text; background-clip: text; color: transparent;
+    animation: sube .8s ease-out .5s both; }
+  .lema { font-family: var(--display); font-size: 46px; font-weight: 600; margin: 18px 0 0; animation: sube .8s ease-out 1s both; }
+  .lema em { font-style: normal; background: linear-gradient(90deg, var(--azul-200), var(--azul-400) 35%, var(--carmesi-400) 70%, var(--carmesi-200)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .cta { display: inline-flex; gap: 14px; align-items: center; margin-top: 44px; padding: 16px 30px; border-radius: 999px; border: 1px solid var(--borde); background: rgba(14, 20, 40, .8);
+    font-size: 30px; font-weight: 600; animation: sube .8s ease-out 1.6s both; }
+  .cta b { color: var(--azul-200); }
+  .url { margin-top: 26px; font-family: "Cascadia Code", Consolas, monospace; font-size: 30px; color: var(--tenue); letter-spacing: .02em; animation: sube .8s ease-out 2s both; }
+  @keyframes sube { from { transform: translateY(18px); opacity: 0; } to { transform: none; opacity: 1; } }
+</style>
+</head>
+<body>
+<canvas id="escamas" aria-hidden="true"></canvas>
+<div class="centro">
+  <div class="marca" aria-hidden="true"><svg viewBox="0 0 40 40" focusable="false"><defs><linearGradient id="mq-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4D7CFF"/><stop offset=".5" stop-color="#2346E8"/><stop offset="1" stop-color="#D4163C"/></linearGradient></defs><path d="M20 1.5 36 10.75v18.5L20 38.5 4 29.25v-18.5z" fill="#04050A"/><path class="mq-hex" d="M20 3.5 34.3 11.75v16.5L20 36.5 5.7 28.25v-16.5z" fill="url(#mq-grad)"/><path d="M5.7 20 20 28.25 34.3 20" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="1.2"/><path class="mq-m" d="M12 28V13l8 9 8-9v15" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  <h1 class="nombre">Mistique</h1>
+  <p class="lema">Un negocio, <em>muchas formas</em>, una sola manera de cobrar.</p>
+  <div class="cta"><span>Cobra con CoDi</span><span style="color: var(--tenue)">·</span><b>pey</b></div>
+  <div class="url">mistique-frentefrio.online</div>
+</div>
+<script>
+// Onda sutil de escamas hexagonales (la misma idea que static/transformacion.js): crecen y se apagan
+// desde el centro en ondas lentas, en azul → carmesí, muy por debajo del texto.
+(() => {
+  const c = document.getElementById('escamas'), g = c.getContext('2d');
+  const W = c.width = 1920, H = c.height = 1080, r = 30, w = Math.sqrt(3) * r, h = 1.5 * r;
+  const ox = W / 2, oy = H * .4, celdas = [];
+  for (let f = -1, y = 0; y < H + r * 2; f++, y = f * h) for (let x = (f & 1) ? w / 2 : 0; x < W + w; x += w) celdas.push({ x, y, d: Math.hypot(x - ox, y - oy), z: Math.random() });
+  const pal = [[77, 124, 255], [35, 70, 232], [212, 22, 60]];
+  const color = (t) => { const k = Math.min(1, Math.floor(t * 2)); const u = t * 2 - k; return pal[k].map((v, i) => Math.round(v + (pal[k + 1][i] - v) * u)); };
+  const hex = (x, y, s) => { g.beginPath(); for (let i = 0; i < 6; i++) { const a = Math.PI / 180 * (60 * i - 30); const px = x + r * s * Math.cos(a), py = y + r * s * Math.sin(a); i ? g.lineTo(px, py) : g.moveTo(px, py); } g.closePath(); };
+  const t0 = performance.now();
+  function cuadro(ahora) {
+    const t = (ahora - t0) / 1000;
+    g.clearRect(0, 0, W, H);
+    for (const k of celdas) {
+      // Onda que se expande cada 3.2 s.
+      const fase = (t * 520 - k.d) / 520;
+      const local = fase - Math.floor(fase);
+      const vivo = fase > 0 ? Math.max(0, 1 - Math.abs(local - .12) / .12) : 0;
+      const s = .78 + .14 * vivo;
+      const [R, G, B] = color(Math.min(1, k.d / 1100 + k.z * .15));
+      g.fillStyle = `rgba(${R},${G},${B},${.025 + vivo * .16})`;
+      hex(k.x, k.y, s); g.fill();
+    }
+    requestAnimationFrame(cuadro);
+  }
+  requestAnimationFrame(cuadro);
+})();
+</script>
+</body>
+</html>

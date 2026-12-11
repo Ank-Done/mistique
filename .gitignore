@@ -3,8 +3,17 @@ target/
 .env.*
 !.env.example
 data/
-voz/
+/voz/
+# Voz: grabaciones y resultados (tu voz clonada) nunca van a git; los scripts sí.
+tools/voz/salida/
+tools/voz/*.log
+*.mp3
+*.mp4
 *.wav
 *.webm
 *.db
 *.db-*
+
+# Video demo (tools/video)
+tools/video/node_modules/
+tools/video/salida/
