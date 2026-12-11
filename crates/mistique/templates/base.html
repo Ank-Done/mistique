@@ -34,7 +34,8 @@
   {% else %}
   <nav class="nav">
     <a href="/" class="{% if modulo == 'inicio' %}activo{% endif %}"><span class="nav-ico">◎</span><span>Mis negocios</span></a>
-    {% if sesion.admin %}<a href="/voz" class="{% if modulo == 'voz' %}activo{% endif %}"><span class="nav-ico">🎙</span><span>Estudio de voz</span></a>{% endif %}
+    {% if sesion.admin %}<a href="/voz" class="{% if modulo == 'voz' %}activo{% endif %}"><span class="nav-ico">🎙</span><span>Estudio de voz</span></a>
+    <a href="/accesos" class="{% if modulo == 'accesos' %}activo{% endif %}"><span class="nav-ico">⚿</span><span>Accesos</span></a>{% endif %}
   </nav>
   {% endif %}
   <div class="lateral-pie">
@@ -49,7 +50,7 @@
   {% if org %}
   <header class="barra">
     <div>
-      <a class="volver" href="/">← Negocios</a>
+      {% if not sesion.org %}<a class="volver" href="/">← Negocios</a>{% endif %}
       <h1 class="org-nombre">{{ org.nombre }}</h1>
     </div>
     <div class="barra-acciones">

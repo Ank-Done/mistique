@@ -353,3 +353,36 @@ pub async fn sembrar(db: &SqlitePool) -> anyhow::Result<()> {
     debug_assert!(sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM recetas").fetch_one(db).await.unwrap_or(0) > 0);
     Ok(())
 }
+
+/// Usuario de empresa para cada organización que aún no tenga uno (también las que se crean después).
+/// La clave queda visible para el dueño del proyecto en `/accesos`.
+pub async fn usuarios_demo(db: &SqlitePool) -> anyhow::Result<()> {
+    let orgs: Vec<(String,)> = sqlx::query_as("SELECT id FROM orgs o WHERE NOT EXISTS (SELECT 1 FROM usuarios u WHERE u.org_id = o.id) ORDER BY creado")
+        .fetch_all(db)
+        .await?;
+    for (id,) in orgs {
+        let base = match id.as_str() {
+            "hospital-valle-alto" => "hospital".to_string(),
+            "colegio-aurora" => "colegio".to_string(),
+            "la-frontera-cocina" => "frontera".to_string(),
+            "pulso-estudio" => "pulso".to_string(),
+            otro => otro.chars().take(24).collect(),
+        };
+        let mut usuario = base.clone();
+        let mut n = 2;
+        while sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM usuarios WHERE usuario = ?").bind(&usuario).fetch_one(db).await? > 0 {
+            usuario = format!("{base}{n}");
+            n += 1;
+        }
+        let clave = crate::auth::clave_nueva(&base.chars().take(8).collect::<String>());
+        sqlx::query("INSERT INTO usuarios (usuario, clave_hash, clave_demo, org_id, nombre, rol) VALUES (?, ?, ?, ?, ?, 'dueno')")
+            .bind(&usuario)
+            .bind(crate::auth::hash_clave(&clave))
+            .bind(&clave)
+            .bind(&id)
+            .bind(format!("Dueño de {id}"))
+            .execute(db)
+            .await?;
+    }
+    Ok(())
+}

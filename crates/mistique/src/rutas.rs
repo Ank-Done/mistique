@@ -62,6 +62,9 @@ struct OrgResumen {
 
 /// `GET /` — selector de negocios (cada uno es una "forma" de Mistique).
 pub async fn inicio(State(st): State<AppState>, s: Sesion) -> Result<Response, AppError> {
+    if let Some(o) = &s.org {
+        return Ok(Redirect::to(&format!("/o/{o}")).into_response());
+    }
     let orgs = sqlx::query_as::<_, OrgResumen>(
         "SELECT o.id, o.nombre, o.giro, o.color,
             COALESCE((SELECT SUM(p.monto_c) FROM pagos p JOIN cobros c ON c.id = p.cobro_id WHERE c.org_id = o.id AND substr(p.pagado_en,1,10) = ?), 0) AS cobrado_hoy,
@@ -491,8 +494,35 @@ pub async fn nueva_org(State(st): State<AppState>, s: Sesion, Form(f): Form<Nuev
         .execute(&st.db)
         .await?;
     crate::demo::catalogo_base(&st.db, &id, giro.id).await?;
+    crate::demo::usuarios_demo(&st.db).await?;
     st.bitacora(&id, "sistema", &format!("✨ Mistique tomó la forma de {}", giro.nombre), None, None).await;
     Ok(Redirect::to(&format!("/o/{id}?nuevo=1")).into_response())
+}
+
+#[derive(Debug, Serialize, FromRow)]
+struct Acceso {
+    usuario: String,
+    clave_demo: String,
+    org_id: Option<String>,
+    org_nombre: Option<String>,
+    giro: Option<String>,
+    plugins: Option<String>,
+}
+
+/// `GET /accesos` — todas las cuentas y sus claves (sólo el dueño del proyecto).
+pub async fn accesos(State(st): State<AppState>, Admin(s): Admin) -> Result<Response, AppError> {
+    let cuentas = sqlx::query_as::<_, Acceso>(
+        "SELECT u.usuario, u.clave_demo, u.org_id, o.nombre AS org_nombre, o.giro, o.plugins FROM usuarios u LEFT JOIN orgs o ON o.id = u.org_id ORDER BY o.creado, u.id",
+    )
+    .fetch_all(&st.db)
+    .await?;
+    web::render(
+        &st,
+        &s,
+        Pagina::global("accesos"),
+        "accesos.html",
+        context! { cuentas, jurado_usuario => st.cfg.demo_usuario, jurado_clave => st.cfg.demo_clave, admin_clave => st.cfg.admin_clave, public_url => st.cfg.public_url },
+    )
 }
 
 pub async fn salud() -> &'static str {

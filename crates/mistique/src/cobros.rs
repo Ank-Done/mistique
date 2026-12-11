@@ -119,6 +119,9 @@ pub async fn crear(st: &AppState, n: CobroNuevo) -> anyhow::Result<Cobro> {
     if !st.permitir(&format!("cobros:{}", n.quien), st.cfg.limite_cobros_hora, 3600) {
         bail!(ErrorCobro("Límite de cobros por hora alcanzado en esta sesión (protección de la demo).".into()));
     }
+    if !st.permitir("cobros:global", 600, 86_400) {
+        bail!(ErrorCobro("Se alcanzó el límite diario de cobros de la demo.".into()));
+    }
     if n.canal == "pn" && !st.permitir("pn:global", st.cfg.limite_pn_dia, 86_400) {
         bail!(ErrorCobro("Se alcanzó el límite diario de notificaciones CoDi de la demo.".into()));
     }

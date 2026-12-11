@@ -31,6 +31,7 @@ pub async fn estado() -> AppState {
     let cfg = config();
     let db = crate::conectar("sqlite::memory:").await.expect("db");
     crate::demo::sembrar(&db).await.expect("demo");
+    crate::demo::usuarios_demo(&db).await.expect("usuarios");
     let (tx, _) = tokio::sync::broadcast::channel(64);
     AppState {
         pey: crate::pey::Pey::new(&cfg.pey_base_url, &cfg.pey_api_key),
@@ -156,5 +157,34 @@ mod paginas {
         let (s, b) = get(&st, "/o/pulso-estudio", "jurado").await;
         assert_eq!(s, StatusCode::OK);
         assert!(b.contains("$690.00"), "el tablero suma el concepto cobrado");
+    }
+
+    #[tokio::test]
+    async fn usuario_de_empresa_solo_ve_la_suya() {
+        let st = super::estado().await;
+        let clave: String = sqlx::query_scalar("SELECT clave_demo FROM usuarios WHERE usuario = 'colegio'").fetch_one(&st.db).await.unwrap();
+        let r = crate::app(st.clone())
+            .oneshot(
+                Request::post("/entrar")
+                    .header("content-type", "application/x-www-form-urlencoded")
+                    .body(Body::from(format!("usuario=colegio&clave={clave}")))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(r.headers().get("location").unwrap(), "/o/colegio-aurora");
+        let cookie = r.headers().get("set-cookie").unwrap().to_str().unwrap().split(';').next().unwrap().to_string();
+        let ver = |url: &'static str| {
+            let st = st.clone();
+            let cookie = cookie.clone();
+            async move { crate::app(st).oneshot(Request::get(url).header("cookie", cookie).body(Body::empty()).unwrap()).await.unwrap().status() }
+        };
+        assert_eq!(ver("/o/colegio-aurora/cargos").await, StatusCode::OK);
+        assert_eq!(ver("/o/hospital-valle-alto").await, StatusCode::FORBIDDEN);
+        assert_eq!(ver("/accesos").await, StatusCode::FORBIDDEN);
+        assert_eq!(ver("/").await, StatusCode::SEE_OTHER);
+        let (s, b) = get(&st, "/accesos", "admin").await;
+        assert_eq!(s, StatusCode::OK);
+        assert!(b.contains(&clave) && b.contains("frontera"));
     }
 }

@@ -70,11 +70,20 @@ pub struct Org {
     pub pey_bank_status: String,
     pub modo_demo: i64,
     pub creado: String,
+    pub plugins: String,
+    pub perfil: String,
 }
 
 impl Org {
     pub fn giro(&self) -> &'static Giro {
         giros::giro(&self.giro)
+    }
+    /// Módulos encendidos (giro o combinación del asistente).
+    pub fn modulos(&self) -> Vec<giros::Modulo> {
+        giros::modulos_de(self.giro(), &self.plugins)
+    }
+    pub fn tiene(&self, modulo: &str) -> bool {
+        self.modulos().iter().any(|m| m.id == modulo)
     }
 }
 
@@ -85,7 +94,7 @@ pub async fn org(st: &AppState, id: &str) -> Result<Org, AppError> {
 /// Exige que la organización tenga el módulo encendido (la "forma" del giro).
 pub async fn org_con(st: &AppState, id: &str, modulo: &str) -> Result<Org, AppError> {
     let o = org(st, id).await?;
-    if o.giro().tiene(modulo) { Ok(o) } else { Err(AppError::NoEncontrado) }
+    if o.tiene(modulo) { Ok(o) } else { Err(AppError::NoEncontrado) }
 }
 
 /// Contexto común de una página dentro de una organización.
@@ -122,13 +131,12 @@ pub fn render(st: &AppState, s: &Sesion, p: Pagina<'_>, plantilla: &str, ctx: Va
     let tpl = st.tpl.get_template(plantilla)?;
     let (giro, nav) = match p.org {
         Some(o) => {
-            let g = o.giro();
-            (Some(g), g.modulos.to_vec())
+            (Some(o.giro()), o.modulos())
         }
         None => (None, vec![]),
     };
     let base = context! {
-        sesion => context! { rol => s.rol.clone(), admin => s.es_admin(), csrf => s.csrf.clone() },
+        sesion => context! { rol => s.rol.clone(), admin => s.es_admin(), csrf => s.csrf.clone(), org => s.org.clone() },
         org => p.org,
         giro => giro,
         nav => nav,

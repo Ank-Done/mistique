@@ -54,6 +54,7 @@ pub fn app(st: AppState) -> Router {
         .route("/entrar", get(auth::pagina).post(auth::entrar))
         .route("/salir", get(auth::salir))
         .route("/nueva", post(rutas::nueva_org))
+        .route("/accesos", get(rutas::accesos))
         .route("/webhooks/pey", post(webhook::recibir))
         .route("/pagado/{id}", get(rutas::pagado))
         .route("/pantalla/{id}", get(rutas::pantalla))
@@ -94,6 +95,7 @@ async fn main() -> anyhow::Result<()> {
     std::fs::create_dir_all(&cfg.data_dir)?;
     let db = conectar(&format!("sqlite://{}", cfg.data_dir.join("mistique.db").display())).await?;
     demo::sembrar(&db).await?;
+    demo::usuarios_demo(&db).await?;
     if cfg.pey_api_key.is_empty() {
         tracing::warn!("PEY_API_KEY vacía: los cobros CoDi fallarán con un mensaje claro");
     }

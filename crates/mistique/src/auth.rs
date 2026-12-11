@@ -1,6 +1,7 @@
 //! Sesiones con cookie firmada (HMAC-SHA256). Dos roles:
 //! - `jurado`: credenciales de prueba publicadas en la postulación; opera todas las organizaciones demo.
 //! - `admin`: el dueño; además entra al estudio de voz y a la configuración sensible.
+//! - `dueno`: usuario de UNA empresa (tabla `usuarios`); sólo ve `/o/{su-org}`.
 
 use axum::extract::{Form, FromRequestParts, State};
 use axum::http::header::{COOKIE, SET_COOKIE};
@@ -26,6 +27,8 @@ pub struct Sesion {
     pub sid: String,
     /// Token anti-CSRF para formularios.
     pub csrf: String,
+    /// Empresa a la que está limitada la sesión (`None` = jurado/admin ven todas).
+    pub org: Option<String>,
 }
 
 impl Sesion {
@@ -41,9 +44,13 @@ fn firma(secreto: &[u8], datos: &str) -> String {
 }
 
 pub fn emitir(secreto: &[u8], rol: &str, ahora: i64) -> String {
+    emitir_org(secreto, rol, None, ahora)
+}
+
+pub fn emitir_org(secreto: &[u8], rol: &str, org: Option<&str>, ahora: i64) -> String {
     use rand::Rng;
     let sid: String = rand::thread_rng().sample_iter(&rand::distributions::Alphanumeric).take(16).map(char::from).collect();
-    let datos = format!("{rol}|{}|{sid}", ahora + DURACION_SEG);
+    let datos = format!("{rol}|{}|{sid}|{}", ahora + DURACION_SEG, org.unwrap_or(""));
     format!("{}.{}", B64.encode(&datos), firma(secreto, &datos))
 }
 
@@ -58,11 +65,12 @@ pub fn leer(secreto: &[u8], valor: &str, ahora: i64) -> Option<Sesion> {
     let rol = it.next()?.to_string();
     let exp: i64 = it.next()?.parse().ok()?;
     let sid = it.next()?.to_string();
-    if exp < ahora || !matches!(rol.as_str(), "jurado" | "admin") {
+    let org = it.next().filter(|o| !o.is_empty()).map(str::to_string);
+    if exp < ahora || !matches!(rol.as_str(), "jurado" | "admin" | "dueno") || (rol == "dueno" && org.is_none()) {
         return None;
     }
     let csrf = firma(secreto, &format!("csrf|{sid}"))[..22].to_string();
-    Some(Sesion { rol, sid, csrf })
+    Some(Sesion { rol, sid, csrf, org })
 }
 
 fn cookie(parts: &Parts) -> Option<String> {
@@ -78,6 +86,14 @@ impl FromRequestParts<AppState> for Sesion {
     async fn from_request_parts(parts: &mut Parts, st: &AppState) -> Result<Self, Self::Rejection> {
         let ahora = chrono::Utc::now().timestamp();
         if let Some(s) = cookie(parts).and_then(|c| leer(&st.cfg.session_secret, &c, ahora)) {
+            // Usuario de una empresa: sólo su propia organización.
+            if let Some(mia) = &s.org {
+                let path = parts.uri.path();
+                let ajena = path.strip_prefix("/o/").and_then(|r| r.split('/').next()).is_some_and(|o| o != mia);
+                if ajena || path.starts_with("/voz") || path.starts_with("/accesos") || path == "/nueva" {
+                    return Err(AppError::Prohibido.into_response());
+                }
+            }
             // CSRF: toda petición que modifica debe traer el token (formulario o cabecera).
             let modifica = !matches!(parts.method.as_str(), "GET" | "HEAD" | "OPTIONS");
             if modifica {
@@ -144,24 +160,60 @@ pub async fn entrar(State(st): State<AppState>, headers: axum::http::HeaderMap, 
         return Redirect::to("/entrar?error=1").into_response();
     }
     let usuario = f.usuario.trim().to_lowercase();
-    let rol = if usuario == "admin" && igual(&f.clave, &st.cfg.admin_clave) {
-        Some("admin")
+    let (rol, org): (Option<&str>, Option<String>) = if usuario == "admin" && igual(&f.clave, &st.cfg.admin_clave) {
+        (Some("admin"), None)
     } else if usuario == st.cfg.demo_usuario.to_lowercase() && igual(&f.clave, &st.cfg.demo_clave) {
-        Some("jurado")
+        (Some("jurado"), None)
     } else {
-        None
+        let fila: Option<(String, Option<String>)> =
+            sqlx::query_as("SELECT clave_hash, org_id FROM usuarios WHERE usuario = ?").bind(&usuario).fetch_optional(&st.db).await.ok().flatten();
+        match fila {
+            Some((hash, Some(org))) if verificar_clave(&f.clave, &hash) => (Some("dueno"), Some(org)),
+            _ => (None, None),
+        }
     };
     let Some(rol) = rol else {
         return Redirect::to(&format!("/entrar?error=1&siguiente={}", urlencoding::encode(&f.siguiente))).into_response();
     };
-    let valor = emitir(&st.cfg.session_secret, rol, chrono::Utc::now().timestamp());
+    let valor = emitir_org(&st.cfg.session_secret, rol, org.as_deref(), chrono::Utc::now().timestamp());
     let secure = if st.cfg.cookie_secure { "; Secure" } else { "" };
-    let destino = if f.siguiente.starts_with('/') && !f.siguiente.starts_with("//") { f.siguiente } else { "/".into() };
+    let destino = match (&org, f.siguiente.starts_with('/') && !f.siguiente.starts_with("//")) {
+        (Some(o), _) => format!("/o/{o}"),
+        (None, true) => f.siguiente,
+        (None, false) => "/".into(),
+    };
     (
         [(SET_COOKIE, format!("{COOKIE_NOMBRE}={valor}; Path=/; HttpOnly; SameSite=Lax; Max-Age={DURACION_SEG}{secure}"))],
         Redirect::to(&destino),
     )
         .into_response()
+}
+
+/// Hash de clave: `sha256$<sal>$<hex(sha256(sal:clave))>`. Suficiente para la demo.
+pub fn hash_clave(clave: &str) -> String {
+    use rand::Rng;
+    use sha2::Digest;
+    let sal: String = rand::thread_rng().sample_iter(&rand::distributions::Alphanumeric).take(12).map(char::from).collect();
+    let h = sha2::Sha256::digest(format!("{sal}:{clave}").as_bytes());
+    format!("sha256${sal}${}", h.iter().map(|b| format!("{b:02x}")).collect::<String>())
+}
+
+pub fn verificar_clave(clave: &str, guardado: &str) -> bool {
+    use sha2::Digest;
+    let mut p = guardado.split('$');
+    let (Some("sha256"), Some(sal), Some(hex)) = (p.next(), p.next(), p.next()) else { return false };
+    let h = sha2::Sha256::digest(format!("{sal}:{clave}").as_bytes());
+    let calc: String = h.iter().map(|b| format!("{b:02x}")).collect();
+    bool::from(calc.as_bytes().ct_eq(hex.as_bytes()))
+}
+
+/// Clave legible para cuentas demo: `pulso-7k3m-q9`.
+pub fn clave_nueva(prefijo: &str) -> String {
+    use rand::Rng;
+    const A: &[u8] = b"abcdefghjkmnpqrstuvwxyz23456789";
+    let mut r = rand::thread_rng();
+    let mut t = |n: usize| (0..n).map(|_| A[r.gen_range(0..A.len())] as char).collect::<String>();
+    format!("{prefijo}-{}-{}", t(4), t(2))
 }
 
 pub async fn salir() -> Response {
@@ -183,5 +235,9 @@ mod tests {
         let falsa = B64.encode("admin|99999999999|x");
         assert!(leer(k, &format!("{falsa}.{f}"), 1001).is_none());
         let _ = d;
+        let c = emitir_org(k, "dueno", Some("colegio-aurora"), 1000);
+        assert_eq!(leer(k, &c, 1001).unwrap().org.as_deref(), Some("colegio-aurora"));
+        let h = hash_clave("secreta");
+        assert!(verificar_clave("secreta", &h) && !verificar_clave("otra", &h));
     }
 }

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block titulo %}Accesos{% endblock %}
+{% block contenido %}
+<h1>Accesos de revisión</h1>
+<p class="tenue">Sólo el dueño del proyecto ve esta página. Cada empresa tiene su propio usuario y sólo ve su propio Mistique.</p>
+<section class="tarjeta">
+  <h2>Cuentas globales</h2>
+  <table class="tabla">
+    <thead><tr><th>Usuario</th><th>Clave</th><th>Ve</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">admin</td><td class="mono">{{ admin_clave }}</td><td>Todo, más estudio de voz y accesos</td></tr>
+      <tr><td class="mono">{{ jurado_usuario }}</td><td class="mono">{{ jurado_clave }}</td><td>Todas las empresas (cuenta para el jurado)</td></tr>
+    </tbody>
+  </table>
+</section>
+<section class="tarjeta">
+  <h2>Cuentas por empresa</h2>
+  <div class="tabla-scroll"><table class="tabla">
+    <thead><tr><th>Empresa</th><th>Forma</th><th>Usuario</th><th>Clave</th><th></th></tr></thead>
+    <tbody>
+    {% for c in cuentas %}
+      {% set g = giros|selectattr("id", "equalto", c.giro)|first %}
+      <tr><td>{{ c.org_nombre or "—" }}</td><td>{{ g.icono if g }} {{ g.nombre if g else c.giro }}{% if c.plugins %} <span class="chip chip-acento">a la medida</span>{% endif %}</td>
+      <td class="mono">{{ c.usuario }}</td><td class="mono">{{ c.clave_demo or "(elegida por su creador)" }}</td>
+      <td>{% if c.org_id %}<a class="btn btn-chico" href="/o/{{ c.org_id }}">Abrir</a>{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <p class="tenue" style="font-size: .85rem">Entrar: {{ public_url }}/entrar</p>
+</section>
+{% endblock %}
