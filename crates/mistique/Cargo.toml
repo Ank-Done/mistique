@@ -19,7 +19,6 @@ base64 = { workspace = true }
 chrono = { workspace = true }
 chrono-tz = { workspace = true }
 futures = { workspace = true }
-hex = { workspace = true }
 hmac = { workspace = true }
 minijinja = { workspace = true }
 qrcode = { workspace = true }

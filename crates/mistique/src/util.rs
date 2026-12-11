@@ -27,7 +27,7 @@ pub fn pesos(c: i64) -> String {
     let ent = (c / 100).to_string();
     let mut g = String::new();
     for (i, ch) in ent.chars().enumerate() {
-        if i > 0 && (ent.len() - i) % 3 == 0 {
+        if i > 0 && (ent.len() - i).is_multiple_of(3) {
             g.push(',');
         }
         g.push(ch);

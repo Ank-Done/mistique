@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+{% block titulo %}Inventario{% endblock %}
+{% block cabeza %}
+<style>
+  .inv-cab { margin-bottom: 16px; }
+  .inv-cab p { margin: 2px 0 0; }
+  .kpi-sub { display: block; color: var(--tenue); font-size: .82rem; margin-top: 2px; }
+  .kpi.rojo strong { color: var(--mal); }
+  .barra-stock { position: relative; height: 8px; min-width: 120px; border-radius: 99px; background: var(--panel-2); overflow: visible; }
+  .barra-stock i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, color-mix(in srgb, var(--ok) 55%, transparent), var(--ok)); }
+  .barra-stock.bajo i { background: linear-gradient(90deg, color-mix(in srgb, var(--mal) 55%, transparent), var(--mal)); }
+  .barra-stock::after { content: ""; position: absolute; left: 50%; top: -4px; bottom: -4px; width: 2px; border-radius: 2px; background: var(--tenue); opacity: .7; }
+  .stock-txt { font-variant-numeric: tabular-nums; font-weight: 600; }
+  tr.fila-bajo td:first-child { box-shadow: inset 3px 0 0 var(--mal); }
+  .formas { display: grid; gap: 16px; grid-template-columns: 1fr 1fr; }
+  @media (max-width: 900px) { .formas { grid-template-columns: 1fr; } }
+  .formas .tarjeta { margin-top: 0; }
+  .formas h3 { font-size: 1rem; margin-bottom: 10px; }
+  .tipo-salida { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tipo-salida .canal { padding: 10px 12px; }
+  .mov-entrada { color: var(--ok); }
+  .mov-salida { color: var(--mal); }
+  .chip-venta { color: var(--acento); border-color: color-mix(in srgb, var(--acento) 45%, transparent); }
+  .chip-compra { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, transparent); }
+  .chip-merma { color: var(--mal); border-color: color-mix(in srgb, var(--mal) 45%, transparent); }
+  .chip-ajuste { color: var(--aviso); border-color: color-mix(in srgb, var(--aviso) 45%, transparent); }
+  .recetas { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); }
+  .receta { padding: 14px 16px; border-radius: 14px; border: 1px solid var(--borde); background: var(--fondo-2); display: flex; flex-direction: column; gap: 8px; }
+  .receta h3 { font-size: .98rem; margin: 0; }
+  .receta ul { list-style: none; margin: 0; padding: 0; font-size: .84rem; color: var(--tenue); }
+  .receta li { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; }
+  .receta-num { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; text-align: center; }
+  .receta-num div { padding: 6px; border-radius: 10px; background: var(--panel); }
+  .receta-num small { display: block; font-size: .68rem; text-transform: uppercase; letter-spacing: .05em; }
+  .receta-num b { font-variant-numeric: tabular-nums; }
+  .fc { height: 6px; border-radius: 99px; background: var(--panel-2); overflow: hidden; }
+  .fc i { display: block; height: 100%; border-radius: inherit; }
+  .fc-sano i { background: var(--ok); } .fc-atento i { background: var(--aviso); } .fc-caro i { background: var(--mal); }
+  .margen-sano { color: var(--ok); } .margen-atento { color: var(--aviso); } .margen-caro { color: var(--mal); }
+  .insight { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--borde); background: color-mix(in srgb, var(--acento) 7%, transparent); }
+  .insight .ico { font-size: 1.5rem; }
+  .compra-total { font-size: 1.3rem; font-weight: 800; }
+</style>
+{% endblock %}
+{% block contenido %}
+<div class="entre inv-cab">
+  <div>
+    <h2>Inventario</h2>
+    <p class="tenue">Cada platillo vendido en <a href="/o/{{ org.id }}/mesas">Mesas</a> descuenta sus insumos por receta. Mistique sabe cuánto te cuesta cada taco.</p>
+  </div>
+</div>
+
+{% if msg %}<div class="alerta" style="margin-bottom:14px">✓ {{ msg }}</div>{% endif %}
+{% if error %}<div class="alerta mal" style="margin-bottom:14px">{{ error }}</div>{% endif %}
+
+<div class="rejilla">
+  <div class="tarjeta kpi"><small>Valor del inventario</small><strong>{{ kpis.valor_c|pesos }}</strong><span class="kpi-sub">{{ kpis.total }} insumos a costo</span></div>
+  <div class="tarjeta kpi {% if kpis.alertas %}rojo{% else %}verde{% endif %}"><small>Insumos en alerta</small><strong>{{ kpis.alertas }}</strong><span class="kpi-sub">{% if kpis.alertas %}por debajo de su mínimo{% else %}todo arriba del mínimo{% endif %}</span></div>
+  <div class="tarjeta kpi"><small>Consumo de hoy</small><strong>{{ kpis.consumo_c|pesos }}</strong><span class="kpi-sub">insumos vendidos, a costo{% if kpis.mermas_c %} · mermas del mes {{ kpis.mermas_c|pesos }}{% endif %}</span></div>
+  <div class="tarjeta kpi"><small>Food cost promedio</small><strong>{{ kpis.food_cost }} %</strong><span class="kpi-sub">costo de insumos ÷ precio de carta</span></div>
+</div>
+
+<div class="rejilla-2 mt">
+  <div class="tarjeta">
+    <div class="tarjeta-titulo"><h2>Insumos</h2><small class="tenue">La raya marca el mínimo</small></div>
+    <div class="tabla-scroll">
+    <table class="tabla">
+      <thead><tr><th>Insumo</th><th>Stock</th><th></th><th class="num">Mínimo</th><th class="num">Costo</th><th class="num">Valor</th></tr></thead>
+      <tbody>
+      {% for i in insumos %}
+        <tr class="{% if i.bajo %}fila-bajo{% endif %}">
+          <td><strong>{{ i.nombre }}</strong>{% if i.bajo %} <span class="chip chip-bajo">Bajo</span>{% endif %}</td>
+          <td class="stock-txt">{{ i.stock }} {{ i.unidad }}</td>
+          <td style="width: 26%"><div class="barra-stock {% if i.bajo %}bajo{% endif %}" title="{{ i.stock }} de {{ i.minimo }} {{ i.unidad }} mínimo"><i style="width: {{ i.pct }}%"></i></div></td>
+          <td class="num tenue">{{ i.minimo }} {{ i.unidad }}</td>
+          <td class="num">{{ i.costo_c|pesos }}<small class="tenue">/{{ i.unidad }}</small></td>
+          <td class="num">{{ i.valor_c|pesos }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6" class="vacio">Aún no hay insumos.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </div>
+
+  <div>
+    <div class="tarjeta">
+      <div class="tarjeta-titulo"><h2>Lista de compras sugerida</h2>{% if compras %}<span class="chip chip-bajo">{{ compras|length }}</span>{% endif %}</div>
+      {% if compras %}
+        <p class="tenue" style="margin-top:0">Para volver a 2× el mínimo:</p>
+        <table class="tabla">
+          <thead><tr><th>Insumo</th><th class="num">Hay</th><th class="num">Comprar</th><th class="num">Costo est.</th></tr></thead>
+          <tbody>
+          {% for c in compras %}
+            <tr><td>{{ c.nombre }}</td><td class="num tenue">{{ c.stock }} {{ c.unidad }}</td><td class="num"><strong>{{ c.cantidad }} {{ c.unidad }}</strong></td><td class="num">{{ c.costo_c|pesos }}</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+        <div class="entre mt">
+          <div><small class="tenue">Total estimado</small><div class="compra-total">{{ total_compra_c|pesos }}</div></div>
+          <form method="post" action="/o/{{ org.id }}/inventario/compra-sugerida">
+            <button class="btn btn-acento" title="Suma las cantidades al stock y programa el pago al proveedor en Gastos">📦 Recibir pedido completo</button>
+          </form>
+        </div>
+      {% else %}
+        <div class="vacio">✓ Todos los insumos están arriba de su mínimo.</div>
+      {% endif %}
+    </div>
+
+    <div class="tarjeta">
+      <h2>Movimientos recientes</h2>
+      {% if movimientos %}
+      <div class="tabla-scroll" style="max-height: 360px; overflow: auto">
+      <table class="tabla">
+        <tbody>
+        {% for m in movimientos %}
+          <tr>
+            <td class="tenue mono">{{ m.ts|hora }}</td>
+            <td>{{ m.nombre }}{% if m.comanda_id %} <small class="tenue">· comanda #{{ m.comanda_id }}</small>{% endif %}</td>
+            <td><span class="chip chip-{{ m.motivo }}">{{ m.motivo }}</span></td>
+            <td class="num {% if m.entrada %}mov-entrada{% else %}mov-salida{% endif %}">{{ m.cantidad }} {{ m.unidad }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      {% else %}
+        <div class="vacio">Sin movimientos todavía. Abre una mesa y agrega platillos: verás aquí cómo se descuentan los insumos.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="formas mt">
+  <div class="tarjeta">
+    <h3>📦 Entrada de mercancía</h3>
+    <form method="post" action="/o/{{ org.id }}/inventario/entrada" class="form-pila">
+      <label>Insumo
+        <select name="insumo_id" required>
+          {% for i in insumos %}<option value="{{ i.id }}">{{ i.nombre }} ({{ i.unidad }})</option>{% endfor %}
+        </select>
+      </label>
+      <div class="form-fila">
+        <label>Cantidad<input name="cantidad" inputmode="decimal" placeholder="5" required></label>
+        <label>Costo por unidad (opcional)<input name="costo" inputmode="decimal" placeholder="$ actual"></label>
+      </div>
+      <button class="btn btn-acento">Registrar entrada</button>
+    </form>
+  </div>
+  <div class="tarjeta">
+    <h3>🗑️ Merma o conteo físico</h3>
+    <form method="post" action="/o/{{ org.id }}/inventario/salida" class="form-pila" id="form-salida">
+      <div class="tipo-salida canales">
+        <label class="canal"><input type="radio" name="tipo" value="merma" checked><b>Merma</b><span>Se echó a perder o se tiró</span></label>
+        <label class="canal"><input type="radio" name="tipo" value="ajuste"><b>Conteo físico</b><span>Lo que realmente hay</span></label>
+      </div>
+      <div class="form-fila">
+        <label>Insumo
+          <select name="insumo_id" required>
+            {% for i in insumos %}<option value="{{ i.id }}">{{ i.nombre }} · hay {{ i.stock }} {{ i.unidad }}</option>{% endfor %}
+          </select>
+        </label>
+        <label><span id="etq-cant">Cantidad perdida</span><input name="cantidad" inputmode="decimal" placeholder="0.5" required></label>
+      </div>
+      <button class="btn">Registrar</button>
+    </form>
+  </div>
+</div>
+
+<div class="tarjeta mt">
+  <div class="tarjeta-titulo">
+    <div><h2>Recetas y costo por porción</h2><small class="tenue">Food cost sano en restaurante: 28–35 %. Verde ≤ 30 %, ámbar ≤ 38 %, rojo arriba.</small></div>
+  </div>
+  {% if estrella and critico %}
+  <div class="rejilla" style="margin-bottom: 14px">
+    <div class="insight"><span class="ico">⭐</span><div><b>{{ estrella.nombre }}</b><br><small class="tenue">Tu platillo más rentable: te deja {{ estrella.margen }} % de margen sobre insumos.</small></div></div>
+    <div class="insight"><span class="ico">🔍</span><div><b>{{ critico.nombre }}</b><br><small class="tenue">El de menor margen ({{ critico.margen }} %): el insumo se come {{ critico.food }} % del precio. Revisa porción o precio.</small></div></div>
+  </div>
+  {% endif %}
+  <div class="recetas">
+    {% for r in recetas %}
+    <div class="receta">
+      <div class="entre"><h3>{{ r.nombre }}</h3><small class="tenue">{{ r.categoria }}</small></div>
+      {% if r.lineas %}
+      <ul>{% for l in r.lineas %}<li><span>{{ l.nombre }} · {{ l.cantidad }} {{ l.unidad }}</span><span>{{ l.costo_c|pesos }}</span></li>{% endfor %}</ul>
+      <div class="receta-num">
+        <div><small>Costo</small><b>{{ r.costo_c|pesos }}</b></div>
+        <div><small>Precio</small><b>{{ r.precio_c|pesos }}</b></div>
+        <div><small>Margen</small><b class="margen-{{ r.nivel }}">{{ r.margen_pct }} %</b></div>
+      </div>
+      <div class="fc fc-{{ r.nivel }}" title="Food cost {{ r.food_cost_pct }} %"><i style="width: {{ r.fc_ancho }}%"></i></div>
+      <small class="tenue">Food cost {{ r.food_cost_pct }} % · utilidad bruta {{ r.utilidad_c|pesos }} por porción</small>
+      {% else %}
+      <p class="tenue" style="margin:0">Sin receta registrada: no descuenta insumos.</p>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const f = document.getElementById('form-salida');
+  const etq = document.getElementById('etq-cant');
+  f?.addEventListener('change', (e) => {
+    if (e.target.name === 'tipo') etq.textContent = e.target.value === 'ajuste' ? 'Stock contado' : 'Cantidad perdida';
+  });
+  // Al llegar una venta o una alerta de stock, recarga discretamente si no se está escribiendo.
+  let t = null;
+  document.addEventListener('mistique:evento', (e) => {
+    if (e.detail?.tipo !== 'inventario' && e.detail?.tipo !== 'mesa') return;
+    clearTimeout(t);
+    t = setTimeout(() => {
+      const escribiendo = document.activeElement && ['INPUT', 'SELECT'].includes(document.activeElement.tagName);
+      if (!escribiendo) location.replace(location.pathname);
+    }, 1500);
+  });
+});
+</script>
+{% endblock %}

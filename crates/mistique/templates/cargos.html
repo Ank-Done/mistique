@@ -1,0 +1,447 @@
+{% extends "base.html" %}
+{% block titulo %}{{ v.titulo }}{% endblock %}
+{% block cabeza %}
+<style>
+  .cg-cabeza { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
+  .cg-cabeza p { margin: 0; }
+  .cg-filtros select { min-width: 150px; }
+  .cg-barra { height: 8px; border-radius: 99px; background: var(--fondo-2); border: 1px solid var(--borde); overflow: hidden; margin-top: 10px; }
+  .cg-barra span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--acento), var(--ok)); transition: width .8s ease; }
+  .kpi .cg-sub { display: block; margin-top: 2px; font-size: .8rem; color: var(--tenue); }
+  .kpi.rojo strong { color: var(--mal); }
+  .cg-acciones { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .cg-acciones form { margin: 0; }
+  .cg-tabla td small { display: block; color: var(--tenue); font-size: .78rem; }
+  .cg-tabla .cg-chk { width: 34px; }
+  .cg-tabla input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--acento); }
+  .cg-beca { color: var(--ok) !important; }
+  .cg-recargo { color: var(--mal); }
+  .cg-tabla tr.cg-pagado td { opacity: .72; }
+  .cg-tabla tr.cg-recien td { animation: cg-flash 2.6s ease; opacity: 1; }
+  @keyframes cg-flash { 0%, 30% { background: color-mix(in srgb, var(--ok) 28%, transparent); } 100% { background: transparent; } }
+  .cg-seleccion { position: sticky; bottom: 14px; z-index: 5; margin-top: 14px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+    padding: 12px 16px; border-radius: 14px; border: 1px solid var(--acento); background: color-mix(in srgb, var(--acento) 14%, var(--panel)); box-shadow: var(--sombra); }
+  .cg-codi { display: flex; gap: 14px; align-items: flex-start; }
+  .cg-codi .ico { font-size: 1.6rem; color: var(--acento); line-height: 1; }
+  .cg-lista { list-style: none; margin: 10px 0; padding: 0; max-height: 260px; overflow: auto; display: flex; flex-direction: column; gap: 6px; }
+  .cg-lista li { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; padding: 9px 11px; border-radius: 10px; background: var(--fondo-2); border: 1px solid var(--borde); font-size: .9rem; }
+  .cg-lista li small { color: var(--tenue); }
+  .cg-lista li .cg-res { grid-column: 1 / -1; font-size: .82rem; }
+  .cg-lista li.ok { border-color: color-mix(in srgb, var(--ok) 50%, transparent); }
+  .cg-lista li.mal { border-color: color-mix(in srgb, var(--mal) 50%, transparent); }
+  .cg-lista li.ok .cg-res { color: var(--ok); }
+  .cg-lista li.mal .cg-res { color: var(--mal); }
+  dialog h2 { margin-bottom: 4px; }
+  dialog .cg-pie { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+  details.cg-nuevo > summary { cursor: pointer; list-style: none; font-weight: 600; }
+  details.cg-nuevo > summary::-webkit-details-marker { display: none; }
+  details.cg-nuevo[open] > summary { margin-bottom: 12px; }
+</style>
+{% endblock %}
+
+{% block contenido %}
+<div id="cargos" data-demo="{{ 1 if org.modo_demo else 0 }}" data-max-demo="{{ max_lote_demo }}">
+
+<section class="cg-cabeza">
+  <div>
+    <h2 style="font-size:1.45rem">{{ giro.icono }} {{ v.titulo }}</h2>
+    <p class="tenue">Cada {{ v.cargo }} se salda sola cuando entra el pago CoDi y se emite su comprobante. Sin filas, sin conciliar a mano.</p>
+  </div>
+  <form method="get" class="fila cg-filtros" id="cg-filtros">
+    <label>Periodo
+      <select name="periodo">
+        {% for p in periodos %}<option value="{{ p.valor }}" {% if p.valor == periodo %}selected{% endif %}>{{ p.nombre }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Estado
+      <select name="estado">
+        <option value="" {% if not estado %}selected{% endif %}>Todos</option>
+        <option value="pendiente" {% if estado == 'pendiente' %}selected{% endif %}>Pendientes</option>
+        <option value="vencido" {% if estado == 'vencido' %}selected{% endif %}>Vencidos</option>
+        <option value="pagado" {% if estado == 'pagado' %}selected{% endif %}>Pagados</option>
+        <option value="cancelado" {% if estado == 'cancelado' %}selected{% endif %}>Cancelados</option>
+      </select>
+    </label>
+    <noscript><button class="btn">Ver</button></noscript>
+  </form>
+</section>
+
+{% if aviso %}<div class="alerta" style="margin-bottom:16px">✓ {{ aviso }}</div>{% endif %}
+
+<div id="cg-vivo">
+  <div class="rejilla">
+    <div class="tarjeta kpi">
+      <small>Por cobrar</small>
+      <strong>{{ k.por_cobrar|pesos }}</strong>
+      <span class="cg-sub">{{ k.n_pendientes }} {{ v.cargos if k.n_pendientes != 1 else v.cargo }} pendiente{% if k.n_pendientes != 1 %}s{% endif %}</span>
+    </div>
+    <div class="tarjeta kpi verde">
+      <small>Cobrado · {{ nombre_periodo }}</small>
+      <strong>{{ k.cobrado|pesos }}</strong>
+      <span class="cg-sub">{{ k.n_pagados }} pagada{% if k.n_pagados != 1 %}s{% endif %} por CoDi</span>
+    </div>
+    <div class="tarjeta kpi">
+      <small>Cobranza del periodo</small>
+      <strong>{{ pct }}%</strong>
+      <div class="cg-barra" role="progressbar" aria-valuenow="{{ pct }}" aria-valuemin="0" aria-valuemax="100"><span style="width: {{ pct }}%"></span></div>
+    </div>
+    <div class="tarjeta kpi {% if k.vencidos %}rojo{% endif %}">
+      <small>Vencidos</small>
+      <strong>{{ k.vencidos }}</strong>
+      <span class="cg-sub">{% if k.vencidos %}{{ k.vencido_c|pesos }} fuera de plazo{% else %}Nada vencido{% endif %}</span>
+    </div>
+  </div>
+
+  <div class="tarjeta mt">
+    <div class="tarjeta-titulo">
+      <h2>{{ v.titulo }} · {{ nombre_periodo }}</h2>
+      <div class="cg-acciones">
+        {% if v.generar %}
+        <form method="post" action="/o/{{ org.id }}/cargos/generar">
+          <input type="hidden" name="periodo" value="{{ periodo }}">
+          <button class="btn btn-chico" title="Una por {{ v.cliente }}, con su beca aplicada. No duplica las que ya existen.">✦ {{ v.generar }}</button>
+        </form>
+        {% endif %}
+        <form method="post" action="/o/{{ org.id }}/cargos/recargos">
+          <input type="hidden" name="periodo" value="{{ periodo }}">
+          <button class="btn btn-chico" {% if not recargables %}disabled title="No hay cargos vencidos sin recargo"{% else %}title="10% sobre {{ recargables }} cargo(s) vencido(s); se aplica una sola vez"{% endif %}>⏰ Aplicar recargos{% if recargables %} ({{ recargables }}){% endif %}</button>
+        </form>
+      </div>
+    </div>
+
+    {% if filas %}
+    <div class="tabla-scroll">
+    <table class="tabla cg-tabla" id="cg-tabla">
+      <thead>
+        <tr>
+          <th class="cg-chk"><input type="checkbox" id="cg-todos" title="Seleccionar pendientes" aria-label="Seleccionar todos los pendientes"></th>
+          <th>{{ v.cliente|capitalize }}</th>
+          {% if v.tutor %}<th>Tutor</th>{% endif %}
+          <th>{{ v.col_grupo }}</th>
+          <th>Concepto</th>
+          <th class="num">Monto</th>
+          <th class="num">Recargo</th>
+          <th>Vence</th>
+          <th>Estado</th>
+          <th>Cobro CoDi</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for f in filas %}
+        <tr data-id="{{ f.id }}" data-estado="{{ f.estado }}" data-monto="{{ f.monto_c + f.recargo_c }}"
+            data-cliente="{{ f.cliente }}" data-tutor="{{ f.tutor }}" data-concepto="{{ f.concepto }}" data-tel="{{ f.tiene_tel }}"
+            class="{% if f.estado == 'pagado' %}cg-pagado{% endif %}">
+          <td class="cg-chk">{% if f.estado == 'pendiente' %}<input type="checkbox" class="cg-sel" value="{{ f.id }}" aria-label="Seleccionar {{ f.cliente }}">{% endif %}</td>
+          <td><strong>{{ f.cliente }}</strong></td>
+          {% if v.tutor %}<td>{{ f.tutor or '—' }}</td>{% endif %}
+          <td>{{ f.grupo or '—' }}</td>
+          <td>{{ f.concepto }}</td>
+          <td class="num">{{ f.monto_c|pesos }}{% if f.beca_pct > 0 %}<small class="cg-beca">Beca {{ f.beca_pct }}%</small>{% endif %}</td>
+          <td class="num">{% if f.recargo_c > 0 %}<span class="cg-recargo">+{{ f.recargo_c|pesos }}</span>{% else %}<span class="tenue">—</span>{% endif %}</td>
+          <td>{{ f.vence|fecha }}</td>
+          <td>
+            {% if f.vencido %}<span class="chip chip-vencido">Vencido</span>
+            {% elif f.estado == 'pendiente' %}<span class="chip chip-pendiente">Pendiente</span>
+            {% elif f.estado == 'pagado' %}<span class="chip chip-pagado">✓ Pagado</span>
+            {% else %}<span class="chip chip-cancelada">Cancelado</span>{% endif %}
+          </td>
+          <td>
+            {% if f.cobro_id %}
+            <a class="chip chip-{{ f.cobro_estado or 'pendiente' }}" href="/o/{{ org.id }}/cobros/{{ f.cobro_id }}" title="Ver el cobro CoDi">
+              {% if f.cobro_canal == 'pn' %}📲 Notificación{% elif f.cobro_canal == 'link' %}🔗 Enlace{% else %}▦ QR{% endif %}
+              · {% if f.cobro_estado == 'pagado' %}pagado{% elif f.cobro_estado == 'error' %}error{% elif f.cobro_estado == 'expirado' %}expirado{% else %}esperando{% endif %}
+            </a>
+            {% else %}<span class="tenue">—</span>{% endif %}
+          </td>
+          <td class="num">{% if f.estado == 'pendiente' %}<button type="button" class="btn btn-chico btn-acento" data-cobrar>⌁ Cobrar</button>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr><td></td><td colspan="{{ 9 if v.tutor else 8 }}" class="tenue" style="font-size:.82rem">
+          {{ filas|length }} {{ v.cargos }} · el monto ya incluye la beca. Al pagar por CoDi, la fila cambia a <span class="chip chip-pagado">✓ Pagado</span> sola.
+        </td></tr>
+      </tfoot>
+    </table>
+    </div>
+    {% else %}
+    <div class="vacio">
+      <p>No hay {{ v.cargos }} {% if estado %}con ese estado {% endif %}en {{ nombre_periodo }}.</p>
+      {% if v.generar and not estado %}<p>Usa <strong>{{ v.generar }}</strong> para crearlas en un clic, con becas aplicadas.</p>{% endif %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="cg-seleccion oculto" id="cg-seleccion" aria-live="polite">
+  <div><strong id="cg-sel-n">0</strong> seleccionado(s) · <strong id="cg-sel-total">$0.00</strong>
+    <span class="tenue" id="cg-sel-aviso"></span></div>
+  <div class="fila">
+    <button type="button" class="btn btn-chico" id="cg-sel-limpiar">Quitar selección</button>
+    <button type="button" class="btn btn-acento" id="cg-masivo-abrir">📲 Cobro masivo por notificación CoDi</button>
+  </div>
+</div>
+
+<div class="rejilla-2 mt">
+  <div class="tarjeta">
+    <div class="cg-codi">
+      <span class="ico">📲</span>
+      <div>
+        <h2>Cobro masivo por notificación CoDi</h2>
+        <p class="tenue" style="margin:0">Selecciona {{ v.cargos }} pendientes y envía una solicitud de pago CoDi al celular de cada {{ v.destinatario }}.
+          Pagan desde la app de su banco en segundos; Mistique marca la {{ v.cargo }} como pagada y emite el comprobante.</p>
+        {% if org.modo_demo %}
+        <p class="alerta" style="margin:10px 0 0">Modo demo: los datos de ejemplo no tienen celulares reales. Escribe <strong>un celular de prueba</strong> y el lote (máximo {{ max_lote_demo }}) llegará ahí, cada notificación ligada a su {{ v.cargo }}. CoDi cobra {{ tope_demo|pesos }} por notificación.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="tarjeta">
+    <details class="cg-nuevo" {% if not v.generar %}open{% endif %}>
+      <summary>＋ {{ v.nuevo }}</summary>
+      <form method="post" action="/o/{{ org.id }}/cargos/nuevo" class="form-pila">
+        <label>{{ v.cliente|capitalize }}
+          <select name="cliente_id" required>
+            <option value="">Elige…</option>
+            {% for c in clientes %}<option value="{{ c[0] }}">{{ c[1] }}</option>{% endfor %}
+          </select>
+        </label>
+        <label>Concepto
+          <input name="concepto" required maxlength="120" placeholder="{% if giro.id == 'hospital' %}Hospitalización 1 día + estudios{% elif giro.id == 'escuela' %}Inscripción ciclo 2026-2027{% else %}Concepto{% endif %}">
+        </label>
+        <div class="form-fila">
+          <label>Monto (MXN)<input name="monto" required inputmode="decimal" placeholder="0.00"></label>
+          <label>Vence<input type="date" name="vence" value="{{ hoy }}"></label>
+        </div>
+        <button class="btn btn-acento">Registrar {{ v.cargo }}</button>
+      </form>
+    </details>
+  </div>
+</div>
+
+<!-- Cobrar un cargo -->
+<dialog id="cg-dlg-cobro">
+  <form method="dialog" id="cg-form-cobro" class="form-pila">
+    <div>
+      <h2>Cobrar con CoDi</h2>
+      <p class="tenue" style="margin:0"><span id="cg-c-cliente"></span> · <span id="cg-c-concepto"></span></p>
+      <div class="monto-grande" id="cg-c-monto" style="margin-top:6px"></div>
+    </div>
+    <div class="canales">
+      <label class="canal"><input type="radio" name="canal" value="qr" checked><b>▦ QR</b><span>En mostrador o pantalla</span></label>
+      <label class="canal"><input type="radio" name="canal" value="pn"><b>📲 Notificación</b><span>Llega al celular</span></label>
+      <label class="canal"><input type="radio" name="canal" value="link"><b>🔗 Enlace</b><span>Para WhatsApp o correo</span></label>
+    </div>
+    <label id="cg-c-tel-caja" class="oculto">{% if org.modo_demo %}Celular de prueba (modo demo){% else %}Celular (vacío = el registrado){% endif %}
+      <input name="telefono" inputmode="tel" maxlength="16" placeholder="55 1234 5678" autocomplete="off">
+    </label>
+    <div class="alerta mal oculto" id="cg-c-error"></div>
+    <div class="cg-pie">
+      <button type="button" class="btn" data-cerrar>Cancelar</button>
+      <button type="submit" class="btn btn-acento" id="cg-c-enviar" value="ok">Crear cobro CoDi</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Cobro masivo -->
+<dialog id="cg-dlg-masivo">
+  <form method="dialog" id="cg-form-masivo">
+    <h2>📲 Cobro masivo por notificación CoDi</h2>
+    <p class="tenue" style="margin:0" id="cg-m-resumen"></p>
+    <ul class="cg-lista" id="cg-m-lista"></ul>
+    {% if org.modo_demo %}
+    <label id="cg-m-tel-caja">Celular de prueba
+      <input name="telefono" inputmode="tel" maxlength="16" placeholder="55 1234 5678" autocomplete="off" required>
+      <small>Modo demo: todas las notificaciones del lote van a este número (máximo {{ max_lote_demo }}); cada una queda ligada a su {{ v.cargo }}.</small>
+    </label>
+    {% else %}
+    <p class="alerta" style="margin:0">Cada notificación va al celular registrado del {{ v.destinatario }}. Quien no tenga celular se omite y se indica abajo.</p>
+    {% endif %}
+    <div class="alerta mal oculto mt" id="cg-m-error"></div>
+    <div class="cg-pie">
+      <button type="button" class="btn" data-cerrar>Cerrar</button>
+      <button type="submit" class="btn btn-acento" id="cg-m-enviar" value="ok">Enviar notificaciones</button>
+    </div>
+  </form>
+</dialog>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Corre tras mistique.js (que se carga con defer).
+document.addEventListener('DOMContentLoaded', () => {
+  const raiz = document.getElementById('cargos');
+  if (!raiz) return;
+  const org = document.body.dataset.org;
+  const demo = raiz.dataset.demo === '1';
+  const maxDemo = Number(raiz.dataset.maxDemo || 5);
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+  const pesos = (c) => (window.Mistique ? Mistique.pesos(c) : '$' + (c / 100).toFixed(2));
+  const aviso = (t, tipo) => window.Mistique && Mistique.aviso(t, tipo, 7000);
+  const post = (url, datos) => window.Mistique ? Mistique.post(url, datos) : Promise.resolve({ ok: false, error: 'Recarga la página' });
+  const seleccion = new Set();
+
+  // Filtros: cambian al elegir.
+  $$('#cg-filtros select').forEach((s) => s.addEventListener('change', () => s.form.submit()));
+
+  const filas = () => $$('#cg-tabla tbody tr[data-id]');
+  const fila = (id) => $(`#cg-tabla tbody tr[data-id="${id}"]`);
+
+  function pintarSeleccion() {
+    for (const id of [...seleccion]) { if (!fila(id)?.querySelector('.cg-sel')) seleccion.delete(id); }
+    filas().forEach((tr) => { const cb = $('.cg-sel', tr); if (cb) cb.checked = seleccion.has(tr.dataset.id); });
+    const n = seleccion.size;
+    const total = [...seleccion].reduce((s, id) => s + Number(fila(id)?.dataset.monto || 0), 0);
+    $('#cg-sel-n').textContent = n;
+    $('#cg-sel-total').textContent = pesos(total);
+    const exceso = demo && n > maxDemo;
+    $('#cg-sel-aviso').textContent = exceso ? ` · En modo demo el lote es de máximo ${maxDemo}` : '';
+    $('#cg-masivo-abrir').disabled = exceso || n === 0;
+    $('#cg-seleccion').classList.toggle('oculto', n === 0);
+    const todos = $('#cg-todos');
+    if (todos) { const p = $$('.cg-sel'); todos.checked = p.length > 0 && p.every((c) => c.checked); }
+  }
+
+  document.addEventListener('change', (e) => {
+    if (e.target.matches('.cg-sel')) {
+      e.target.checked ? seleccion.add(e.target.value) : seleccion.delete(e.target.value);
+      pintarSeleccion();
+    } else if (e.target.id === 'cg-todos') {
+      $$('.cg-sel').forEach((c) => (e.target.checked ? seleccion.add(c.value) : seleccion.delete(c.value)));
+      pintarSeleccion();
+    }
+  });
+  $('#cg-sel-limpiar').addEventListener('click', () => { seleccion.clear(); pintarSeleccion(); });
+
+  // Cerrar diálogos.
+  document.addEventListener('click', (e) => { const b = e.target.closest('[data-cerrar]'); if (b) b.closest('dialog')?.close(); });
+
+  // ---- Cobro individual ----
+  const dlgCobro = $('#cg-dlg-cobro');
+  const formCobro = $('#cg-form-cobro');
+  let actual = null;
+  function telVisible() { $('#cg-c-tel-caja').classList.toggle('oculto', formCobro.canal.value !== 'pn'); }
+  formCobro.addEventListener('change', telVisible);
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-cobrar]');
+    if (!b) return;
+    const tr = b.closest('tr');
+    actual = tr.dataset.id;
+    $('#cg-c-cliente').textContent = tr.dataset.tutor ? `${tr.dataset.cliente} (${tr.dataset.tutor})` : tr.dataset.cliente;
+    $('#cg-c-concepto').textContent = tr.dataset.concepto;
+    $('#cg-c-monto').textContent = pesos(Number(tr.dataset.monto));
+    $('#cg-c-error').classList.add('oculto');
+    formCobro.canal.value = 'qr';
+    telVisible();
+    dlgCobro.showModal();
+  });
+  formCobro.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const canal = formCobro.canal.value;
+    const btn = $('#cg-c-enviar');
+    btn.disabled = true; btn.textContent = 'Creando…';
+    try {
+      const r = await post(`/o/${org}/cargos/${actual}/cobro`, { canal, telefono: formCobro.telefono.value });
+      if (!r.ok) {
+        const err = $('#cg-c-error'); err.textContent = r.error || 'No se pudo crear el cobro'; err.classList.remove('oculto');
+        return;
+      }
+      if (canal === 'pn') {
+        dlgCobro.close();
+        aviso(r.existente ? '📲 Ya había una notificación pendiente para este cargo' : '📲 Notificación CoDi enviada al celular', 'pago');
+        refrescar();
+      } else {
+        location.href = r.url;
+      }
+    } finally { btn.disabled = false; btn.textContent = 'Crear cobro CoDi'; }
+  });
+
+  // ---- Cobro masivo ----
+  const dlgMasivo = $('#cg-dlg-masivo');
+  const formMasivo = $('#cg-form-masivo');
+  function itemLista(tr) {
+    const li = document.createElement('li');
+    li.dataset.id = tr.dataset.id;
+    const quien = document.createElement('span');
+    quien.innerHTML = '<strong></strong><br><small></small>';
+    quien.querySelector('strong').textContent = tr.dataset.tutor || tr.dataset.cliente;
+    quien.querySelector('small').textContent = (tr.dataset.tutor ? tr.dataset.cliente + ' · ' : '') + tr.dataset.concepto;
+    const monto = document.createElement('strong');
+    monto.className = 'num';
+    monto.textContent = pesos(Number(tr.dataset.monto));
+    const res = document.createElement('span');
+    res.className = 'cg-res';
+    if (!demo && tr.dataset.tel !== '1') res.textContent = 'Sin celular registrado: se omitirá';
+    li.append(quien, monto, res);
+    return li;
+  }
+  $('#cg-masivo-abrir').addEventListener('click', () => {
+    const ids = [...seleccion];
+    const lista = $('#cg-m-lista');
+    lista.replaceChildren(...ids.map((id) => fila(id)).filter(Boolean).map(itemLista));
+    const total = ids.reduce((s, id) => s + Number(fila(id)?.dataset.monto || 0), 0);
+    $('#cg-m-resumen').textContent = `${ids.length} notificación(es) CoDi por ${pesos(total)} en total.`;
+    $('#cg-m-error').classList.add('oculto');
+    const btn = $('#cg-m-enviar');
+    btn.classList.remove('oculto'); btn.disabled = false; btn.textContent = `Enviar ${ids.length} notificación(es)`;
+    dlgMasivo.showModal();
+  });
+  formMasivo.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const ids = [...seleccion].map(Number);
+    const btn = $('#cg-m-enviar');
+    btn.disabled = true; btn.textContent = 'Enviando…';
+    const err = $('#cg-m-error'); err.classList.add('oculto');
+    const r = await post(`/o/${org}/cargos/masivo`, { ids, telefono: formMasivo.telefono ? formMasivo.telefono.value : '' });
+    if (!r.ok) {
+      err.textContent = r.error || 'No se pudo enviar el lote'; err.classList.remove('oculto');
+      btn.disabled = false; btn.textContent = `Enviar ${ids.length} notificación(es)`;
+      return;
+    }
+    for (const x of r.resultados || []) {
+      const li = $(`#cg-m-lista li[data-id="${x.id}"]`);
+      if (!li) continue;
+      li.classList.add(x.ok ? 'ok' : 'mal');
+      const res = $('.cg-res', li);
+      res.textContent = x.ok ? (x.existente ? '✓ Ya tenía una notificación pendiente · ' : '✓ Notificación enviada · ') : '✗ ' + x.error;
+      if (x.ok && x.url) { const a = document.createElement('a'); a.href = x.url; a.textContent = 'ver cobro'; res.append(a); }
+    }
+    btn.classList.add('oculto');
+    $('#cg-m-resumen').textContent = `${r.enviados} de ${ids.length} notificación(es) enviadas. Las filas cambian a “Pagado” en cuanto pagan.`;
+    if (r.enviados > 0) { aviso(`📲 ${r.enviados} notificación(es) CoDi enviadas`, 'pago'); seleccion.clear(); refrescar(); }
+  });
+
+  // ---- En vivo: al llegar un pago, la tabla y los KPIs se actualizan solos ----
+  let pendiente = null;
+  async function refrescar() {
+    try {
+      const r = await fetch(location.href, { headers: { Accept: 'text/html' } });
+      if (!r.ok) return;
+      const doc = new DOMParser().parseFromString(await r.text(), 'text/html');
+      const nuevo = doc.getElementById('cg-vivo');
+      if (!nuevo) return;
+      const antes = Object.fromEntries(filas().map((tr) => [tr.dataset.id, tr.dataset.estado]));
+      // Los formularios nuevos también necesitan su token CSRF.
+      const csrf = window.Mistique ? Mistique.csrf : '';
+      nuevo.querySelectorAll('form[method="post" i]').forEach((f) => {
+        const a = f.getAttribute('action') || location.pathname;
+        if (!a.includes('csrf=')) f.setAttribute('action', a + (a.includes('?') ? '&' : '?') + 'csrf=' + encodeURIComponent(csrf));
+      });
+      document.getElementById('cg-vivo').replaceWith(document.adoptNode(nuevo));
+      filas().forEach((tr) => {
+        if (antes[tr.dataset.id] && antes[tr.dataset.id] !== 'pagado' && tr.dataset.estado === 'pagado') tr.classList.add('cg-recien');
+      });
+      pintarSeleccion();
+    } catch (_) { /* la próxima actualización lo intentará de nuevo */ }
+  }
+  document.addEventListener('mistique:evento', (e) => {
+    if (['pago', 'cargo', 'cobro'].includes(e.detail?.tipo)) { clearTimeout(pendiente); pendiente = setTimeout(refrescar, 450); }
+  });
+  pintarSeleccion();
+});
+</script>
+{% endblock %}

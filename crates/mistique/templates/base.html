@@ -41,7 +41,7 @@
     <span class="estado-pey {% if pey_listo %}ok{% else %}mal{% endif %}" title="{% if pey_listo %}Conectado a la API CoDi de pey (producción){% else %}Falta la llave de pey{% endif %}">
       <i></i> CoDi · pey {% if pey_listo %}en producción{% else %}sin llave{% endif %}
     </span>
-    <span class="estado-pey {% if webhook_listo %}ok{% else %}aviso{% endif %}"><i></i> Webhooks {% if webhook_listo %}firmados{% else %}· conciliación activa{% endif %}</span>
+    <span class="estado-pey {% if webhook_listo %}ok{% else %}atencion{% endif %}"><i></i> Webhooks {% if webhook_listo %}firmados{% else %}· conciliación activa{% endif %}</span>
     <a class="salir" href="/salir">Salir ({{ sesion.rol }})</a>
   </div>
 </aside>

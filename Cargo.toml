@@ -17,7 +17,6 @@ chrono = { version = "0.4", features = ["serde"] }
 chrono-tz = "0.10"
 futures = "0.3"
 async-stream = "0.3"
-hex = "0.4"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
 hmac = "0.12"
 minijinja = { version = "2", features = ["loader", "json", "builtins", "serde", "urlencode"] }

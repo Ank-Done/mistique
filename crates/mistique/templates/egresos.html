@@ -1,0 +1,251 @@
+{% extends "base.html" %}
+{% block titulo %}{{ titulo }}{% endblock %}
+{% block cabeza %}
+<style>
+  .eg-cabeza { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
+  .eg-cabeza p { margin: 0; }
+  .kpi .eg-sub { display: block; margin-top: 2px; font-size: .8rem; color: var(--tenue); }
+  .kpi.rojo strong { color: var(--mal); }
+  .eg-flujo { display: grid; gap: 5px; margin-top: 10px; font-size: .75rem; color: var(--tenue); }
+  .eg-flujo div { display: grid; grid-template-columns: 62px 1fr; align-items: center; gap: 8px; }
+  .eg-flujo i { display: block; height: 7px; border-radius: 99px; min-width: 3px; }
+  .eg-flujo .ing { background: var(--ok); } .eg-flujo .egr { background: var(--mal); }
+  .eg-banca { display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: center;
+    border-color: color-mix(in srgb, var(--acento) 45%, var(--borde)); background: linear-gradient(120deg, color-mix(in srgb, var(--acento) 12%, var(--panel)), var(--panel) 60%); }
+  .eg-banca .ico { font-size: 2rem; }
+  .eg-banca p { margin: 4px 0 0; color: var(--tenue); font-size: .9rem; }
+  .eg-pasos { display: flex; gap: 6px 14px; flex-wrap: wrap; margin-top: 8px; font-size: .8rem; color: var(--tenue); }
+  .eg-pasos b { color: var(--acento); }
+  @media (max-width: 760px) { .eg-banca { grid-template-columns: 1fr; } }
+  .eg-acciones { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }
+  @media (max-width: 1000px) { .eg-acciones { grid-template-columns: 1fr; } }
+  .eg-grupo .tarjeta-titulo h2 { display: flex; gap: 8px; align-items: center; }
+  .eg-grupo .tarjeta-titulo h2 span { color: var(--acento); }
+  .eg-tabla td small { display: block; color: var(--tenue); font-size: .78rem; }
+  .eg-tabla tr.eg-pagado td { opacity: .75; }
+  .eg-tabla tfoot td { font-weight: 700; border-bottom: 0; }
+  .eg-clabe { font-family: var(--mono); font-size: .85rem; }
+  dialog .eg-pie { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+</style>
+{% endblock %}
+
+{% block contenido %}
+<div id="egresos">
+
+<section class="eg-cabeza">
+  <div>
+    <h2 style="font-size:1.45rem">⇄ {{ titulo }}</h2>
+    <p class="tenue">Programa salarios, transferencias y pagos a terceros; concilia cada uno con su clave de rastreo SPEI.</p>
+  </div>
+  <form method="get" class="fila" id="eg-filtro">
+    <label>Mes<input type="month" name="mes" value="{{ mes }}"></label>
+    <noscript><button class="btn">Ver</button></noscript>
+  </form>
+</section>
+
+{% if aviso %}<div class="alerta" style="margin-bottom:16px">✓ {{ aviso }}</div>{% endif %}
+
+<div class="rejilla">
+  <div class="tarjeta kpi">
+    <small>Egresos · {{ nombre_mes }}</small>
+    <strong>{{ k.total|pesos }}</strong>
+    <span class="eg-sub">{{ k.programado|pesos }} programado · {{ k.pagado|pesos }} pagado</span>
+  </div>
+  <div class="tarjeta kpi">
+    <small>Nómina</small>
+    <strong>{{ k.nomina|pesos }}</strong>
+    <span class="eg-sub">{{ n_personal }} persona(s) en plantilla</span>
+  </div>
+  <div class="tarjeta kpi">
+    <small>Servicios externos</small>
+    <strong>{{ k.externos|pesos }}</strong>
+    <span class="eg-sub">{{ externos_ayuda }}</span>
+  </div>
+  <div class="tarjeta kpi {% if flujo < 0 %}rojo{% else %}verde{% endif %}">
+    <small>Flujo neto del mes</small>
+    <strong>{{ flujo|pesos }}</strong>
+    <span class="eg-sub">Ingresos CoDi − egresos pagados</span>
+    <div class="eg-flujo" aria-hidden="true">
+      <div><span>CoDi {{ n_ingresos }}</span><i class="ing" style="width: {{ barra_ing }}%"></i></div>
+      <div><span>Pagado</span><i class="egr" style="width: {{ barra_egr }}%"></i></div>
+    </div>
+  </div>
+</div>
+
+<div class="tarjeta mt eg-banca">
+  <span class="ico">🏦</span>
+  <div>
+    <h2 style="margin:0">Listo para tu banca empresarial</h2>
+    <p>{% if k.n_programados %}{{ k.n_programados }} pago(s) programado(s) por <strong>{{ k.programado|pesos }}</strong> en {{ nombre_mes }}, en un solo archivo con beneficiario, CLABE, monto, concepto y referencia.{% else %}No hay pagos programados en {{ nombre_mes }}.{% endif %}
+      Súbelo a tu banca y tu banco hace la dispersión por SPEI; Mistique cobra con CoDi y lleva el control de lo que sale, sin tocar tu dinero.</p>
+    <div class="eg-pasos"><span><b>1</b> Programa</span><span><b>2</b> Descarga el layout</span><span><b>3</b> Súbelo a tu banca</span><span><b>4</b> Registra la clave de rastreo</span></div>
+    {% if k.sin_clabe %}<p class="alerta" style="margin-top:10px">{{ k.sin_clabe }} pago(s) sin CLABE válida: complétala con «Agregar CLABE» antes de subir el archivo.</p>{% endif %}
+  </div>
+  <a class="btn btn-acento" href="/o/{{ org.id }}/egresos/layout.csv?mes={{ mes }}" {% if not k.n_programados %}aria-disabled="true" style="opacity:.5;pointer-events:none"{% endif %} download>⤓ Exportar layout de dispersión</a>
+</div>
+
+<div class="eg-acciones mt">
+  <div class="tarjeta">
+    <h2>💼 Nómina quincenal</h2>
+    <p class="tenue" style="margin-top:0">Un pago por persona activa: la mitad de su salario mensual, con su CLABE. Si ya existe esa quincena, no se duplica.</p>
+    <form method="post" action="/o/{{ org.id }}/egresos/nomina" class="form-fila">
+      <input type="hidden" name="mes" value="{{ mes }}">
+      <label>Quincena de {{ nombre_mes }}
+        <select name="quincena">
+          <option value="1" {% if quincena == 1 %}selected{% endif %}>1.ª quincena (día 15)</option>
+          <option value="2" {% if quincena == 2 %}selected{% endif %}>2.ª quincena (último día)</option>
+        </select>
+      </label>
+      <button class="btn btn-acento" {% if not n_personal %}disabled title="No hay personal activo con salario"{% endif %}>Generar nómina quincenal</button>
+    </form>
+  </div>
+  <div class="tarjeta">
+    <details {% if not grupos %}open{% endif %}>
+      <summary style="cursor:pointer;font-weight:600">＋ Programar transferencia, servicio externo o proveedor</summary>
+      <form method="post" action="/o/{{ org.id }}/egresos" class="form-pila mt">
+        <div class="form-fila">
+          <label>Tipo
+            <select name="tipo" required>
+              <option value="servicio_externo">{% if giro.id == 'hospital' %}Servicio externo (laboratorio, imagenología){% else %}Servicio externo{% endif %}</option>
+              <option value="proveedor">Proveedor</option>
+              <option value="transferencia">Transferencia</option>
+              <option value="nomina">Nómina extraordinaria</option>
+            </select>
+          </label>
+          <label>Beneficiario
+            <input name="beneficiario" required maxlength="80" list="eg-beneficiarios" placeholder="{% if giro.id == 'hospital' %}Laboratorio Clínico Delta{% else %}Nombre o razón social{% endif %}">
+          </label>
+        </div>
+        <div class="form-fila">
+          <label>CLABE (18 dígitos)<input name="clabe" inputmode="numeric" maxlength="22" placeholder="002 010 07777777777 1" autocomplete="off"></label>
+          <label>Monto (MXN)<input name="monto" required inputmode="decimal" placeholder="0.00"></label>
+          <label>Fecha de pago<input type="date" name="fecha" value="{{ fecha_defecto }}"></label>
+        </div>
+        <label>Concepto<input name="concepto" required maxlength="120" placeholder="{% if giro.id == 'hospital' %}Tomografías subrogadas de la semana{% else %}Concepto del pago{% endif %}"></label>
+        <button class="btn btn-acento">Programar pago</button>
+      </form>
+      <datalist id="eg-beneficiarios">{% for b in beneficiarios %}<option value="{{ b }}">{% endfor %}</datalist>
+    </details>
+  </div>
+</div>
+
+{% for g in grupos %}
+<div class="tarjeta mt eg-grupo">
+  <div class="tarjeta-titulo">
+    <h2><span>{{ g.icono }}</span> {{ g.titulo }}</h2>
+    <span class="tenue">{{ g.filas|length }} pago(s){% if g.programado_c %} · {{ g.programado_c|pesos }} por dispersar{% endif %}</span>
+  </div>
+  <div class="tabla-scroll">
+  <table class="tabla eg-tabla">
+    <thead><tr><th>Beneficiario</th><th>Concepto</th><th>Fecha</th><th class="num">Monto</th><th>Estado</th><th></th></tr></thead>
+    <tbody>
+      {% for f in g.filas %}
+      <tr class="{% if f.estado == 'pagado' %}eg-pagado{% endif %}">
+        <td><strong>{{ f.beneficiario }}</strong>
+          {% if f.clabe_ok %}<small class="eg-clabe">{{ f.banco }} · •••• {{ f.clabe[14:] }}</small>
+          {% elif f.estado == 'programado' %}<small><span class="chip chip-error">Falta CLABE</span></small>{% endif %}
+        </td>
+        <td>{{ f.concepto }}</td>
+        <td>{{ f.fecha|fecha }}</td>
+        <td class="num">{{ f.monto_c|pesos }}</td>
+        <td>
+          {% if f.estado == 'pagado' %}<span class="chip chip-pagado">✓ Pagado</span><small class="eg-clabe" title="Clave de rastreo SPEI">{{ f.referencia }}</small>
+          {% else %}<span class="chip chip-programado">Programado</span>{% endif %}
+        </td>
+        <td class="num">
+          {% if f.estado == 'programado' %}
+          <div class="fila" style="justify-content:flex-end">
+            {% if not f.clabe_ok %}<button type="button" class="btn btn-chico" data-clabe="{{ f.id }}" data-nombre="{{ f.beneficiario }}">Agregar CLABE</button>{% endif %}
+            <button type="button" class="btn btn-chico btn-acento" data-pagar="{{ f.id }}" data-nombre="{{ f.beneficiario }}" data-monto="{{ f.monto_c|pesos }}">Marcar pagado</button>
+          </div>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot><tr><td colspan="3">Total {{ g.titulo|lower }}</td><td class="num">{{ g.total_c|pesos }}</td><td colspan="2"></td></tr></tfoot>
+  </table>
+  </div>
+</div>
+{% else %}
+<div class="tarjeta mt vacio">
+  <p>No hay egresos en {{ nombre_mes }}.</p>
+  <p>Genera la nómina quincenal o programa un pago para empezar.</p>
+</div>
+{% endfor %}
+
+<dialog id="eg-dlg-pagar">
+  <form method="post" id="eg-form-pagar" class="form-pila">
+    <div>
+      <h2>Registrar pago SPEI</h2>
+      <p class="tenue" style="margin:0"><span id="eg-p-nombre"></span> · <strong id="eg-p-monto"></strong></p>
+    </div>
+    <label>Clave de rastreo SPEI
+      <input name="referencia" required maxlength="30" pattern="[A-Za-z0-9]{1,30}" placeholder="MBAN01002612100001" autocomplete="off">
+      <small>La encuentras en el comprobante de tu banca. Con ella el pago queda conciliado y verificable en Banxico (CEP).</small>
+    </label>
+    <div class="eg-pie">
+      <button type="button" class="btn" data-cerrar>Cancelar</button>
+      <button class="btn btn-acento">Marcar pagado</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="eg-dlg-clabe">
+  <form method="post" id="eg-form-clabe" class="form-pila">
+    <div>
+      <h2>Agregar CLABE</h2>
+      <p class="tenue" style="margin:0" id="eg-c-nombre"></p>
+    </div>
+    <label>CLABE interbancaria (18 dígitos)
+      <input name="clabe" required inputmode="numeric" maxlength="22" autocomplete="off" placeholder="002 010 07777777777 1">
+      <small>Se valida el dígito verificador. En nómina también se guarda en la ficha de la persona.</small>
+    </label>
+    <div class="eg-pie">
+      <button type="button" class="btn" data-cerrar>Cancelar</button>
+      <button class="btn btn-acento">Guardar CLABE</button>
+    </div>
+  </form>
+</dialog>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const org = document.body.dataset.org;
+  const csrf = document.querySelector('meta[name="csrf"]')?.content || '';
+  const accion = (id, que) => `/o/${org}/egresos/${id}/${que}?csrf=${encodeURIComponent(csrf)}`;
+  const filtro = document.getElementById('eg-filtro');
+  filtro?.mes?.addEventListener('change', () => filtro.mes.value && filtro.submit());
+  document.addEventListener('click', (e) => {
+    const cerrar = e.target.closest('[data-cerrar]');
+    if (cerrar) { cerrar.closest('dialog')?.close(); return; }
+    const pagar = e.target.closest('[data-pagar]');
+    if (pagar) {
+      const f = document.getElementById('eg-form-pagar');
+      f.action = accion(pagar.dataset.pagar, 'pagado');
+      document.getElementById('eg-p-nombre').textContent = pagar.dataset.nombre;
+      document.getElementById('eg-p-monto').textContent = pagar.dataset.monto;
+      f.referencia.value = '';
+      document.getElementById('eg-dlg-pagar').showModal();
+      return;
+    }
+    const clabe = e.target.closest('[data-clabe]');
+    if (clabe) {
+      const f = document.getElementById('eg-form-clabe');
+      f.action = accion(clabe.dataset.clabe, 'clabe');
+      document.getElementById('eg-c-nombre').textContent = clabe.dataset.nombre;
+      f.clabe.value = '';
+      document.getElementById('eg-dlg-clabe').showModal();
+    }
+  });
+  // Un egreso nuevo o pagado desde otra pantalla: recarga suave.
+  let t = null;
+  document.addEventListener('mistique:evento', (e) => {
+    if (e.detail?.tipo === 'egreso' && !document.querySelector('dialog[open]')) { clearTimeout(t); t = setTimeout(() => location.reload(), 1500); }
+  });
+});
+</script>
+{% endblock %}

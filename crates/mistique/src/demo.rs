@@ -124,7 +124,7 @@ async fn restaurante(db: &SqlitePool, org: &str) -> anyhow::Result<()> {
         for (insumo, cant) in *ins {
             sqlx::query(
                 "INSERT OR IGNORE INTO recetas (servicio_id, insumo_id, cantidad)
-                 SELECT s.id, i.id, ? FROM servicios s, insumos i WHERE s.org_id = ?2 AND i.org_id = ?2 AND s.nombre = ? AND i.nombre = ?",
+                 SELECT s.id, i.id, ?1 FROM servicios s, insumos i WHERE s.org_id = ?2 AND i.org_id = ?2 AND s.nombre = ?3 AND i.nombre = ?4",
             )
             .bind(cant)
             .bind(org)
@@ -350,5 +350,6 @@ pub async fn sembrar(db: &SqlitePool) -> anyhow::Result<()> {
         sqlx::query("INSERT INTO bitacora (org_id, tipo, mensaje, ts) VALUES (?, 'sistema', ?, ?)").bind(o).bind(format!("✨ {m}")).bind(util::ahora_iso()).execute(db).await?;
     }
     tracing::info!("datos demo sembrados");
+    debug_assert!(sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM recetas").fetch_one(db).await.unwrap_or(0) > 0);
     Ok(())
 }

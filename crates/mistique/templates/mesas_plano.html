@@ -1,0 +1,48 @@
+<div class="rejilla kpis-mesas">
+  <div class="tarjeta kpi">
+    <small>Mesas ocupadas</small>
+    <strong>{{ kpis.ocupadas }}<span class="kpi-de">/{{ kpis.total }}</span></strong>
+    <div class="ocupacion" title="{{ kpis.ocupacion_pct }} % del salón"><i style="width: {{ kpis.ocupacion_pct }}%"></i></div>
+    <span class="kpi-sub">{% if kpis.por_cobrar %}{{ kpis.por_cobrar }} esperando su pago CoDi{% else %}{{ kpis.en_mesa_c|pesos }} en mesas ahora{% endif %}</span>
+  </div>
+  <div class="tarjeta kpi verde">
+    <small>Ventas del día</small>
+    <strong>{{ kpis.ventas_c|pesos }}</strong>
+    <span class="kpi-sub">{{ kpis.tickets }} cuenta{% if kpis.tickets != 1 %}s{% endif %} cobrada{% if kpis.tickets != 1 %}s{% endif %} por CoDi</span>
+  </div>
+  <div class="tarjeta kpi">
+    <small>Ticket promedio</small>
+    <strong>{{ kpis.promedio_c|pesos }}</strong>
+    <span class="kpi-sub">por mesa, sin propina</span>
+  </div>
+  <div class="tarjeta kpi">
+    <small>Propinas</small>
+    <strong>{{ kpis.propinas_c|pesos }}</strong>
+    <span class="kpi-sub">incluidas en el QR, sin efectivo</span>
+  </div>
+</div>
+
+<div class="salon mt">
+  {% for m in mesas %}{% set est = m.estado or 'libre' %}
+  <a class="mesa mesa-{{ est }}{% if m.lugares >= 6 %} mesa-grande{% endif %}" href="/o/{{ org.id }}/mesas/{{ m.id }}"
+     data-id="{{ m.id }}" data-estado="{{ est }}" data-nombre="{{ m.nombre }}">
+    <div class="mesa-cab">
+      <strong>{{ m.nombre }}</strong>
+      <span class="chip chip-{{ est }}">{% if est == 'libre' %}Libre{% elif est == 'abierta' %}Comiendo{% else %}Por cobrar{% endif %}</span>
+    </div>
+    <div class="mesa-sillas" aria-hidden="true">{% for i in range(m.lugares) %}<i></i>{% endfor %}</div>
+    {% if est == 'libre' %}
+      <div class="mesa-abrir"><span>＋</span> Abrir mesa</div>
+      <small class="tenue">{{ m.lugares }} lugares</small>
+    {% else %}
+      <div class="mesa-total">{{ m.total_c|pesos }}</div>
+      <div class="mesa-meta">
+        <span>⏱ <b class="reloj" data-min="{{ m.minutos }}">{{ m.minutos }} min</b></span>
+        <span>{{ m.items }} platillo{% if m.items != 1 %}s{% endif %}</span>
+      </div>
+      <small class="tenue">{{ m.mesero or 'Sin mesero asignado' }}</small>
+      {% if est == 'por_cobrar' %}<div class="mesa-codi"><span class="pulso">Esperando pago CoDi</span></div>{% endif %}
+    {% endif %}
+  </a>
+  {% endfor %}
+</div>

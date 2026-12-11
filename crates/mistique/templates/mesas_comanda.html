@@ -1,0 +1,370 @@
+{% extends "base.html" %}
+{% block titulo %}{{ mesa.nombre }}{% endblock %}
+{% block cabeza %}
+<style>
+  .comanda-cab { margin-bottom: 16px; }
+  .comanda-cab h2 { font-size: 1.5rem; margin: 2px 0 0; }
+  .comanda { display: grid; gap: 16px; grid-template-columns: minmax(0, 1.55fr) minmax(330px, 1fr); align-items: start; }
+  @media (max-width: 1000px) { .comanda { grid-template-columns: 1fr; } }
+  .carta input[type=search] { max-width: 240px; padding: 7px 11px; }
+  .cats { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+  .cat { font: inherit; font-size: .82rem; padding: 5px 12px; border-radius: 99px; border: 1px solid var(--borde); background: var(--fondo-2); color: var(--tenue); cursor: pointer; }
+  .cat:hover { color: var(--texto); border-color: var(--acento); }
+  .cat-titulo { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--tenue); margin: 18px 0 8px; }
+  .platillos { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+  .platillo { position: relative; display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; gap: 2px 10px; align-items: center; text-align: left;
+    padding: 12px 12px 12px 14px; border-radius: 14px; border: 1px solid var(--borde); background: var(--fondo-2); color: var(--texto); font: inherit; cursor: pointer; transition: .12s; }
+  .platillo:hover { border-color: var(--acento); transform: translateY(-1px); }
+  .platillo:active { transform: scale(.97); }
+  .p-nombre { font-weight: 600; font-size: .93rem; line-height: 1.25; }
+  .p-precio { grid-row: 2; color: var(--tenue); font-size: .85rem; font-variant-numeric: tabular-nums; }
+  .p-mas { grid-row: 1 / span 2; grid-column: 2; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px; font-size: 1.25rem; font-weight: 700;
+    background: color-mix(in srgb, var(--acento) 18%, transparent); color: var(--acento); }
+  .p-disp { position: absolute; top: -8px; right: 8px; font-size: .68rem; font-weight: 700; padding: 1px 7px; border-radius: 99px; display: none; }
+  .p-disp.poco { display: block; background: color-mix(in srgb, var(--aviso) 22%, var(--panel)); color: var(--aviso); border: 1px solid color-mix(in srgb, var(--aviso) 45%, transparent); }
+  .p-disp.agotado { display: block; background: color-mix(in srgb, var(--mal) 22%, var(--panel)); color: var(--mal); border: 1px solid color-mix(in srgb, var(--mal) 45%, transparent); }
+  .platillo.pulsa .p-mas { animation: pulsa .35s ease; }
+  .mas-uno { position: absolute; right: 18px; top: 6px; color: var(--ok); font-weight: 800; pointer-events: none; animation: sube .7s ease forwards; }
+  @keyframes pulsa { 50% { transform: scale(1.3); background: var(--acento); color: #0B0B14; } }
+  @keyframes sube { to { transform: translateY(-22px); opacity: 0; } }
+  .ticket { position: sticky; top: 18px; display: flex; flex-direction: column; gap: 12px; }
+  .ticket-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .ticket-cab strong { display: block; font-size: 1.05rem; }
+  .renglones { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; max-height: 42vh; overflow: auto; }
+  .renglones li { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px dashed var(--borde); }
+  .renglones li.nuevo { animation: destello 1.6s ease; }
+  .r-nombre b { display: block; font-weight: 600; font-size: .92rem; }
+  .r-nombre small { color: var(--tenue); font-size: .78rem; }
+  .renglones .num { min-width: 78px; }
+  .cant { display: inline-flex; align-items: center; gap: 2px; border: 1px solid var(--borde); border-radius: 10px; padding: 2px; background: var(--fondo-2); }
+  .cant button { width: 28px; height: 28px; border: 0; border-radius: 8px; background: transparent; color: var(--texto); font-size: 1.05rem; font-weight: 700; cursor: pointer; }
+  .cant button:hover { background: var(--panel-2); color: var(--acento); }
+  .cant span { min-width: 24px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .cant-fija { color: var(--tenue); font-weight: 600; }
+  .sumas { display: flex; flex-direction: column; gap: 4px; padding-top: 4px; }
+  .sumas .total { font-size: 1.6rem; font-weight: 800; letter-spacing: -.01em; margin-top: 2px; }
+  .food { display: block; margin-top: 2px; font-size: .78rem; }
+  .propinas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .propinas button { font: inherit; font-size: .85rem; font-weight: 600; padding: 8px 4px; border-radius: 10px; border: 1px solid var(--borde); background: var(--fondo-2); color: var(--tenue); cursor: pointer; }
+  .propinas button.activa { color: var(--texto); border-color: var(--acento); background: color-mix(in srgb, var(--acento) 16%, var(--fondo-2)); box-shadow: 0 0 0 1px var(--acento); }
+  .btn-qr { justify-content: flex-start; gap: 14px; padding: 14px 16px; width: 100%; text-align: left; border-radius: 14px; }
+  .btn-qr .ico { font-size: 1.7rem; line-height: 1; }
+  .btn-qr b { display: block; font-size: 1.02rem; }
+  .btn-qr small { color: rgba(11, 11, 20, .7); font-weight: 500; }
+  .pedir { display: flex; flex-direction: column; gap: 8px; }
+  .pedir-otros { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .pedir-otros .btn { padding: 9px 6px; font-size: .85rem; }
+  .pedir-otros .btn.activo { border-color: var(--acento); }
+  .sub-form { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; border: 1px solid var(--borde); background: var(--fondo-2); }
+  .espera { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--aviso) 40%, var(--borde));
+    background: color-mix(in srgb, var(--aviso) 7%, transparent); }
+  .espera p { margin: 0; }
+  .partes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .partes li { display: grid; grid-template-columns: 1fr auto auto auto; gap: 8px; align-items: center; }
+  .pagada { text-align: center; padding: 18px 6px; display: flex; flex-direction: column; gap: 8px; align-items: center; animation: sello .6s cubic-bezier(.2, 1.6, .4, 1); }
+  .pagada p { margin: 0; }
+  .avisos-stock { display: flex; flex-direction: column; gap: 6px; }
+  .acciones-pie { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .abrir-mesa { max-width: 640px; }
+  .meseros { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-top: 14px; }
+  .meseros .btn { padding: 16px; }
+</style>
+{% endblock %}
+{% block contenido %}
+<div class="entre comanda-cab">
+  <div>
+    <a class="volver" href="/o/{{ org.id }}/mesas">← Plano del salón</a>
+    <h2>{{ mesa.nombre }} <small class="tenue">· {{ mesa.lugares }} lugares</small></h2>
+  </div>
+  {% if cuenta %}<span class="tenue" id="reloj-mesa"></span>{% endif %}
+</div>
+
+{% if not cuenta %}
+<div class="tarjeta abrir-mesa">
+  <h2>{{ mesa.nombre }} está libre</h2>
+  <p class="tenue">Abre una comanda: cada platillo descuenta sus insumos del inventario y, al final, la cuenta se cobra con un QR CoDi en la mesa, propina incluida.</p>
+  {% if ultima %}<p><span class="chip chip-pagada">Última cuenta pagada con CoDi {% if ultima.cerrada %}a las {{ ultima.cerrada|hora }}{% endif %}</span></p>{% endif %}
+  <form method="post" action="/o/{{ org.id }}/mesas/{{ mesa.id }}/abrir">
+    <small class="tenue">¿Quién atiende?</small>
+    <div class="meseros">
+      {% for p in meseros %}<button class="btn" name="mesero_id" value="{{ p.id }}">{{ p.nombre }}</button>{% endfor %}
+      <button class="btn" name="mesero_id" value="">Sin asignar</button>
+    </div>
+  </form>
+</div>
+{% else %}
+<div class="comanda">
+  <section class="tarjeta carta">
+    <div class="tarjeta-titulo">
+      <h2>Carta</h2>
+      <input type="search" id="buscar" placeholder="Buscar platillo…" autocomplete="off">
+    </div>
+    <div class="cats">{% for c in menu %}<button type="button" class="cat" data-cat="cat-{{ loop.index }}">{{ c.nombre }}</button>{% endfor %}</div>
+    {% for c in menu %}
+    <h3 class="cat-titulo" id="cat-{{ loop.index }}">{{ c.nombre }}</h3>
+    <div class="platillos">
+      {% for p in c.platillos %}
+      <button type="button" class="platillo" data-id="{{ p.id }}" data-nombre="{{ p.nombre|lower }}" title="Agregar {{ p.nombre }}">
+        <span class="p-nombre">{{ p.nombre }}</span>
+        <span class="p-precio">{{ p.precio_c|pesos }}</span>
+        <span class="p-mas" aria-hidden="true">+</span>
+        <span class="p-disp" data-disp="{{ p.id }}"></span>
+      </button>
+      {% endfor %}
+    </div>
+    {% endfor %}
+  </section>
+  <aside class="tarjeta ticket" id="ticket" aria-live="polite"></aside>
+</div>
+<script type="application/json" id="cuenta-datos">{{ cuenta|tojson }}</script>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+{% if cuenta %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const org = document.body.dataset.org;
+  let c = JSON.parse(document.getElementById('cuenta-datos').textContent);
+  const base = `/o/${org}/mesas/comandas/${c.id}`;
+  const $t = document.getElementById('ticket');
+  const P = (x) => Mistique.pesos(x);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const ETIQ = { abierta: 'Comiendo', por_cobrar: 'Por cobrar', pagada: 'Pagada', cancelada: 'Cancelada' };
+  const PROPINAS = {{ propinas|tojson }};
+  let propina = c.estado === 'abierta' && !c.cobro_id && c.propina_pct === 0 ? 10 : c.propina_pct;
+  let modo = '';
+  let partesN = 2;
+  let ocupado = false;
+  let avisos = [];
+  let nuevo = null;
+  let festejado = c.estado === 'pagada';
+
+  function margen() {
+    if (!c.subtotal_c) return 0;
+    return Math.round((1 - c.costo_c / c.subtotal_c) * 100);
+  }
+
+  function pintar() {
+    const abierta = c.estado === 'abierta';
+    const pct = abierta ? propina : c.propina_pct;
+    const prop = Math.round(c.subtotal_c * pct / 100);
+    const total = c.subtotal_c + prop;
+    const vacia = c.items.length === 0;
+    let h = `<div class="ticket-cab"><div><small class="tenue">Comanda #${c.id} · abierta a las ${esc(c.abierta.slice(11, 16))}</small>
+      <strong>${esc(c.mesero || 'Sin mesero asignado')}</strong></div><span class="chip chip-${esc(c.estado)}">${ETIQ[c.estado] || esc(c.estado)}</span></div>`;
+
+    if (avisos.length) h += `<div class="avisos-stock">${avisos.map((a) => `<div class="alerta mal">⚠️ ${esc(a)}</div>`).join('')}</div>`;
+
+    if (vacia) {
+      h += `<div class="vacio">Toca un platillo de la carta para agregarlo.<br><small>Cada platillo descuenta sus insumos del inventario por receta.</small></div>`;
+    } else {
+      h += `<ul class="renglones">${c.items.map((i) => `<li class="${i.servicio_id === nuevo ? 'nuevo' : ''}">
+          <div class="r-nombre"><b>${esc(i.nombre)}</b><small>${P(i.precio_c)} c/u</small></div>
+          ${abierta
+            ? `<div class="cant"><button type="button" data-menos="${i.servicio_id}" aria-label="Quitar uno">−</button><span>${i.cantidad}</span><button type="button" data-mas="${i.servicio_id}" aria-label="Agregar uno">+</button></div>`
+            : `<span class="cant-fija">×${i.cantidad}</span>`}
+          <span class="num">${P(i.importe_c)}</span></li>`).join('')}</ul>
+        <div class="sumas">
+          <div class="entre"><span class="tenue">Subtotal · ${c.num_items} platillo${c.num_items === 1 ? '' : 's'}</span><span class="num">${P(c.subtotal_c)}</span></div>
+          <div class="entre"><span class="tenue">Propina ${pct} %</span><span class="num">${P(prop)}</span></div>
+          <div class="entre total"><span>Total</span><span class="num">${P(total)}</span></div>
+          ${c.costo_c > 0 ? `<small class="tenue food" title="Costo de los insumos descontados del inventario para esta mesa">Insumos de esta mesa: ${P(c.costo_c)} · margen ${margen()} %</small>` : ''}
+        </div>`;
+    }
+
+    if (abierta) {
+      h += `<div><small class="tenue">Propina</small><div class="propinas">${PROPINAS.map((p) => `<button type="button" data-prop="${p}" class="${p === propina ? 'activa' : ''}">${p === 0 ? 'Sin propina' : p + ' %'}</button>`).join('')}</div></div>
+        <div class="pedir">
+          <button type="button" class="btn btn-acento btn-qr" data-cobrar="qr" ${vacia || ocupado ? 'disabled' : ''}>
+            <span class="ico">▣</span><span><b>${ocupado ? 'Generando QR CoDi…' : 'Pedir la cuenta · QR en la mesa'}</b><small>${P(total)} · se abre en la tablet de la mesa</small></span></button>
+          <div class="pedir-otros">
+            <button type="button" class="btn" data-cobrar="link" ${vacia || ocupado ? 'disabled' : ''}>🔗 Enlace</button>
+            <button type="button" class="btn ${modo === 'pn' ? 'activo' : ''}" data-modo="pn" ${vacia ? 'disabled' : ''}>📲 Al celular</button>
+            <button type="button" class="btn ${modo === 'dividir' ? 'activo' : ''}" data-modo="dividir" ${vacia ? 'disabled' : ''}>➗ Dividir</button>
+          </div>`;
+      if (modo === 'pn' && !vacia) {
+        h += `<div class="sub-form"><label>Celular del comensal (10 dígitos)<input id="tel" inputmode="numeric" maxlength="16" placeholder="55 1234 5678" autocomplete="off"></label>
+          <button type="button" class="btn btn-acento" data-cobrar="pn" ${ocupado ? 'disabled' : ''}>Enviar notificación CoDi por ${P(total)}</button>
+          <small class="tenue">Le llega a su app bancaria para autorizar. El número no se guarda.</small></div>`;
+      }
+      if (modo === 'dividir' && !vacia) {
+        const cada = Math.floor(total / partesN);
+        h += `<div class="sub-form"><div class="entre"><span>¿Entre cuántas personas?</span>
+          <div class="cant"><button type="button" data-partes="-1" aria-label="Menos">−</button><span>${partesN}</span><button type="button" data-partes="1" aria-label="Más">+</button></div></div>
+          <small class="tenue">${partesN} QR CoDi de ${P(cada)}${total - cada * partesN ? ' (el último absorbe los centavos)' : ''}. La mesa se libera cuando pagan todos.</small>
+          <button type="button" class="btn btn-acento" data-dividir ${ocupado ? 'disabled' : ''}>Generar ${partesN} QR CoDi</button></div>`;
+      }
+      h += `</div>`;
+      if (vacia) h += `<div class="acciones-pie"><button type="button" class="btn btn-chico btn-peligro" data-cancelar>Liberar mesa sin consumo</button></div>`;
+    } else if (c.estado === 'por_cobrar') {
+      if (c.partes.length) {
+        const pagadas = c.partes.filter((p) => p.estado === 'pagado').length;
+        h += `<div class="espera"><span class="pulso">Cuenta dividida · ${pagadas} de ${c.partes.length} pagadas</span>
+          <ul class="partes">${c.partes.map((p) => `<li><span>Parte ${p.parte}</span><span class="num">${P(p.monto_c)}</span>
+            <span class="chip chip-${esc(p.estado)}">${p.estado === 'pagado' ? 'Pagada' : 'Pendiente'}</span>
+            ${p.estado === 'pagado' ? '<span></span>' : `<a class="btn btn-chico" target="_blank" rel="noopener" href="/pantalla/${esc(p.cobro_id)}">Abrir QR</a>`}</li>`).join('')}</ul></div>`;
+      } else if (c.cobro_id) {
+        const canal = { qr: 'QR CoDi en la tablet de la mesa', pn: 'Notificación CoDi enviada al celular', link: 'Enlace de pago CoDi' }[c.cobro_canal] || 'Cobro CoDi';
+        h += `<div class="espera"><span class="pulso">Esperando pago CoDi</span><p class="tenue">${canal} por <b>${P(total)}</b>. La mesa se libera sola al entrar el pago.</p>
+          <div class="fila">
+            ${c.cobro_canal === 'qr' ? `<a class="btn btn-acento" href="/pantalla/${esc(c.cobro_id)}" target="_blank" rel="noopener">▣ Abrir QR en la tablet</a>` : ''}
+            ${c.cobro_link ? `<button type="button" class="btn" data-copiar="${esc(c.cobro_link)}">Copiar enlace</button>` : ''}
+            <a class="btn" href="/o/${org}/cobros/${esc(c.cobro_id)}">Ver cobro</a>
+          </div></div>`;
+      }
+      h += `<div class="acciones-pie"><small class="tenue">¿Pidieron algo más?</small><button type="button" class="btn btn-chico" data-editar>Modificar cuenta</button></div>`;
+    } else if (c.estado === 'pagada') {
+      h += `<div class="pagada"><div class="sello">💸 ¡Pagada con CoDi!</div><p><b>${P(total)}</b> · mesa liberada</p>
+        ${c.folio ? `<p class="tenue">Comprobante ${esc(c.folio)} emitido automáticamente</p>` : ''}
+        <a class="btn btn-acento" href="/o/${org}/mesas">Volver al plano</a></div>`;
+    }
+    $t.innerHTML = h;
+    nuevo = null;
+    disponibilidad();
+  }
+
+  function disponibilidad() {
+    document.querySelectorAll('[data-disp]').forEach((el) => {
+      const n = c.disponibles?.[el.dataset.disp];
+      el.className = 'p-disp';
+      if (n === undefined) { el.textContent = ''; return; }
+      if (n <= 0) { el.textContent = 'Sin stock'; el.classList.add('agotado'); }
+      else if (n <= 8) { el.textContent = `Quedan ${n}`; el.classList.add('poco'); }
+      else el.textContent = '';
+    });
+  }
+
+  // Los cambios de platillos se mandan en fila para que el inventario nunca se cruce.
+  let cola = Promise.resolve();
+  function cambiar(servicio_id, delta) {
+    cola = cola.then(async () => {
+      const r = await Mistique.post(`${base}/items`, { servicio_id: Number(servicio_id), delta }).catch(() => ({ ok: false, error: 'Sin conexión' }));
+      if (!r.ok) { Mistique.aviso(r.error || 'No se pudo actualizar la cuenta', 'error', 7000); return; }
+      c = r.cuenta;
+      avisos = r.avisos || [];
+      avisos.forEach((a) => Mistique.aviso('⚠️ ' + a, 'error', 9000));
+      if (delta > 0) nuevo = Number(servicio_id);
+      pintar();
+    });
+  }
+
+  async function cobrar(canal) {
+    if (ocupado) return;
+    const tel = document.getElementById('tel')?.value || '';
+    if (canal === 'pn' && tel.replace(/\D/g, '').length < 10) { Mistique.aviso('Escribe un celular de 10 dígitos', 'error'); return; }
+    // La pestaña se abre en el clic (los navegadores bloquean ventanas abiertas después de un await).
+    let w = null;
+    if (canal === 'qr') {
+      w = window.open('', '_blank');
+      try { w?.document.write('<body style="background:#08080F;color:#ECEBF5;font-family:system-ui;display:grid;place-items:center;height:100vh;margin:0"><p>Generando QR CoDi…</p></body>'); } catch {}
+    }
+    ocupado = true; pintar();
+    const r = await Mistique.post(`${base}/cobro`, { canal, telefono: canal === 'pn' ? tel : '', propina_pct: propina }).catch(() => ({ ok: false, error: 'Sin conexión' }));
+    ocupado = false;
+    if (!r.ok) {
+      if (w) w.close();
+      Mistique.aviso(r.error || 'No se pudo crear el cobro CoDi', 'error', 9000);
+      pintar();
+      return;
+    }
+    c = r.cuenta; modo = ''; avisos = [];
+    if (canal === 'qr') {
+      if (w) w.location.href = r.pantalla; else window.open(r.pantalla, '_blank');
+      Mistique.aviso('▣ QR CoDi listo en la pantalla de la mesa', 'pago');
+    } else if (canal === 'link' && r.link) {
+      navigator.clipboard?.writeText(r.link).then(() => Mistique.aviso('🔗 Enlace de pago copiado: compártelo por WhatsApp', 'pago')).catch(() => {});
+    } else if (canal === 'pn') {
+      Mistique.aviso('📲 Notificación CoDi enviada al celular', 'pago');
+    }
+    pintar();
+  }
+
+  async function dividir() {
+    if (ocupado) return;
+    ocupado = true; pintar();
+    const r = await Mistique.post(`${base}/dividir`, { partes: partesN, propina_pct: propina }).catch(() => ({ ok: false, error: 'Sin conexión' }));
+    ocupado = false;
+    if (!r.ok) { Mistique.aviso(r.error || 'No se pudo dividir la cuenta', 'error', 9000); pintar(); return; }
+    c = r.cuenta; modo = ''; avisos = [];
+    Mistique.aviso(`➗ ${partesN} QR CoDi listos: ábrelos uno por uno en la tablet`, 'pago');
+    pintar();
+  }
+
+  async function accion(ruta, pregunta) {
+    if (pregunta && !confirm(pregunta)) return;
+    const r = await Mistique.post(`${base}/${ruta}`, {}).catch(() => ({ ok: false, error: 'Sin conexión' }));
+    if (!r.ok) { Mistique.aviso(r.error || 'No se pudo', 'error'); return; }
+    if (r.url) { location.href = r.url; return; }
+    c = r.cuenta; pintar();
+  }
+
+  // Clics en la carta.
+  document.querySelectorAll('.platillo').forEach((b) => b.addEventListener('click', () => {
+    if (c.estado !== 'abierta') { Mistique.aviso('La cuenta ya se pidió: toca «Modificar cuenta» para agregar platillos', 'error'); return; }
+    b.classList.remove('pulsa'); void b.offsetWidth; b.classList.add('pulsa');
+    const m = document.createElement('span'); m.className = 'mas-uno'; m.textContent = '+1'; b.appendChild(m); setTimeout(() => m.remove(), 700);
+    cambiar(b.dataset.id, 1);
+  }));
+  document.querySelectorAll('.cat').forEach((b) => b.addEventListener('click', () => document.getElementById(b.dataset.cat)?.scrollIntoView({ behavior: 'smooth', block: 'start' })));
+  document.getElementById('buscar')?.addEventListener('input', (e) => {
+    const q = e.target.value.trim().toLowerCase();
+    document.querySelectorAll('.platillo').forEach((b) => b.classList.toggle('oculto', !!q && !b.dataset.nombre.includes(q)));
+    document.querySelectorAll('.platillos').forEach((g) => {
+      const vis = [...g.querySelectorAll('.platillo')].some((b) => !b.classList.contains('oculto'));
+      g.classList.toggle('oculto', !vis); g.previousElementSibling?.classList.toggle('oculto', !vis);
+    });
+  });
+
+  // Clics en el ticket.
+  $t.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b || b.disabled) return;
+    if (b.dataset.mas) cambiar(b.dataset.mas, 1);
+    else if (b.dataset.menos) cambiar(b.dataset.menos, -1);
+    else if (b.dataset.prop !== undefined) { propina = Number(b.dataset.prop); pintar(); }
+    else if (b.dataset.cobrar) cobrar(b.dataset.cobrar);
+    else if (b.dataset.modo) { modo = modo === b.dataset.modo ? '' : b.dataset.modo; pintar(); if (modo === 'pn') document.getElementById('tel')?.focus(); }
+    else if (b.dataset.partes) { partesN = Math.min(10, Math.max(2, partesN + Number(b.dataset.partes))); pintar(); }
+    else if (b.dataset.dividir !== undefined) dividir();
+    else if (b.dataset.editar !== undefined) accion('editar', 'El cobro actual dejará de usarse para esta mesa. ¿Modificar la cuenta?');
+    else if (b.dataset.cancelar !== undefined) accion('cancelar');
+    else if (b.dataset.copiar) navigator.clipboard?.writeText(b.dataset.copiar).then(() => Mistique.aviso('Enlace copiado', 'pago')).catch(() => {});
+  });
+
+  // En vivo: cuando entra el pago CoDi, la cuenta se marca pagada y la mesa queda libre.
+  let pendiente = null;
+  async function refrescar() {
+    try {
+      const r = await fetch(base, { headers: { Accept: 'application/json' } }).then((x) => x.json());
+      if (!r.ok || !r.cuenta) return;
+      const tel = document.getElementById('tel')?.value;
+      c = r.cuenta;
+      if (c.estado !== 'abierta') propina = c.propina_pct;
+      pintar();
+      if (tel && document.getElementById('tel')) document.getElementById('tel').value = tel;
+      if (c.estado === 'pagada' && !festejado) {
+        festejado = true;
+        Mistique.aviso(`💸 ${c.mesa}: cuenta pagada con CoDi. Mesa liberada.`, 'pago', 8000);
+        setTimeout(() => { location.href = `/o/${org}/mesas`; }, 6000);
+      }
+    } catch {}
+  }
+  document.addEventListener('mistique:evento', (e) => {
+    if (['pago', 'mesa', 'inventario', 'cobro'].includes(e.detail?.tipo)) { clearTimeout(pendiente); pendiente = setTimeout(refrescar, 250); }
+  });
+  setInterval(() => { if (c.estado === 'por_cobrar') refrescar(); }, 8000);
+
+  // Reloj de la mesa.
+  const reloj = document.getElementById('reloj-mesa');
+  const t0 = Date.now();
+  function tic() {
+    if (!reloj || c.estado === 'pagada') { if (reloj) reloj.textContent = ''; return; }
+    const min = c.minutos + Math.floor((Date.now() - t0) / 60000);
+    reloj.textContent = `⏱ ${min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')} min`} en la mesa`;
+  }
+  setInterval(tic, 30000); tic();
+
+  pintar();
+});
+</script>
+{% endif %}
+{% endblock %}

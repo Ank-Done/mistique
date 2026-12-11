@@ -375,7 +375,7 @@ pub async fn conciliador(st: AppState) {
             continue;
         }
         // Recientes (< 20 min): cada vuelta. Hasta 24 h: cada ~2 min.
-        let q = if vuelta % 15 == 0 {
+        let q = if vuelta.is_multiple_of(15) {
             "SELECT * FROM cobros WHERE estado = 'pendiente' AND creado >= datetime(?, '-1 day') ORDER BY creado DESC LIMIT 40"
         } else {
             "SELECT * FROM cobros WHERE estado = 'pendiente' AND creado >= datetime(?, '-20 minutes') ORDER BY creado DESC LIMIT 15"

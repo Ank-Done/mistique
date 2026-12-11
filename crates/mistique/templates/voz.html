@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block titulo %}Estudio de voz{% endblock %}
+{% block cabeza %}
+<style>
+  .voz-cab { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+  .voz-cab p { margin: 4px 0 0; max-width: 70ch; }
+  .voz-progreso .medidor { position: relative; height: 14px; border-radius: 999px; background: var(--fondo-2); border: 1px solid var(--borde); overflow: visible; margin: 14px 0 26px; }
+  .voz-progreso .medidor > span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--acento), var(--ok)); width: 0; transition: width .4s ease; }
+  .voz-progreso .medidor i { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--tenue); }
+  .voz-progreso .medidor i b { position: absolute; top: 22px; left: 50%; transform: translateX(-50%); white-space: nowrap; font: 600 .7rem var(--fuente); color: var(--tenue); }
+  .voz-kpis { display: flex; gap: 26px; flex-wrap: wrap; align-items: baseline; }
+  .voz-kpis strong { font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+  .voz-rejilla { display: grid; gap: 16px; grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr); margin-top: 16px; align-items: start; }
+  @media (max-width: 980px) { .voz-rejilla { grid-template-columns: 1fr; } }
+  .voz-mic { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .voz-mic select { flex: 1 1 220px; min-width: 0; }
+  .voz-nivel { position: relative; height: 12px; border-radius: 6px; background: var(--fondo-2); border: 1px solid var(--borde); overflow: hidden; margin: 12px 0 4px; }
+  .voz-nivel > span { position: absolute; inset: 0 auto 0 0; width: 0; background: linear-gradient(90deg, var(--ok) 0 70%, var(--aviso) 70% 90%, var(--mal) 90%); background-size: var(--ancho, 100%) 100%; transition: width .05s linear; }
+  .voz-nivel > i { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--texto); left: 0; }
+  .voz-nivel-pie { display: flex; justify-content: space-between; font-size: .75rem; color: var(--tenue); }
+  .voz-clip { opacity: .35; }
+  .voz-clip.activo { opacity: 1; color: #fff; background: var(--mal); border-color: var(--mal); }
+  .voz-prompter { position: relative; margin-top: 18px; padding: 22px; border-radius: 14px; background: var(--fondo-2); border: 1px solid var(--borde); min-height: 210px; }
+  .voz-prompter.grabando { border-color: var(--mal); box-shadow: 0 0 0 1px var(--mal), 0 0 40px color-mix(in srgb, var(--mal) 25%, transparent); }
+  .voz-texto { font-size: clamp(1.25rem, 2.2vw, 1.75rem); line-height: 1.45; margin: 12px 0; font-weight: 500; }
+  .voz-texto.largo { font-size: clamp(1.05rem, 1.6vw, 1.3rem); }
+  .voz-cuenta { position: absolute; inset: 0; display: grid; place-items: center; font-size: 6rem; font-weight: 800; color: var(--acento); background: rgba(8, 8, 15, .82); border-radius: 14px; }
+  .voz-tiempo { font-family: var(--mono); font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+  .voz-tiempo.listo { color: var(--ok); }
+  .voz-controles { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 14px; }
+  .voz-controles .btn-grabar { min-width: 150px; }
+  .btn-grabar.grabando { background: var(--mal); border-color: var(--mal); color: #fff; box-shadow: 0 6px 22px color-mix(in srgb, var(--mal) 45%, transparent); }
+  kbd { font-family: var(--mono); font-size: .72rem; padding: 1px 5px; border-radius: 5px; border: 1px solid var(--borde); background: var(--panel-2); color: var(--tenue); }
+  .voz-estado { min-height: 1.4em; margin-top: 10px; font-size: .9rem; }
+  .voz-estado.ok { color: var(--ok); } .voz-estado.mal { color: var(--mal); } .voz-estado.aviso { color: var(--aviso); }
+  .voz-lista { max-height: calc(100vh - 120px); overflow: auto; position: sticky; top: 16px; }
+  .voz-lista h3 { font-size: .8rem; text-transform: uppercase; letter-spacing: .07em; color: var(--tenue); margin: 16px 0 6px; display: flex; justify-content: space-between; }
+  .voz-lista h3:first-child { margin-top: 0; }
+  .voz-lista ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+  .voz-item { width: 100%; display: grid; grid-template-columns: 34px 1fr auto; gap: 8px; align-items: center; text-align: left; padding: 7px 8px; border-radius: 9px; border: 1px solid transparent; background: none; color: var(--tenue); font: inherit; font-size: .86rem; cursor: pointer; }
+  .voz-item:hover { background: var(--panel-2); color: var(--texto); }
+  .voz-item.actual { border-color: var(--acento); color: var(--texto); background: color-mix(in srgb, var(--acento) 12%, transparent); }
+  .voz-item .n { font-family: var(--mono); font-size: .75rem; }
+  .voz-item .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .voz-item.grabada .n { color: var(--ok); }
+  .voz-ayuda { margin-top: 14px; font-size: .88rem; color: var(--tenue); }
+  .voz-ayuda li { margin: 4px 0; }
+</style>
+{% endblock %}
+{% block contenido %}
+<header class="voz-cab">
+  <div>
+    <h1 class="org-nombre">🎙 Estudio de voz</h1>
+    <p class="tenue">Graba tu voz para clonar al narrador del video demo y para que el guion suene a ti (tus muletillas, tu ritmo).
+      Sólo tú ves esta página; las grabaciones se quedan en el servidor (<code>data/voz/</code>) y nunca van a git.</p>
+  </div>
+  <div class="barra-acciones">
+    <a class="btn btn-chico" href="/voz/manifiesto.json" download="manifiesto.json">⇩ Manifiesto JSON</a>
+  </div>
+</header>
+
+<section class="tarjeta voz-progreso" aria-label="Progreso">
+  <div class="voz-kpis">
+    <div><small class="tenue">Grabado</small><br><strong id="voz-total">{{ total_txt }}</strong> <span class="tenue">de {{ objetivo_min }}:00 min</span></div>
+    <div><small class="tenue">Audio limpio (sin saturar)</small><br><strong id="voz-limpio">–</strong></div>
+    <div><small class="tenue">Frases</small><br><strong id="voz-cuenta-frases">{{ grabadas }}</strong> <span class="tenue">de {{ total_frases }}</span></div>
+    <div id="voz-meta" class="tenue" style="flex:1 1 260px"></div>
+  </div>
+  <div class="medidor" role="progressbar" aria-valuemin="0" aria-valuemax="600" id="voz-medidor">
+    <span id="voz-barra"></span>
+    <i style="left:10%" title="1 min limpio: suficiente para clonar con XTTS-v2 / F5-TTS"><b>1 min · clonar</b></i>
+    <i style="left:50%" title="5 min"><b>5 min</b></i>
+    <i style="left:calc(100% - 2px)" title="10 min: ideal para el análisis de estilo"><b>10 min · estilo</b></i>
+  </div>
+</section>
+
+<div class="voz-rejilla">
+  <section class="tarjeta" aria-label="Grabadora">
+    <div class="voz-mic">
+      <button class="btn btn-acento" id="voz-activar" type="button">🎤 Activar micrófono</button>
+      <select id="voz-dispositivo" aria-label="Micrófono" disabled><option>Micrófono…</option></select>
+      <span class="chip voz-clip" id="voz-clip" title="Se encendió porque la señal llegó al máximo. Baja la ganancia o aléjate un poco.">SATURA</span>
+    </div>
+    <div class="voz-nivel" aria-hidden="true"><span id="voz-nivel"></span><i id="voz-pico"></i></div>
+    <div class="voz-nivel-pie"><span>−60 dB</span><span id="voz-db">— dBFS</span><span>0 dB</span></div>
+    <div class="tenue" id="voz-info" style="font-size:.8rem;margin-top:6px">WAV 48 kHz · mono · 16 bits · sin cancelación de eco, supresión de ruido ni ganancia automática.</div>
+
+    <div class="voz-prompter" id="voz-prompter">
+      <div class="entre">
+        <span><span class="chip chip-acento" id="voz-tipo">—</span> <small class="tenue" id="voz-num"></small></span>
+        <span class="voz-tiempo" id="voz-tiempo">0:00.0</span>
+      </div>
+      <p class="voz-texto" id="voz-texto">Cargando frases…</p>
+      <div class="tenue" id="voz-indicacion"></div>
+      <div class="voz-cuenta oculto" id="voz-cuenta" aria-live="assertive"></div>
+    </div>
+
+    <div class="voz-controles">
+      <button class="btn" id="voz-anterior" type="button" title="Anterior (←)">← <kbd>←</kbd></button>
+      <button class="btn btn-acento btn-grabar" id="voz-grabar" type="button">● Grabar <kbd>Espacio</kbd></button>
+      <button class="btn" id="voz-escuchar" type="button" disabled>▶ Escuchar <kbd>P</kbd></button>
+      <button class="btn btn-peligro" id="voz-borrar" type="button" disabled>Borrar <kbd>Supr</kbd></button>
+      <button class="btn" id="voz-siguiente" type="button" title="Siguiente (→)"><kbd>→</kbd> Siguiente</button>
+      <label class="check" style="margin-left:auto"><input type="checkbox" id="voz-avanzar"> Avanzar al guardar</label>
+    </div>
+    <div class="voz-estado" id="voz-estado" aria-live="polite"></div>
+
+    <details class="voz-ayuda">
+      <summary>Consejos para una grabación que sirva para clonar</summary>
+      <ul>
+        <li>Cuarto callado y con cosas blandas (cortinas, cama, ropa): menos eco. Apaga ventiladores y aire acondicionado.</li>
+        <li>Micrófono a un palmo (15–20 cm), un poco de lado para que las «p» no golpeen. Siempre la misma distancia.</li>
+        <li>Ajusta el volumen del micrófono para que al hablar normal el medidor llegue a la zona amarilla (−12 a −6 dB) y nunca se encienda <b>SATURA</b>.</li>
+        <li>Deja medio segundo de silencio al empezar y al terminar. Si te equivocas, vuelve a grabar con <kbd>Espacio</kbd>: la nueva toma reemplaza a la anterior.</li>
+        <li>En las espontáneas no leas ni corrijas: las muletillas y las pausas son justo lo que queremos capturar.</li>
+        <li>Atajos: <kbd>Espacio</kbd> grabar/detener · <kbd>→</kbd> siguiente · <kbd>←</kbd> anterior · <kbd>P</kbd> escuchar · <kbd>Supr</kbd> borrar · <kbd>Esc</kbd> cancelar.</li>
+      </ul>
+    </details>
+  </section>
+
+  <aside class="tarjeta voz-lista" aria-label="Frases" id="voz-lista">
+    {% for s in datos.sesiones %}<h3>{{ s.titulo }}</h3>{% endfor %}
+  </aside>
+</div>
+
+<script type="application/json" id="voz-datos">{{ datos|tojson }}</script>
+{% endblock %}
+{% block scripts %}<script src="/static/voz.js" defer></script>{% endblock %}

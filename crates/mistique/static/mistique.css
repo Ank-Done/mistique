@@ -63,7 +63,7 @@ code, .mono { font-family: var(--mono); font-size: .9em; }
 .estado-pey { display: flex; align-items: center; gap: 7px; color: var(--tenue); }
 .estado-pey i { width: 8px; height: 8px; border-radius: 50%; background: var(--mal); }
 .estado-pey.ok i { background: var(--ok); box-shadow: 0 0 10px var(--ok); }
-.estado-pey.aviso i { background: var(--aviso); }
+.estado-pey.atencion i { background: var(--aviso); }
 .salir { color: var(--tenue); font-size: .8rem; margin-top: 6px; }
 
 /* Contenido */
