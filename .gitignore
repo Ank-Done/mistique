@@ -1,0 +1,10 @@
+target/
+.env
+.env.*
+!.env.example
+data/
+voz/
+*.wav
+*.webm
+*.db
+*.db-*
