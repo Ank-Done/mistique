@@ -82,6 +82,7 @@ pub fn app(st: AppState) -> Router {
         // Estilo del negocio («Tu escritorio») disponible para web::render durante la petición.
         .layer(axum::middleware::from_fn_with_state(st.clone(), estilos::capa))
         .nest_service("/static", activos::estaticos(&st.cfg.assets_dir))
+        .nest_service("/medios", tower_http::services::ServeDir::new(&st.cfg.medios_dir))
         .layer(DefaultBodyLimit::max(25 * 1024 * 1024))
         .layer(SetResponseHeaderLayer::overriding(header::X_CONTENT_TYPE_OPTIONS, HeaderValue::from_static("nosniff")))
         .layer(SetResponseHeaderLayer::overriding(header::REFERRER_POLICY, HeaderValue::from_static("same-origin")))

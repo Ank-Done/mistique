@@ -16,6 +16,7 @@ pub fn config() -> Config {
         data_dir: std::env::temp_dir().join(format!("mistique-test-{}", ulid::Ulid::new())),
         assets_dir: std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")),
         descargas_dir: std::env::temp_dir().join(format!("mistique-sin-descargas-{}", ulid::Ulid::new())),
+        medios_dir: std::env::temp_dir().join(format!("mistique-sin-medios-{}", ulid::Ulid::new())),
         session_secret: b"0123456789abcdef0123456789abcdef".to_vec(),
         demo_usuario: "jurado".into(),
         demo_clave: "clave-jurado".into(),

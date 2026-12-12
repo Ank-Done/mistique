@@ -25,6 +25,7 @@
     <span class="marca-logo" aria-hidden="true">{% include "_marca.svg" %}</span><span>mistique</span>
   </a>
   <nav class="be-espacios" aria-label="Secciones">
+    {% if video_demo %}<a href="#video"><b>▶</b> video</a>{% endif %}
     <a href="#problema"><b>1</b> problema</a>
     <a href="#como"><b>2</b> cómo</a>
     <a href="#giros"><b>3</b> giros</a>
@@ -67,6 +68,24 @@
     <figcaption class="globo"><span class="globo-k">forma:</span> <span data-forma-nombre>{{ giros[0].nombre }}</span></figcaption>
   </figure>
 </section>
+
+{% if video_demo %}
+<!-- ═════════════ Video ═════════════ -->
+<section class="seccion video-demo" id="video" aria-labelledby="video-titulo">
+  <p class="prompt" aria-hidden="true"><span class="ps1">~/mistique</span> <span class="ps2">$</span> ./demo --play</p>
+  <h2 id="video-titulo">Míralo <em>funcionando</em> en menos de 3 minutos.</h2>
+  <figure class="video-marco">
+    <video controls playsinline preload="none" {% if video_portada %}poster="/medios/mistique-demo-portada.webp"{% endif %}
+           aria-describedby="video-nota">
+      <source src="/medios/mistique-demo.mp4" type="video/mp4">
+      Tu navegador no reproduce video: <a href="/medios/mistique-demo.mp4">descárgalo aquí</a>.
+    </video>
+    <span class="estampa" aria-hidden="true">▶ DEMO</span>
+  </figure>
+  <p class="tenue" id="video-nota">Narrado en español de México. El cobro CoDi completo: pey, el banco del cliente, el webhook firmado y la cita que se confirma sola.
+    <a href="https://github.com/Ank-Done/mistique/releases/tag/v1.0-hackaton" rel="noopener">Versión 1080p en GitHub</a>.</p>
+</section>
+{% endif %}
 
 <!-- ═════════════ Problema ═════════════ -->
 <section class="seccion" id="problema" aria-labelledby="problema-titulo">

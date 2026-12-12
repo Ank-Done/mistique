@@ -11,6 +11,7 @@ import {ThreeCanvas} from '@remotion/three';
 import React, {useMemo} from 'react';
 import {AbsoluteFill} from 'remotion';
 import * as THREE from 'three';
+import {Clip2D} from '../comp/Clip';
 import {Kicker, Palabras, Simulacion, Chip} from '../comp/Texto';
 import {useEscena} from '../datos';
 import {C, F, azar, forma, lerp, prog, resorte, sale, ventana} from '../marca';
@@ -280,6 +281,27 @@ const Codigo: React.FC<{t: number; T: Tiempos}> = ({t, T}) => {
   );
 };
 
+/** Recuadro con la página real del cobro por QR: espera con anillo orbital → «¡PAGADO!» con ticket. */
+const CobroQr: React.FC<{t: number; q0: number; q1: number}> = ({t, q0, q1}) => {
+  const v = ventana(t, q0, q1, 0.35, 0.35);
+  if (v <= 0) return null;
+  const Q = TOMAS.cobroQr;
+  const ancho = 720;
+  const esc = ancho / Q.recorte.w;
+  const medio = q0 + (q1 - q0) * 0.42;
+  return (
+    <div style={{position: 'absolute', right: 84, top: 236, opacity: v, transform: `translateY(${(1 - v) * 36}px) rotate(1.2deg)`}}>
+      <div style={{position: 'relative', width: ancho, height: Q.recorte.h * esc, borderRadius: 24, overflow: 'hidden', border: `3px solid ${C.azul400}`,
+        boxShadow: `0 30px 80px rgba(0,0,0,.65), 0 0 60px ${C.azul400}33`, background: C.negro}}>
+        <div style={{position: 'absolute', left: -Q.recorte.x * esc, top: -Q.recorte.y * esc, width: 1920 * esc, height: 1080 * esc}}>
+          <Clip2D src={Q.src} mapa={[[q0, Q.espera[0]], [medio, Q.espera[1]], [medio + 0.001, Q.pagado[0]], [q1, Q.pagado[1]]]} />
+        </div>
+      </div>
+      <div style={{marginTop: 14, fontFamily: F.mono, fontSize: 22, color: C.tenue, textAlign: 'right'}}>cobro con código QR · página real de Mistique</div>
+    </div>
+  );
+};
+
 const Pasos: React.FC<{t: number; T: Tiempos}> = ({t, T}) => {
   const pasos: [string, number][] = [['Firma verificada', T.firma], ['Pago registrado', T.registra], ['Comprobante emitido', T.comprobante], ['Cita confirmada', T.confirma]];
   return (
@@ -336,6 +358,7 @@ export const E05: React.FC = () => {
           <Chip texto="Revisa el monto y autoriza" t={t} t0={m.autoriza} t1={T.b1 + 0.2} color={C.ok} />
         </div>
       )}
+      <CobroQr t={t} q0={m.qr - 0.1} q1={Math.max(m.qr + 2.6, Math.min(m.notif - 0.9, m.qr + 4.2))} />
       <Codigo t={t} T={T} />
       <Pasos t={t} T={T} />
       {t > T.confirma + 1.2 && (

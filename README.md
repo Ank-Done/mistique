@@ -333,6 +333,12 @@ Ver `tools/voz/README.md` y `tools/video/remotion/README.md`.
 
 ---
 
+## 👤 Autor
+
+**Francisco González González** · [GitHub @Ank-Done](https://github.com/Ank-Done) · [LinkedIn](https://www.linkedin.com/in/francisco-gonz%C3%A1lez-gonz%C3%A1lez-2331602b0)
+
+---
+
 ## 📜 Créditos y licencias
 
 - **CoDi** es una plataforma del Banco de México; la integración usa la API CoDi de **[pey](https://pey.mx)**.

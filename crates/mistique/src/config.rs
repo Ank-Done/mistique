@@ -19,6 +19,8 @@ pub struct Config {
     pub assets_dir: PathBuf,
     /// `DESCARGAS_DIR`: binarios de escritorio que se ofrecen en `/descargas` (por defecto `<ASSETS_DIR>/descargas`).
     pub descargas_dir: PathBuf,
+    /// `MEDIOS_DIR`: video de la demo que se muestra en la portada (por defecto `<DATA_DIR>/medios`).
+    pub medios_dir: PathBuf,
     /// `SESSION_SECRET`: llave HMAC de las cookies de sesión.
     pub session_secret: Vec<u8>,
     /// Acceso del jurado (`DEMO_USUARIO` / `DEMO_CLAVE`): ve y opera todas las organizaciones demo.
@@ -87,6 +89,11 @@ impl Config {
                 .filter(|v| !v.trim().is_empty())
                 .map(PathBuf::from)
                 .unwrap_or_else(|| PathBuf::from(env("ASSETS_DIR", "./crates/mistique")).join("descargas")),
+            medios_dir: std::env::var("MEDIOS_DIR")
+                .ok()
+                .filter(|v| !v.trim().is_empty())
+                .map(PathBuf::from)
+                .unwrap_or_else(|| PathBuf::from(env("DATA_DIR", "./data")).join("medios")),
             session_secret,
             demo_usuario: env("DEMO_USUARIO", "jurado"),
             demo_clave: env("DEMO_CLAVE", ""),

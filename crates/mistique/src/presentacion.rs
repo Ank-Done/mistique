@@ -70,6 +70,10 @@ struct ConectorVista {
     fuente: Option<(&'static str, &'static str)>,
 }
 
+/// Video de la demo (720p, para la web) y su portada, servidos desde `/medios`.
+const VIDEO_DEMO: &str = "mistique-demo.mp4";
+const VIDEO_PORTADA: &str = "mistique-demo-portada.webp";
+
 /// Conectores que se presentan en la portada (los datos viven en `modulos::conectores`).
 const CONECTORES_PORTADA: &[&str] = &["clabe", "cep", "rep", "spei", "referencias", "layout-spei"];
 
@@ -98,7 +102,12 @@ fn presentacion(st: &AppState) -> Result<Response, AppError> {
     web::render_publico(
         st,
         "presentacion.html",
-        context! { plugins, conectores, total_conectores => conectores::CATALOGO.len(), ejemplo },
+        context! {
+            plugins, conectores, total_conectores => conectores::CATALOGO.len(), ejemplo,
+            // El video de la demo sólo aparece si ya se copió a `MEDIOS_DIR`.
+            video_demo => st.cfg.medios_dir.join(VIDEO_DEMO).is_file(),
+            video_portada => st.cfg.medios_dir.join(VIDEO_PORTADA).is_file(),
+        },
     )
 }
 
