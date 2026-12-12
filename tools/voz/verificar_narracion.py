@@ -25,8 +25,9 @@ import comun
 # respeladas (mis-TIK, KO-di, KLA-be): son la misma palabra dicha, no un error de la voz.
 NUMEROS = {"2": "dos", "4": "cuatro", "10": "diez"}
 HOMOFONOS = {
-    r"\b(?:mystique|mistic|mistik|mistyk|mistiq|mistique)\b": "mistique",
+    r"\b(?:mystique|mystic|mistic|mistik|mistyk|mistiq|mistique)\b": "mistique",
     r"\b(?:cody|kodi|kody|codie)\b": "codi",
+    r"\bpay\b": "pey",
     r"\bclave\b": "clabe",
     r"\b(?:banjico|bansjico|banxico)\b": "banxico",
 }
@@ -48,6 +49,8 @@ def main() -> None:
     ap.add_argument("--salida", type=Path, default=Path("/salida"))
     ap.add_argument("--modelo", default="small")
     ap.add_argument("--umbral", type=float, default=0.85)
+    ap.add_argument("--vocabulario", default="",
+                    help='pista para Whisper con las marcas, p. ej. "Mistique, CoDi, pey, CLABE, Banxico, SAT, webhook, QR."')
     a = ap.parse_args()
 
     from faster_whisper import WhisperModel
@@ -59,7 +62,8 @@ def main() -> None:
     informe, malas = [], []
     for t in tiempos["escenas"]:
         e = por_num[t["escena"]]
-        segs, _ = w.transcribe(str(a.salida / t["archivo"]), language="es", beam_size=5, vad_filter=True)
+        segs, _ = w.transcribe(str(a.salida / t["archivo"]), language="es", beam_size=5, vad_filter=True,
+                               initial_prompt=a.vocabulario or None)
         oido = " ".join(s.text.strip() for s in segs)
         esperado = " ".join(e.parrafos)
         x, y = normal(esperado), normal(oido)

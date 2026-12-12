@@ -73,23 +73,41 @@ Qué hace `clonar_voz.py`:
 ## Paso 4b · Acento mexicano: voz base es_MX + tu timbre (recomendado)
 
 XTTS-v2 en «es» suena a español de España. `convertir_voz.py` usa una voz **mexicana nativa** (Piper
-`es_MX-ald-medium`) y le cambia el **timbre** a tu voz con un convertidor zero-shot (OpenVoice V2
-ToneColorConverter, o kNN-VC con tus ~11 min de grabaciones). La conversión conserva la pronunciación y la
-prosodia de la fuente, así que el acento se queda mexicano. Mismas salidas que `clonar` (el montaje no cambia).
+`es_MX-claude-high`) y le cambia el **timbre** a tu voz con **kNN-VC** (cada cuadro WavLM se reemplaza por sus
+vecinos más cercanos en tus ~11 min de grabaciones). La conversión conserva la pronunciación y la prosodia de la
+fuente, así que el acento se queda mexicano. Mismas salidas que `clonar` (el montaje no cambia).
+
+Comparativa (escenas 01/02/05/10; Whisper small = % de palabras; ECAPA = parecido con tu voz, tus propias tomas
+entre sí dan 0.79–0.89):
+
+| Variante | Whisper | Parecido |
+|---|---|---|
+| XTTS-v2 (v1, acento castellano, 130 ppm) | 95 % | 0.74 |
+| Piper es_MX-ald sola (sin tu timbre) | 91 % | 0.29 |
+| ald + OpenVoice V2 | 80 % | 0.38–0.43 |
+| ald + kNN-VC | 78 % | 0.71 |
+| **claude-high + kNN-VC (por omisión)** | **90 %** | **0.68** |
+| claude-high + kNN-VC `--mezcla 0.8` | 91 % | 0.58 |
 
 ```bash
 ./run.sh construir-vc                     # imagen mistique-voz:vc (= xtts + ~0.3 GB), 1–2 min
-./run.sh convertir                        # ald + knnvc a 175 ppm → salida/narracion.wav, escenas/, srt, tiempos.json
-./run.sh convertir --vc knnvc             # otro convertidor (baja WavLM-Large 1.2 GB la primera vez)
+./run.sh convertir                        # claude-high + kNN-VC a 172 ppm → narracion.wav, escenas/, srt, tiempos.json
+                                          # (1a vez: baja WavLM-Large 1.2 GB y arma tu conjunto kNN, ~7 min; luego ~10 min)
+./run.sh convertir --vc openvoice --base ald   # otras combinaciones
 ./run.sh convertir --escenas 05 --prueba /salida/ab/prueba --similitud   # A/B sin tocar la narración
 ./run.sh convertir --fonemas --escenas 05 # ver cómo pronuncia (espeak-ng es-419)
 ./run.sh verificar                        # Whisper vs. guion, por escena
+./run.sh verificar --vocabulario "Mistique, CoDi, pey, CLABE, Banxico, SAT, webhook, QR."  # pista de marcas
 ```
 
 Opciones útiles: `--ppm 175`, `--pausa-oracion 0.3 --pausa-parrafo 0.4 --pausa-escena 0.6 --cola-final 0.8`,
-`--base claude` (otra voz es_MX), `--tau 0.3` (OpenVoice), `--topk 4` (kNN-VC), `--pronunciacion mis.json`.
+`--base ald` (otra voz es_MX), `--mezcla 0.8` (kNN-VC: deja 20 % de la fuente, más claro y menos tú), `--topk 4`,
+`--tau 0.3` (OpenVoice), `--escala 0.80` (fija la velocidad, sin calibrar), `--pronunciacion mis.json`.
+Cada párrafo se sintetiza hasta `--intentos 4` veces (Piper es estocástico) y se queda la toma que Whisper
+entiende mejor (para en cuanto llega a `--umbral 0.95`); `--intentos 1` lo apaga.
+El conjunto kNN de tu voz se guarda en `salida/vc/knnvc_conjunto.pt` (privado: bórralo si cambias tus grabaciones).
 Master: pasa-altos 70 Hz, de-esser suave, **−16 LUFS** integrados y limitador a −1.5 dBFS.
-Las marcas se reescriben sólo para la síntesis: Mistique→«Mistík», pey→«péi», CoDi→«Códi», CLABE→«clábe»,
+Las marcas se reescriben sólo para la síntesis: Mistique→«Mis tík», pey→«péi», CoDi→«Códi», CLABE→«clábe»,
 SAT→«sat», Banxico→«Bansjíco», webhook→«uébjuk», QR→«cu erre», plugins→«plóguins».
 
 Licencias (modelos bajados de sus fuentes oficiales, revisión fija en el código):

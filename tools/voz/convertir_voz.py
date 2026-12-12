@@ -7,13 +7,14 @@ convertidor «zero-shot». La conversión conserva la pronunciación y la prosod
 el acento se queda mexicano.
 
   1. Voz base: Piper (VITS) con una voz es_MX de rhasspy/piper-voices:
-       ald     es_MX-ald-medium   (dataset «Ald Mexican Spanish», Unlicense) — por omisión
-       claude  es_MX-claude-high  (dataset de HirCoir, Apache-2.0)
+       claude  es_MX-claude-high  (dataset de HirCoir, Apache-2.0) — por omisión (articula más claro)
+       ald     es_MX-ald-medium   (dataset «Ald Mexican Spanish», Unlicense)
      Cada oración se sintetiza sola, se recortan sus silencios y se unen con pausas cortas a tu medida.
      La velocidad (`length_scale`) se calibra sobre TODO el guion para dar --ppm palabras/min.
   2. Timbre: conversión de voz a tu timbre, con todas tus grabaciones limpias como objetivo:
-       openvoice  OpenVoice V2 ToneColorConverter (MIT, myshell-ai/OpenVoiceV2) — por omisión
-       knnvc      kNN-VC (MIT, bshall/knn-vc; WavLM-Large + HiFi-GAN, 16 kHz). Mejor con ≥ 5 min de ti.
+       knnvc      kNN-VC (MIT, bshall/knn-vc; WavLM-Large + HiFi-GAN, 16 kHz) — por omisión: con tus ~11 min
+                  de grabaciones es el que más se parece a ti (ECAPA 0.68–0.74, igual que XTTS).
+       openvoice  OpenVoice V2 ToneColorConverter (MIT, myshell-ai/OpenVoiceV2): más rápido, se parece menos (0.4).
        ninguno    sólo la voz base (para comparar)
   3. Montaje y master: pausas entre párrafos y escenas, filtro pasa-altos, de-esser suave,
      −16 LUFS integrados y limitador a −1.5 dBFS (sin recortes). Cola extra al final (que no se corte «pey»).
@@ -24,9 +25,9 @@ Salidas (mismo contrato que clonar_voz.py, lo usa tools/video/montar.py):
 Con --prueba DIR sólo escribe las escenas pedidas en DIR (para comparar A/B sin tocar lo demás).
 
 Uso (vía run.sh):
-  ./run.sh convertir                                  # ald + knnvc, 175 ppm
-  ./run.sh convertir --base claude --vc knnvc         # otra combinación
-  ./run.sh convertir --escenas 05 --prueba /salida/ab/ald-openvoice
+  ./run.sh convertir                                  # claude + knnvc, 172 ppm
+  ./run.sh convertir --base ald --vc openvoice        # otra combinación
+  ./run.sh convertir --escenas 05 --prueba /salida/ab/prueba --similitud
 """
 
 from __future__ import annotations
@@ -55,7 +56,7 @@ SR_OUT = 48_000
 # Sólo para la síntesis (el texto de subtítulos/tiempos queda igual que en el guion).
 # Piper usa espeak-ng «es-419»; se reescribe como se pronuncia en México.
 PRONUNCIACION = {
-    r"\bMistique\b": "Mistík",
+    r"\bMistique\b": "Mis tík",
     r"\bpey\b": "péi",
     r"\bCoDi\b": "Códi",
     r"\bQR\b": "cu erre",
@@ -134,7 +135,7 @@ class Base:
         cfg = SynthesisConfig(length_scale=escala, noise_scale=self.ruido, noise_w_scale=self.ruido_w)
         partes = []
         for ch in self.voz.synthesize(texto, syn_config=cfg):
-            y = comun.recortar_silencio(ch.audio_float_array.astype(np.float32), self.sr, -45, 0.03)
+            y = comun.recortar_silencio(ch.audio_float_array.astype(np.float32), self.sr, -45, 0.06)
             if len(y):
                 if partes:
                     partes.append(silencio(self.sr, pausa))
@@ -192,10 +193,10 @@ class OpenVoice:
 
 
 class KnnVC:
-    def __init__(self, topk: int):
+    def __init__(self, topk: int, mezcla: float):
         import torch
 
-        self.torch = torch
+        self.torch, self.mezcla = torch, mezcla
         self.modelo = torch.hub.load(KNN_REPO, "knn_vc", prematched=True, trust_repo=True, pretrained=True,
                                      device="cpu", skip_validation=True)
         self.sr, self.topk, self.conjunto = 16_000, topk, None
@@ -212,8 +213,18 @@ class KnnVC:
         print(f"  kNN-VC: conjunto de {self.conjunto.shape[0]} cuadros en {time.time() - t0:.0f} s")
 
     def convertir(self, y: np.ndarray) -> np.ndarray:
-        q = self.modelo.get_features(self.torch.from_numpy(y).float().unsqueeze(0))
-        return self.modelo.match(q, self.conjunto, topk=self.topk).cpu().numpy().astype(np.float32)
+        # kNN-VC: cada cuadro WavLM de la fuente se cambia por el promedio de sus k vecinos en TU voz.
+        # --mezcla < 1 deja un poco de la fuente (más articulación, un poco menos de tu timbre).
+        F = self.torch.nn.functional
+        with self.torch.inference_mode():
+            q = self.modelo.get_features(self.torch.from_numpy(y).float().unsqueeze(0))
+            sim = F.normalize(q, dim=-1) @ F.normalize(self.conjunto, dim=-1).T
+            vecinos = self.conjunto[sim.topk(self.topk, dim=-1).indices].mean(1)
+            feats = self.mezcla * vecinos + (1 - self.mezcla) * q
+            out = self.modelo.vocode(feats[None]).cpu().squeeze()
+            import torchaudio  # mismo nivel por párrafo (−18 LUFS) antes de recortar silencios
+            out = torchaudio.functional.gain(out, -18 - torchaudio.functional.loudness(out[None], self.sr))
+        return out.numpy().astype(np.float32)
 
 
 # ------------------------------------------------------------------------------------------
@@ -273,20 +284,25 @@ def main() -> None:
     ap.add_argument("--voz", type=Path, default=Path("/datos/voz"))
     ap.add_argument("--salida", type=Path, default=Path("/salida"))
     ap.add_argument("--guion", type=Path, default=None)
-    ap.add_argument("--base", choices=sorted(VOCES), default="ald")
+    ap.add_argument("--base", choices=sorted(VOCES), default="claude")
     ap.add_argument("--vc", choices=["openvoice", "knnvc", "ninguno"], default="knnvc")
-    ap.add_argument("--ppm", type=float, default=175.0, help="palabras/min objetivo (con las pausas internas)")
+    ap.add_argument("--ppm", type=float, default=172.0, help="palabras/min objetivo (con las pausas internas)")
     ap.add_argument("--escala", type=float, default=None, help="fija length_scale de Piper (sin calibrar)")
     ap.add_argument("--ruido", type=float, default=None, help="noise_scale de Piper (por omisión, el de la voz)")
     ap.add_argument("--ruido-w", type=float, default=None, help="noise_w de Piper (variación de ritmo)")
     ap.add_argument("--tau", type=float, default=0.3, help="OpenVoice: tau")
     ap.add_argument("--topk", type=int, default=4, help="kNN-VC: vecinos")
+    ap.add_argument("--mezcla", type=float, default=1.0, help="kNN-VC: 1 = sólo tu voz; 0.7 = 70 %% tú + 30 %% fuente")
     ap.add_argument("--pausa-oracion", type=float, default=0.3)
     ap.add_argument("--pausa-parrafo", type=float, default=0.4)
     ap.add_argument("--pausa-escena", type=float, default=0.6)
     ap.add_argument("--cola-final", type=float, default=0.8, help="silencio al final de la última escena")
     ap.add_argument("--lufs", type=float, default=-16.0)
     ap.add_argument("--techo-db", type=float, default=-1.5)
+    ap.add_argument("--intentos", type=int, default=4, help="tomas por párrafo; se queda la que Whisper entiende mejor")
+    ap.add_argument("--umbral", type=float, default=0.95, help="nota Whisper que basta para no buscar otra toma")
+    ap.add_argument("--vocabulario", default="Mistique, CoDi, pey, CLABE, Banxico, SAT, webhook, QR.",
+                    help="pista de marcas para Whisper al elegir tomas")
     ap.add_argument("--escenas", default="", help="sólo estas escenas, p. ej. 01,05")
     ap.add_argument("--prueba", type=Path, default=None, help="escribe sólo las escenas pedidas en esta carpeta")
     ap.add_argument("--pronunciacion", type=Path, default=None, help='JSON {"regex": "reemplazo"} adicional')
@@ -347,19 +363,31 @@ def main() -> None:
             conv = OpenVoice(a.tau)
             conv.preparar(usuario, [comun.remuestrear(y, base.sr, conv.sr) for ps in crudos.values() for _, y in ps])
         else:
-            conv = KnnVC(a.topk)
+            conv = KnnVC(a.topk, a.mezcla)
             conv.preparar(usuario, a.salida / "vc" / "knnvc_conjunto.pt")
         sr_vc = conv.sr
+    juez = Juez(a.vocabulario) if a.intentos > 1 else None
     escenas_audio: dict[str, tuple[np.ndarray, list]] = {}
     for e in escenas:
         partes, segs = [], []
-        for ip, (p, y) in enumerate(crudos[e.num]):
-            t1 = time.time()
-            if conv is not None:
-                pad = silencio(base.sr, 0.15)
-                y = conv.convertir(comun.remuestrear(np.concatenate([pad, y, pad]), base.sr, sr_vc))
-            y = comun.recortar_silencio(y, sr_vc, -45, 0.04)
-            print(f"  {e.num}.{ip + 1}: {len(y) / sr_vc:5.1f} s · {ppm_de(y, sr_vc, p):3.0f} ppm ({time.time() - t1:4.1f} s)")
+        for ip, (p, y0) in enumerate(crudos[e.num]):
+            # Varias «tomas» (Piper es estocástico): se queda la que Whisper entiende mejor.
+            mejor, nota = None, -1.0
+            for intento in range(max(1, a.intentos)):
+                t1 = time.time()
+                y = y0 if intento == 0 else base.parrafo(para_tts(p, extra), escala, a.pausa_oracion)
+                if conv is not None:
+                    pad = silencio(base.sr, 0.15)
+                    y = conv.convertir(comun.remuestrear(np.concatenate([pad, y, pad]), base.sr, sr_vc))
+                y = comun.recortar_silencio(y, sr_vc, -45, 0.04)
+                n = juez.nota(y, sr_vc, p) if juez else 1.0
+                print(f"  {e.num}.{ip + 1}: {len(y) / sr_vc:5.1f} s · {ppm_de(y, sr_vc, p):3.0f} ppm · Whisper {n * 100:3.0f} % "
+                      f"({time.time() - t1:4.1f} s)" + ("" if intento == 0 else f"  [toma {intento + 1}]"))
+                if n > nota:
+                    mejor, nota = y, n
+                if nota >= a.umbral:
+                    break
+            y = mejor
             if partes:
                 partes.append(silencio(sr_vc, a.pausa_parrafo))
             ini = sum(len(x) for x in partes) / sr_vc
@@ -438,6 +466,25 @@ def main() -> None:
         print(f"  {t['escena']} {t['titulo'][:30]:30} inicio {t['inicio_s']:6.2f} s  dura {t['duracion_s']:5.2f} s")
     if a.similitud:
         similitud(a, [a.salida / t["archivo"] for t in tiempos])
+
+
+class Juez:
+    """Whisper (faster-whisper small, CPU) para elegir la mejor toma de cada párrafo."""
+
+    def __init__(self, vocabulario: str):
+        from faster_whisper import WhisperModel
+
+        from verificar_narracion import normal
+
+        self.w, self.normal, self.vocab = WhisperModel("small", device="cpu", compute_type="int8"), normal, vocabulario
+
+    def nota(self, y: np.ndarray, sr: int, texto: str) -> float:
+        import difflib
+
+        segs, _ = self.w.transcribe(comun.remuestrear(y, sr, 16_000), language="es", beam_size=5,
+                                    initial_prompt=self.vocab or None)
+        oido = " ".join(s.text.strip() for s in segs)
+        return difflib.SequenceMatcher(a=self.normal(texto), b=self.normal(oido), autojunk=False).ratio()
 
 
 def similitud(a, archivos: list[Path]) -> None:
