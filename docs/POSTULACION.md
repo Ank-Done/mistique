@@ -39,7 +39,7 @@ Al confirmarse un pago, Mistique ejecuta la reacción del giro, emite un **compr
 
 ## 4. Video
 
-✏️ Enlace al video (≤ 3 min). Guion de narración: `tools/voz/guion_base.md` (reescrito en el estilo del autor por `tools/voz/escribir_guion.py`).
+**Video (2:49):** https://github.com/Ank-Done/mistique/releases/download/v1.0-hackaton/mistique-demo-1080p.mp4 ✏️ (súbelo también donde pida el portal: YouTube/Drive). Guion de narración: `tools/voz/guion_base.md` (reescrito en el estilo del autor por `tools/voz/escribir_guion.py`).
 
 ## 5. Repositorio
 

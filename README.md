@@ -1,56 +1,262 @@
+<div align="center">
+
+<img src="crates/mistique/static/iconos/mistique.svg" width="96" alt="Logotipo de Mistique">
+
 # Mistique
 
-**La plataforma de cobro CoDi que cambia de forma según tu negocio.** Hackatón México 2026 · API CoDi de [pey](https://docs.pey.mx) · Rust.
+### La plataforma de cobro CoDi que **cambia de forma** según tu negocio.
 
-Un solo motor de cobro (QR CoDi, notificación al celular, enlace de pago, webhooks firmados, conciliación) que se transforma por giro:
+Hospital · Escuela · Restaurante · Gimnasio · Servicios a domicilio — un solo motor de cobro, muchas formas.
 
-| Giro | Módulos | Qué pasa cuando entra el pago CoDi |
-|---|---|---|
-| ✚ Hospital / Clínica | Agenda de citas, cuentas de pacientes, nómina y pagos | La cita se confirma sola; la cuenta se salda |
-| ✎ Escuela / Academia | Colegiaturas (becas, recargos, cobro masivo), clases individuales, nómina docente | La colegiatura se marca pagada; la clase se aparta |
-| ♨ Restaurante | Mesas y comandas, inventario por receta | La mesa se libera; el inventario ya se descontó |
-| ◆ Gimnasio / Estudio | Membresías, clases con cupo | Membresía al corriente |
-| ✦ Servicios / Comercio | Caja, directorio, gastos | Comprobante automático |
+[![Hackatón México 2026](https://img.shields.io/badge/Hackat%C3%B3n%20M%C3%A9xico-2026-D4163C?style=for-the-badge)](https://hackatonmexico.com/)
+[![CoDi con pey](https://img.shields.io/badge/CoDi-API%20de%20pey-4D7CFF?style=for-the-badge)](https://docs.pey.mx)
+[![Rust](https://img.shields.io/badge/Rust-2024-000000?style=for-the-badge&logo=rust&logoColor=white)](https://www.rust-lang.org/)
+[![En vivo](https://img.shields.io/badge/demo-en%20vivo-2EDB8F?style=for-the-badge)](https://mistique-frentefrio.online)
 
-Todos los giros comparten **caja CoDi**, **comprobantes CFDI-ready automáticos** (PDF con importe con letra y referencia CoDi) y un **tablero en vivo** (Server-Sent Events) con el ahorro en comisiones frente a una terminal de tarjeta.
+**[🌐 Demo en vivo](https://mistique-frentefrio.online)** ·
+**[🎬 Ver el video (2:49)](https://github.com/Ank-Done/mistique/releases/download/v1.0-hackaton/mistique-demo-1080p.mp4)** ·
+**[⬇️ Descargas para escritorio](https://github.com/Ank-Done/mistique/releases/tag/v1.0-hackaton)**
 
-## Arquitectura
+<br>
+
+<img src="docs/media/presentacion-3d.webp" width="900" alt="Página de presentación: un objeto 3D cambia de forma entre cruz de hospital, birrete, cubreplatos, mancuerna y casa">
+
+</div>
+
+---
+
+## 🎬 El video
+
+<div align="center">
+<a href="https://github.com/Ank-Done/mistique/releases/download/v1.0-hackaton/mistique-demo-1080p.mp4">
+  <img src="docs/media/portada-video.webp" width="860" alt="Cuadro del video: la cita de Regina Fuentes Lara pasa a Confirmada y se imprime el comprobante">
+</a>
+<br>
+<sub><b>▶ Clic para ver el video completo</b> · 2:49 · 1080p · narrado en español de México</sub>
+</div>
+
+<br>
+
+<table>
+<tr>
+<td width="50%"><img src="docs/media/gancho.webp" alt="Apertura: ¿Cuánto te cuesta cobrar? El 2–4 % de comisión se rompe"><br><sub><b>01 · El gancho</b>: cada pago con tarjeta se lleva 2–4 %.</sub></td>
+<td width="50%"><img src="docs/media/cierre.webp" alt="Cierre: Un negocio. Muchas formas. Una sola manera de cobrar."><br><sub><b>10 · Cierre</b>: un negocio, muchas formas, una sola manera de cobrar.</sub></td>
+</tr>
+</table>
+
+Todo el video se hizo con código en este repositorio (`tools/video/remotion`): escenas 3D con
+three.js, mascota pixel art original, música y efectos de sonido sintetizados (sin pistas con derechos de terceros) y
+subtítulos animados palabra por palabra. Se sincroniza solo con la narración (`tools/voz`).
+
+---
+
+## ⚡ El cobro CoDi, de punta a punta
+
+<div align="center">
+<img src="docs/media/flujo-codi.webp" width="900" alt="Flujo CoDi en 3D: Mistique pide el cobro a pey, llega la notificación al celular, el cliente autoriza, regresa el webhook firmado y la cita se confirma">
+</div>
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant N as 🏥 Negocio (Mistique)
+    participant P as pey · API CoDi
+    participant B as 🏦 Banco del cliente
+    participant C as 📱 Cliente
+    N->>P: POST /codi/pn (o /codi/qr) · monto, concepto, referencia, CLABE del negocio
+    P->>B: Mensaje de Cobro CoDi (SPEI)
+    B->>C: Notificación en la app del banco
+    C->>B: Revisa el monto y autoriza
+    B-->>P: Pago liquidado por SPEI
+    P-->>N: Webhook firmado (Standard Webhooks · HMAC-SHA256)
+    N->>N: Verifica firma + idempotencia → registra el pago
+    N->>N: Reacción del giro: cita confirmada · colegiatura pagada · mesa liberada
+    N-->>C: Comprobante CFDI-ready (PDF) y tablero en vivo (SSE)
+    Note over N,P: Respaldo: la conciliación activa consulta a pey cada 8 s
+```
+
+| Endpoint de pey | Para qué lo usa Mistique |
+|---|---|
+| `POST /codi/qr` | QR CoDi con concepto, referencia y vigencia; también QR de monto libre para propinas |
+| `POST /codi/pn` | Notificación de cobro al celular: citas, colegiaturas, cobro masivo |
+| `POST /payment-link/create` | Enlace de pago para WhatsApp o correo |
+| Webhooks `codi.qr.payment_received` · `codi.pn.payment_received` · `payment_link.status_updated` | Confirmación firmada y verificada (tolerancia de 5 min, idempotencia por `webhook-id` y `transactionId`) |
+| `GET /transaction/…` · `GET /payment-link/{id}` | Conciliación activa de respaldo |
+| `POST /bank-account` | Cada negocio registra **su propia CLABE**: el dinero nunca pasa por una cuenta de Mistique |
+
+---
+
+## 🦎 Una forma por negocio
+
+<table>
+<tr>
+<td width="58%"><img src="docs/media/presentacion.webp" alt="Página principal de Mistique"></td>
+<td width="42%">
+
+| Giro | Cuando entra el pago CoDi |
+|---|---|
+| ✚ **Hospital** | La cita se confirma sola; la cuenta del paciente se salda |
+| ✎ **Escuela** | La colegiatura se marca pagada (becas, recargos, cobro masivo) |
+| ♨ **Restaurante** | La mesa se libera; el inventario ya se descontó por receta |
+| ◆ **Gimnasio** | Membresía al corriente; la clase se aparta |
+| ⌂ **A domicilio** | El técnico cobra en la puerta; el mapa se actualiza solo |
+
+</td>
+</tr>
+</table>
+
+**Crea tu Mistique** (`/crear`): un asistente te hace unas preguntas (¿agendas citas?, ¿cobras
+mensualidades?, ¿vas a domicilio?) y arma tu sistema con los **plugins que sí necesitas**, explicándote por qué.
+
+<div align="center">
+<img src="docs/media/tablero.webp" width="900" alt="Tablero del hospital: cobrado hoy, comisiones ahorradas, en vivo">
+</div>
+
+---
+
+## ✦ Hazlo tuyo: un escritorio tuneado como Linux
+
+Cada negocio personaliza Mistique como un escritorio Linux tuneado: paleta, tipografías, barra de estado tipo
+polybar/waybar, decoraciones de ventana tipo i3, mosaico con huecos, grano, scanlines, fondos, **sprites pixel art**,
+una tarjeta tipo `neofetch` y fichas del tablero que se arrastran. Todo cambia al instante y se exporta como un
+*dotfile* (`mistique.estilo.json`).
+
+<div align="center">
+<img src="docs/media/estilos.webp" width="900" alt="Montaje de estilos: Diva Digital, Fósforo, Gran Travesía, Riso y Papel">
+</div>
+
+<table>
+<tr>
+<td width="50%"><img src="docs/media/tema-fosforo.webp" alt="Estilo Fósforo: terminal verde con bordes ASCII"><br><sub><b>Fósforo</b>: terminal verde, bordes ASCII, scanlines.</sub></td>
+<td width="50%"><img src="docs/media/tema-gran-travesia.webp" alt="Estilo Gran Travesía: pergamino, mapa del tesoro y carteles SE BUSCA"><br><sub><b>Gran Travesía</b>: pergamino, mapa del tesoro y carteles «SE BUSCA».</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/media/editor-estilo.webp" alt="Editor de estilo con 12 estilos listos, verificador de contraste y neofetch"><br><sub><b>Editor</b> (<code>/o/{negocio}/estilo</code>): 12 estilos, verificador de contraste WCAG, importar/exportar.</sub></td>
+<td width="50%"><img src="docs/media/paleta.webp" alt="Paleta de comandos Ctrl+K para cambiar de estilo"><br><sub><b>Ctrl + K</b>: paleta de comandos para cambiar de estilo desde cualquier página.</sub></td>
+</tr>
+</table>
+
+- **12 estilos listos:** Mistique, Brasa, Fiordo, Medianoche, Malvavisco, Papel, Fósforo, Neón CDMX, Riso,
+  Alto contraste y las vitrinas **Diva Digital** y **Gran Travesía**. Todos pasan contraste ≥ 4.5:1 (con prueba automática).
+- **Sprites propios:** cada negocio sube sus imágenes (PNG/GIF/JPEG/WebP/SVG, verificadas por sus bytes y servidas con
+  CSP sandbox) y las coloca como stickers, mascota o fondo.
+- **Seguro por diseño:** el JSON pasa por una lista blanca; ningún texto del usuario llega a `<style>`.
+
+---
+
+## 💻 Córrelo donde quieras
+
+<table>
+<tr>
+<td width="60%"><img src="docs/media/descargas.webp" alt="Página de descargas con Windows, Linux y Raspberry Pi"></td>
+<td width="40%">
+
+| | Archivo |
+|---|---|
+| 🪟 Windows 10/11 | `mistique-windows-x64.exe` |
+| 🐧 Linux x86-64 | `mistique-linux-x64` |
+| 🍓 Raspberry Pi · ARM · Android (Termux) | `mistique-linux-arm64` |
+| 📱 Celular, tableta, Mac, cualquier navegador | App web instalable (PWA) |
+
+**[⬇️ Descargar de Releases](https://github.com/Ank-Done/mistique/releases/tag/v1.0-hackaton)** o desde
+[`/descargas`](https://mistique-frentefrio.online/descargas).
+
+</td>
+</tr>
+</table>
+
+Un **solo archivo** de ~17 MB con todo adentro. Al abrirlo crea su base de datos, siembra los negocios demo,
+imprime los accesos y abre el navegador en la página de entrada. Con `--red`, los celulares de la misma Wi-Fi
+entran escaneando un **QR** que aparece en la consola.
+
+<table>
+<tr>
+<td width="50%"><img src="docs/media/escritorio-windows.webp" alt="Mistique corriendo localmente en Windows tras iniciar sesión"><br><sub>El <code>.exe</code> corriendo en Windows, sesión iniciada.</sub></td>
+<td width="50%"><img src="docs/media/presentacion-movil.webp" alt="Mistique en un celular"><br><sub>En el celular, como app instalable.</sub></td>
+</tr>
+</table>
+
+---
+
+## 🧰 Más allá de CoDi
+
+Herramientas con su fuente oficial, en el módulo **Conectores de pago**: validador de **CLABE** (dígito
+verificador), **referencias bancarias**, **CEP de Banxico** (comprobante electrónico de pago SPEI), borrador del
+**complemento de pago (REP 2.0)** para el SAT, comparador de costos y un catálogo honesto de rieles de pago (SPEI,
+DiMo y más) con lo que cada uno requiere.
+
+<div align="center">
+<img src="docs/media/caja-codi.webp" width="860" alt="Caja CoDi: cobrar con QR, notificación al celular o enlace">
+</div>
+
+---
+
+## 🏗️ Arquitectura
+
+```mermaid
+flowchart LR
+    subgraph Clientes
+      W[🌐 Navegador / PWA]
+      M[📱 Celular en la Wi-Fi]
+      E[🪟 .exe · 🐧 Linux · 🍓 ARM]
+    end
+    subgraph Mistique["Mistique · un binario en Rust"]
+      AX[axum + minijinja<br/>plantillas embebidas]
+      EST[Motor de estilo]
+      COB[Motor de cobros<br/>reacciones por giro]
+      WH[Webhooks firmados<br/>+ conciliación]
+      DB[(SQLite)]
+      PDF[Comprobantes PDF<br/>CFDI-ready]
+    end
+    PEY[pey · API CoDi]
+    BX[Banxico · SPEI / CoDi]
+    W & M & E --> AX
+    AX --> EST & COB
+    COB --> DB & PDF
+    COB -- cobro QR / PN / link --> PEY
+    PEY -- webhook HMAC --> WH --> COB
+    PEY <--> BX
+```
 
 ```
 crates/
-  mistique/               ← construido en el hackatón
-    src/pey.rs            cliente API CoDi (QR, PN, links, transacciones, cuentas CLABE)
-    src/webhook.rs        Standard Webhooks (HMAC-SHA256) + idempotencia
-    src/cobros.rs         motor de cobros, registro de pagos, reacciones por giro, conciliador
-    src/giros.rs          las "formas": módulos + vocabulario por giro
-    src/modulos/          agenda, cargos, egresos, mesas, inventario
-    src/voz.rs            estudio de grabación (narrador del video)
-    migrations/           esquema SQLite
-    templates/ static/    interfaz (sin CDNs)
-  mistique-facturacion/   ← PRE-EXISTENTE (declarado): PDF CFDI-ready, importe con letra, comisiones
-tools/voz/                pipeline del narrador (estilo + clon de voz)
-docs/                     postulación, guion del video, convenciones
+  mistique/                  ← construido en el hackatón
+    src/pey.rs               cliente de la API CoDi (QR, PN, links, transacciones, cuentas CLABE)
+    src/webhook.rs           Standard Webhooks (HMAC-SHA256) + idempotencia
+    src/cobros.rs            motor de cobros, reacciones por giro, conciliador
+    src/giros.rs             las «formas»: módulos, plugins y vocabulario por giro
+    src/asistente.rs         «Crea tu Mistique»: preguntas → plugins
+    src/estilos.rs           motor de estilo (temas, sprites, mosaico, saneador)
+    src/presentacion.rs      página pública, PWA y descargas
+    src/activos.rs           plantillas/estáticos embebidos (feature `embebido`)
+    src/escritorio.rs        modo local: datos, accesos, navegador, --red con QR
+    src/modulos/             agenda, cargos, egresos, mesas, inventario, mapa, conectores
+    migrations/ templates/ static/
+  mistique-facturacion/      ← PRE-EXISTENTE (declarado): PDF CFDI-ready, importe con letra, comisiones
+tools/
+  voz/                       narración: Piper es_MX + conversión de timbre a la voz del autor
+  video/remotion/            el video: escenas 3D, música y SFX generados, subtítulos
+  escritorio/                compilación cruzada Windows / Linux / ARM en Docker
+docs/                        postulación, convenciones y medios del README
 ```
 
-## Correr
+**En números:** ~15 000 líneas de Rust · 116 pruebas automáticas (incluido el vector oficial de Standard
+Webhooks) · `clippy` sin advertencias · binario de ~17 MB · contenedor de solo lectura.
+
+---
+
+## 🚀 Correr
 
 ```bash
 cp .env.example .env            # llena PEY_API_KEY, PEY_WEBHOOK_SECRET, claves y TUNNEL_TOKEN
-docker compose up -d --build    # app en 127.0.0.1:8090 + túnel Cloudflare
-./dev.sh cargo test             # pruebas (Rust dentro de Docker)
+docker compose up -d --build    # app en 127.0.0.1:8090 + túnel de Cloudflare
+./dev.sh cargo test             # pruebas (Rust dentro de Docker, no hace falta instalarlo)
 ```
 
 Webhook a registrar en el portal de pey (Desarrollador → engrane de la API key): `https://<tu-dominio>/webhooks/pey`.
 
-## Escritorio (modo local, un solo ejecutable)
-
-Para empresas que quieren correr Mistique en su propio equipo: un archivo, sin instalar nada.
-
-| Archivo | Dónde corre |
-|---|---|
-| `mistique-windows-x64.exe` | Windows 10/11 (doble clic) |
-| `mistique-linux-x64` | Linux x86-64 (estático, cualquier distribución) |
-| `mistique-linux-arm64` | Raspberry Pi 3/4/5 (64 bits), servidores ARM, Android con Termux |
+<details>
+<summary><b>Escritorio: compilar y opciones del modo local</b></summary>
 
 ```bash
 tools/escritorio/construir.sh       # compila los tres en Docker → dist/ + SHA256SUMS
@@ -74,9 +280,45 @@ tools/escritorio/construir.sh       # compila los tres en Docker → dist/ + SHA
 - La imagen de producción incluye los tres binarios en `/app/descargas` (página `/descargas`). Para un
   despliegue rápido sin compilarlos: `docker build --build-arg ESCRITORIO=0 ...`.
 
-## Seguridad
+</details>
+
+<details>
+<summary><b>El video y la voz: cómo se regeneran</b></summary>
+
+```bash
+cd tools/voz && ./run.sh construir-vc && ./run.sh convertir   # narración (≈11 min en CPU)
+cd tools/video/remotion && npm run render                      # video final (≈10 min)
+npm run render -- --escena05Real=ruta/al/pago-real.mp4         # cambia el celular simulado por la grabación real
+```
+
+Ver `tools/voz/README.md` y `tools/video/remotion/README.md`.
+
+</details>
+
+---
+
+## 🔒 Seguridad
 
 - La llave de pey y el secreto del webhook sólo viven en `.env` del servidor (nunca en el repo ni en el navegador).
-- Sesiones firmadas (HMAC), CSRF, límites de uso por sesión, tope de notificaciones diarias, contenedor de solo lectura.
+- Sesiones firmadas (HMAC), CSRF y verificación de `Origin`, límites de uso por sesión, tope de notificaciones diarias, contenedor de solo lectura.
+- Cada usuario de negocio sólo ve su negocio; el estilo, las imágenes y los cobros están aislados por negocio (con pruebas).
 - Modo demo: CoDi cobra como máximo `TOPE_DEMO` (por defecto $0.01). Sólo el dueño puede apagarlo.
 - Datos demo ficticios, sin celulares: ninguna notificación llega a terceros.
+
+---
+
+## 📜 Créditos y licencias
+
+- **CoDi** es una plataforma del Banco de México; la integración usa la API CoDi de **[pey](https://pey.mx)**.
+- three.js, React Three Fiber y drei (MIT) · Remotion (licencia gratuita para individuos y equipos de hasta 3 personas) ·
+  JetBrains Mono, IBM Plex Mono y Space Grotesk (SIL OFL) · Leaflet (BSD-2) · Piper y la voz `es_MX-claude-high`
+  (dataset Apache-2.0) · kNN-VC (MIT). La narración usa la voz del propio autor.
+- Sprites, mascota, música y efectos de sonido: originales, hechos para este proyecto.
+- `crates/mistique-facturacion` es código pre-existente del autor, declarado en `docs/POSTULACION.md`.
+- Se usó Claude (Anthropic) como asistente de programación.
+
+<div align="center">
+<br>
+<b>Un negocio. Muchas formas. Una sola manera de cobrar.</b><br>
+<sub>Cobra con CoDi · cobra con pey</sub>
+</div>
