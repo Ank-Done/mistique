@@ -1,61 +1,35 @@
 {% extends "base.html" %}
 {% block titulo %}Conectores de pago{% endblock %}
-{% block cabeza %}
-<style>
-  .cx-cabeza { margin-bottom: 16px; }
-  .cx-cabeza p { margin: 0; max-width: 860px; }
-  .cx-kpis { margin-bottom: 16px; }
-  .cx-kpis .kpi small:last-child { display: block; margin-top: 2px; }
-  .cx-herr { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-  .cx-filtros { display: grid; gap: 10px; margin: 18px 0 14px; }
-  .cx-filtros input[type=search] { max-width: 460px; }
-  .cx-filtros .chip { cursor: pointer; font: inherit; font-size: .78rem; }
-  .cx-filtros .chip[aria-pressed=true] { color: var(--acento); border-color: color-mix(in srgb, var(--acento) 60%, transparent); background: color-mix(in srgb, var(--acento) 12%, transparent); }
-  .cx-rejilla { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); align-items: start; }
-  .cx-rejilla .tarjeta + .tarjeta { margin-top: 0; }
-  .cx-tarjeta { display: flex; flex-direction: column; gap: 8px; }
-  .cx-tarjeta h3 { margin: 4px 0 0; font-size: 1.05rem; }
-  .cx-tarjeta p { margin: 0; font-size: .9rem; }
-  .cx-tarjeta p b { color: var(--texto); }
-  .cx-cat { font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; }
-  .cx-requiere { padding: 8px 10px; border-radius: 10px; background: var(--panel-2); border: 1px dashed var(--borde); color: var(--tenue); }
-  .cx-tarjeta.cx-marcada { border-color: color-mix(in srgb, var(--acento) 55%, var(--borde)); }
-  .cx-estrella { background: none; border: 0; color: var(--tenue); font-size: 1.15rem; cursor: pointer; padding: 2px 6px; border-radius: 8px; }
-  .cx-estrella[aria-pressed=true] { color: var(--aviso); }
-  .cx-pie { margin-top: auto; display: grid; gap: 8px; }
-  .cx-fuentes { font-size: .76rem; color: var(--tenue); }
-  .cx-fuentes a { color: var(--tenue); }
-  .cx-fuentes a:hover { color: var(--texto); }
-</style>
-{% endblock %}
+{% block cabeza %}<link rel="stylesheet" href="/static/paginas/herramientas.css?v={{ v }}">{% endblock %}
 
 {% block contenido %}
-<section class="cx-cabeza">
-  <h2 style="font-size:1.45rem">⧉ Conectores de pago</h2>
-  <p class="tenue">Mistique cobra únicamente con <b>CoDi vía pey</b>. Aquí están otros rieles y herramientas de pago que existen en México, cada uno con su fuente oficial: algunos ya funcionan dentro de Mistique como herramientas y los demás dicen con claridad qué cuenta o contrato necesitaría tu negocio. Ninguno mueve dinero fuera de CoDi.</p>
+<div class="hx">
+<section class="hx-cabeza cx-cabeza">
+  <h2 class="hx-titulo"><span aria-hidden="true">⧉</span> Conectores <em>de pago</em></h2>
+  <p class="hx-sub">Mistique cobra únicamente con <b>CoDi vía pey</b>. Aquí están otros rieles y herramientas de pago que existen en México, cada uno con su fuente oficial: algunos ya funcionan dentro de Mistique como herramientas y los demás dicen con claridad qué cuenta o contrato necesitaría tu negocio. Ninguno mueve dinero fuera de CoDi.</p>
 </section>
 
-<div class="rejilla cx-kpis">
-  <div class="tarjeta kpi"><small>Activo</small><strong>{{ conteo.activo }}</strong><small>CoDi vía pey: QR, notificación, enlace y webhooks</small></div>
-  <div class="tarjeta kpi"><small>Herramientas incluidas</small><strong>{{ conteo.incluida }}</strong><small>Funcionan hoy dentro de Mistique</small></div>
-  <div class="tarjeta kpi"><small>Requieren cuenta del negocio</small><strong>{{ conteo.cuenta }}</strong><small>Contrato o llave propia con el proveedor</small></div>
-  <div class="tarjeta kpi"><small>Informativos</small><strong>{{ conteo.info }}</strong><small>Para conocer el ecosistema</small></div>
+<div class="cx-kpis">
+  <div class="tarjeta kpi hx-aparece cx-k-activo" style="--i:0"><small>Activo</small><strong>{{ conteo.activo }}</strong><small>CoDi vía pey: QR, notificación, enlace y webhooks</small></div>
+  <div class="tarjeta kpi hx-aparece cx-k-incluida" style="--i:1"><small>Herramientas incluidas</small><strong>{{ conteo.incluida }}</strong><small>Funcionan hoy dentro de Mistique</small></div>
+  <div class="tarjeta kpi hx-aparece cx-k-cuenta" style="--i:2"><small>Requieren cuenta del negocio</small><strong>{{ conteo.cuenta }}</strong><small>Contrato o llave propia con el proveedor</small></div>
+  <div class="tarjeta kpi hx-aparece cx-k-info" style="--i:3"><small>Informativos</small><strong>{{ conteo.info }}</strong><small>Para conocer el ecosistema</small></div>
 </div>
 
-<div class="tarjeta">
+<div class="tarjeta hx-aparece" style="--i:4">
   <div class="tarjeta-titulo"><h2>Herramientas que ya puedes usar</h2></div>
-  <div class="cx-herr">
-    <a class="btn btn-chico" href="/o/{{ org.id }}/conectores/h/referencias"># Referencias con dígito verificador</a>
-    <a class="btn btn-chico" href="/o/{{ org.id }}/conectores/h/clabe">✓ Validador de CLABE</a>
-    <a class="btn btn-chico" href="/o/{{ org.id }}/conectores/h/rep">▤ Borrador de complemento de pago</a>
-    <a class="btn btn-chico" href="/o/{{ org.id }}/conectores/h/cep">⌕ Verificar en el CEP de Banxico</a>
-    <a class="btn btn-chico" href="/o/{{ org.id }}/conectores/h/costos">⚖ Comparador de costos</a>
-    {% if tiene_egresos %}<a class="btn btn-chico" href="/o/{{ org.id }}/egresos">⇄ Layout de dispersión SPEI</a>{% endif %}
-  </div>
+  <nav class="cx-herr" aria-label="Herramientas incluidas">
+    <a href="/o/{{ org.id }}/conectores/h/referencias"><span class="cx-herr-ico" aria-hidden="true">#</span> Referencias con dígito verificador</a>
+    <a href="/o/{{ org.id }}/conectores/h/clabe"><span class="cx-herr-ico" aria-hidden="true">✓</span> Validador de CLABE</a>
+    <a href="/o/{{ org.id }}/conectores/h/rep"><span class="cx-herr-ico" aria-hidden="true">▤</span> Borrador de complemento de pago</a>
+    <a href="/o/{{ org.id }}/conectores/h/cep"><span class="cx-herr-ico" aria-hidden="true">⌕</span> Verificar en el CEP de Banxico</a>
+    <a href="/o/{{ org.id }}/conectores/h/costos"><span class="cx-herr-ico" aria-hidden="true">⚖</span> Comparador de costos</a>
+    {% if tiene_egresos %}<a href="/o/{{ org.id }}/egresos"><span class="cx-herr-ico" aria-hidden="true">⇄</span> Layout de dispersión SPEI</a>{% endif %}
+  </nav>
 </div>
 
 <section class="cx-filtros" aria-label="Filtros">
-  <input type="search" id="cx-buscar" placeholder="Buscar: SPEI, efectivo, CFDI, celular…" aria-label="Buscar conectores">
+  <label class="cx-buscar"><span aria-hidden="true">$ grep -i</span><input type="search" id="cx-buscar" placeholder="Buscar: SPEI, efectivo, CFDI, celular…" aria-label="Buscar conectores"></label>
   <div class="fila" id="cx-cats" role="group" aria-label="Categoría">
     <button type="button" class="chip" data-cat="" aria-pressed="true">Todas ({{ total }})</button>
     {% for c in categorias %}<button type="button" class="chip" data-cat="{{ c }}" aria-pressed="false">{{ c }}</button>{% endfor %}
@@ -66,13 +40,13 @@
   </div>
 </section>
 
-<div class="cx-rejilla" id="cx-lista">
+<div class="cx-rejilla hx-scroll" id="cx-lista">
   {% for t in tarjetas %}
   <article class="tarjeta cx-tarjeta{% if t.interes %} cx-marcada{% endif %}" data-id="{{ t.id }}" data-cat="{{ t.categoria }}" data-est="{{ t.estado }}"
            data-texto="{{ t.nombre }} {{ t.que_es }} {{ t.para_que }} {{ t.categoria }} {{ t.requiere }}">
     <div class="entre">
       <span class="chip {{ t.chip }}">{{ t.estado_txt }}</span>
-      <button type="button" class="cx-estrella" data-interes="{{ t.id }}" aria-pressed="{{ 'true' if t.interes else 'false' }}" title="Me interesa: fijar arriba">★</button>
+      <button type="button" class="cx-estrella" data-interes="{{ t.id }}" aria-pressed="{{ 'true' if t.interes else 'false' }}" title="Me interesa: fijar arriba" aria-label="Me interesa {{ t.nombre }}: fijar arriba">★</button>
     </div>
     <div>
       <small class="cx-cat">{{ t.categoria }}</small>
@@ -91,7 +65,8 @@
   {% endfor %}
 </div>
 <p class="vacio oculto" id="cx-vacio">Ningún conector coincide con tu búsqueda.</p>
-<p class="tenue" style="font-size:.8rem;margin-top:18px">Tarifas y datos de terceros tomados de sus páginas oficiales en diciembre de 2026; pueden cambiar. Mistique no otorga crédito, no custodia dinero y no cobra a nombre de terceros.</p>
+<p class="cx-pie-nota">Tarifas y datos de terceros tomados de sus páginas oficiales en diciembre de 2026; pueden cambiar. Mistique no otorga crédito, no custodia dinero y no cobra a nombre de terceros.</p>
+</div>
 {% endblock %}
 
 {% block scripts %}<script src="/static/conectores.js?v={{ v }}" defer></script>{% endblock %}

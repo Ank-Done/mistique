@@ -2,7 +2,7 @@
   <div class="tarjeta kpi">
     <small>Mesas ocupadas</small>
     <strong>{{ kpis.ocupadas }}<span class="kpi-de">/{{ kpis.total }}</span></strong>
-    <div class="ocupacion" title="{{ kpis.ocupacion_pct }} % del salón"><i style="width: {{ kpis.ocupacion_pct }}%"></i></div>
+    <div class="ocupacion" role="img" aria-label="{{ kpis.ocupacion_pct }} % del salón ocupado" title="{{ kpis.ocupacion_pct }} % del salón"><i style="width: {{ kpis.ocupacion_pct }}%"></i></div>
     <span class="kpi-sub">{% if kpis.por_cobrar %}{{ kpis.por_cobrar }} esperando su pago CoDi{% else %}{{ kpis.en_mesa_c|pesos }} en mesas ahora{% endif %}</span>
   </div>
   <div class="tarjeta kpi verde">
@@ -23,26 +23,42 @@
 </div>
 
 <div class="salon mt">
-  {% for m in mesas %}{% set est = m.estado or 'libre' %}
-  <a class="mesa mesa-{{ est }}{% if m.lugares >= 6 %} mesa-grande{% endif %}" href="/o/{{ org.id }}/mesas/{{ m.id }}"
+  {% for m in mesas %}{% set est = m.estado or 'libre' %}{% set arriba = (m.lugares + 1) // 2 %}
+  <article class="mesa mesa-{{ est }}{% if m.lugares >= 6 %} mesa-grande{% endif %}" style="--i: {{ loop.index0 }}"
      data-id="{{ m.id }}" data-estado="{{ est }}" data-nombre="{{ m.nombre }}">
     <div class="mesa-cab">
-      <strong>{{ m.nombre }}</strong>
+      <a class="mesa-enlace" href="/o/{{ org.id }}/mesas/{{ m.id }}"><strong>{{ m.nombre }}</strong></a>
       <span class="chip chip-{{ est }}">{% if est == 'libre' %}Libre{% elif est == 'abierta' %}Comiendo{% else %}Por cobrar{% endif %}</span>
     </div>
-    <div class="mesa-sillas" aria-hidden="true">{% for i in range(m.lugares) %}<i></i>{% endfor %}</div>
+    <div class="mesa-plano">
+      <div class="mesa-sillas" aria-hidden="true">{% for i in range(arriba) %}<i></i>{% endfor %}</div>
+      <div class="mesa-tablero">
+        {% if est == 'libre' %}
+          <span class="mesa-abrir"><span aria-hidden="true">＋</span> Abrir mesa</span>
+        {% elif est == 'abierta' %}
+          <span class="mesa-total">{{ m.total_c|pesos }}</span>
+        {% else %}
+          <svg class="mesa-qr-ico" viewBox="0 0 21 21" aria-hidden="true" focusable="false"><path fill="currentColor" fill-rule="evenodd" d="M0 0h7v7H0zM1 1h5v5H1zM2 2h3v3H2zM14 0h7v7h-7zM15 1h5v5h-5zM16 2h3v3h-3zM0 14h7v7H0zM1 15h5v5H1zM2 16h3v3H2zM9 0h1v2H9zM11 1h2v1h-2zM9 3h3v1H9zM8 5h2v2H8zM11 5h1v3h-1zM0 9h2v1H0zM3 8h1v3H3zM5 9h3v1H5zM9 9h1v3H9zM12 9h2v2h-2zM15 8h1v2h-1zM17 9h4v1h-4zM0 12h3v1H0zM5 11h2v2H5zM8 14h1v3H8zM10 13h3v1h-3zM10 15h1v2h-1zM12 16h2v2h-2zM8 18h2v1H8zM9 20h3v1H9zM14 12h1v3h-1zM16 11h2v2h-2zM19 12h2v1h-2zM16 14h2v1h-2zM19 15h1v2h-1zM15 17h3v1h-3zM14 19h2v2h-2zM18 19h3v2h-3z"/></svg>
+          <span class="mesa-total">{{ m.total_c|pesos }}</span>
+        {% endif %}
+      </div>
+      <div class="mesa-sillas" aria-hidden="true">{% for i in range(m.lugares - arriba) %}<i></i>{% endfor %}</div>
+    </div>
     {% if est == 'libre' %}
-      <div class="mesa-abrir"><span>＋</span> Abrir mesa</div>
-      <small class="tenue">{{ m.lugares }} lugares</small>
+      <small class="mesa-pie tenue">{{ m.lugares }} lugares</small>
     {% else %}
-      <div class="mesa-total">{{ m.total_c|pesos }}</div>
       <div class="mesa-meta">
-        <span>⏱ <b class="reloj" data-min="{{ m.minutos }}">{{ m.minutos }} min</b></span>
+        <span><span aria-hidden="true">⏱</span> <b class="reloj" data-min="{{ m.minutos }}">{{ m.minutos }} min</b></span>
         <span>{{ m.items }} platillo{% if m.items != 1 %}s{% endif %}</span>
       </div>
-      <small class="tenue">{{ m.mesero or 'Sin mesero asignado' }}</small>
-      {% if est == 'por_cobrar' %}<div class="mesa-codi"><span class="pulso">Esperando pago CoDi</span></div>{% endif %}
+      <small class="mesa-pie tenue">{{ m.mesero or 'Sin mesero asignado' }}</small>
+      {% if est == 'por_cobrar' %}
+      <div class="mesa-codi">
+        <span class="pulso">Esperando pago CoDi</span>
+        {% if m.cobro_id %}<a class="btn btn-chico mesa-qr" href="/pantalla/{{ m.cobro_id }}" target="_blank" rel="noopener" aria-label="Abrir el QR CoDi de {{ m.nombre }} en otra pestaña"><span aria-hidden="true">▣</span> Abrir QR</a>{% endif %}
+      </div>
+      {% endif %}
     {% endif %}
-  </a>
+  </article>
   {% endfor %}
 </div>

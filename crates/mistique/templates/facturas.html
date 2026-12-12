@@ -1,12 +1,17 @@
 {% extends "base.html" %}
 {% block titulo %}Comprobantes{% endblock %}
+{% block cabeza %}<link rel="stylesheet" href="/static/paginas/herramientas.css?v={{ v }}">{% endblock %}
 {% block contenido %}
-<div class="facturas-rejilla">
-<section class="tarjeta">
-  <div class="tarjeta-titulo">
-    <div><h2>Comprobantes CFDI-ready</h2><small class="tenue">Se emiten solos cuando pey confirma el pago CoDi. Incluyen importe con letra y la referencia CoDi; listos para timbrar con tu PAC.</small></div>
-    <div class="kpi" style="text-align: right"><small>Total amparado</small><strong>{{ total|pesos }}</strong></div>
+<div class="hx">
+<section class="hx-cabeza fx-cabeza">
+  <div>
+    <h2 class="hx-titulo">Comprobantes <em>CFDI-ready</em></h2>
+    <p class="hx-sub">Se emiten solos cuando pey confirma el pago CoDi. Incluyen importe con letra y la referencia CoDi; listos para timbrar con tu PAC.</p>
   </div>
+  <div class="hx-panel fx-total hx-aparece"><small>Total amparado</small><strong>{{ total|pesos }}</strong></div>
+</section>
+<div class="facturas-rejilla">
+<section class="tarjeta hx-aparece" style="--i:1" aria-label="Comprobantes emitidos">
   <div class="tabla-scroll"><table class="tabla">
     <caption class="sr">Comprobantes emitidos. Pasa el cursor o enfoca una fila para ver la vista previa.</caption>
     <thead><tr><th>Folio</th><th>Fecha</th><th>Receptor</th><th>Concepto</th><th>Referencia CoDi</th><th class="num">Importe</th><th><span class="sr">PDF</span></th></tr></thead>
@@ -24,10 +29,12 @@
       <div style="width: 72px; height: 72px" aria-hidden="true">{% with mq = "-v" %}{% include "_marca.svg" %}{% endwith %}</div>
       <p><strong>Vista previa</strong></p>
       <p>Pasa el cursor sobre un comprobante y aquí se transforma en su recibo.</p>
+      <p class="fx-globo" aria-hidden="true">folio: <span>…</span></p>
     </div>
     <div class="vista-recibo-cara reverso"><div class="recibo" id="recibo-vista"></div></div>
   </div>
 </aside>
+</div>
 </div>
 {% endblock %}
 {% block scripts %}<script>
@@ -35,7 +42,7 @@
   const giro = document.getElementById('giro-recibo'), recibo = document.getElementById('recibo-vista');
   const h = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const llenar = (d) => {
-    recibo.innerHTML = `<h3>Comprobante · folio ${h(d.folio)}</h3>
+    recibo.innerHTML = `<span class="hx-estampa fx-sello" aria-hidden="true">¡PAGADO!</span><h3>Comprobante · folio ${h(d.folio)}</h3>
       <dl><dt>Fecha</dt><dd>${h(d.fecha)}</dd><dt>Receptor</dt><dd>${h(d.receptor)}</dd>${d.rfc ? `<dt>RFC</dt><dd class="mono">${h(d.rfc)}</dd>` : ''}
       <dt>Concepto</dt><dd>${h(d.concepto)}</dd><dt>Ref. CoDi</dt><dd class="mono" style="font-size: .75rem; word-break: break-all">${h(d.ref)}</dd></dl>
       <div class="entre"><span class="recibo-total">${h(d.importe)}</span><span class="chip chip-pagado">pagado</span></div>`;

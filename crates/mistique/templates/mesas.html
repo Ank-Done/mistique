@@ -1,82 +1,36 @@
 {% extends "base.html" %}
 {% block titulo %}Mesas y comandas{% endblock %}
 {% block cabeza %}
-<style>
-  .mesas-cab { margin-bottom: 16px; }
-  .mesas-cab p { margin: 2px 0 0; }
-  .kpi-sub { display: block; color: var(--tenue); font-size: .82rem; margin-top: 2px; }
-  .kpi-de { font-size: 1rem; color: var(--tenue); font-weight: 600; margin-left: 2px; }
-  .ocupacion { height: 6px; border-radius: 99px; background: var(--panel-2); margin: 8px 0 6px; overflow: hidden; }
-  .ocupacion i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--acento), var(--aviso)); transition: width .6s ease; }
-  .salon { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
-  .mesa { position: relative; display: flex; flex-direction: column; gap: 6px; min-height: 168px; padding: 16px; border-radius: 18px; text-decoration: none;
-    background: rgba(20, 20, 31, .86); border: 1px solid var(--borde); box-shadow: var(--sombra); transition: transform .15s, border-color .15s, box-shadow .15s; overflow: hidden; }
-  .mesa:hover { transform: translateY(-3px); border-color: var(--acento); }
-  .mesa-grande { grid-column: span 2; }
-  @media (max-width: 560px) { .mesa-grande { grid-column: auto; } }
-  .mesa::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: var(--c, var(--borde)); }
-  .mesa-libre { --c: var(--ok); border-style: dashed; background: rgba(20, 20, 31, .55); }
-  .mesa-abierta { --c: var(--acento); }
-  .mesa-por_cobrar { --c: var(--aviso); border-color: color-mix(in srgb, var(--aviso) 50%, var(--borde)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--aviso) 25%, transparent), 0 12px 40px color-mix(in srgb, var(--aviso) 14%, transparent); }
-  .mesa-cab { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-  .mesa-cab strong { font-size: 1.1rem; }
-  .mesa-sillas { display: flex; gap: 4px; flex-wrap: wrap; }
-  .mesa-sillas i { width: 9px; height: 9px; border-radius: 3px; background: var(--panel-2); border: 1px solid var(--borde); }
-  .mesa-abierta .mesa-sillas i, .mesa-por_cobrar .mesa-sillas i { background: color-mix(in srgb, var(--c) 55%, transparent); border-color: transparent; }
-  .mesa-abrir { margin-top: auto; color: var(--ok); font-weight: 700; display: flex; align-items: center; gap: 6px; }
-  .mesa-abrir span { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: color-mix(in srgb, var(--ok) 16%, transparent); }
-  .mesa-total { margin-top: auto; font-size: 1.55rem; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
-  .mesa-meta { display: flex; justify-content: space-between; color: var(--tenue); font-size: .85rem; }
-  .mesa-meta b { color: var(--texto); font-weight: 600; }
-  .mesa-codi { font-size: .85rem; }
-  .reloj.largo { color: var(--aviso); }
-  /* Festejo cuando entra el pago CoDi */
-  .festejo { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 2px; text-align: center; z-index: 2;
-    background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--ok) 38%, rgba(10, 20, 16, .96)), rgba(10, 20, 16, .96)); animation: festejo-in .5s cubic-bezier(.2, 1.5, .4, 1); }
-  .festejo b { font-size: 1.25rem; color: var(--ok); text-shadow: 0 0 24px color-mix(in srgb, var(--ok) 70%, transparent); }
-  .festejo small { color: var(--texto); }
-  .festejo .monto { font-size: 1.05rem; font-weight: 700; }
-  .festejo.sale { animation: festejo-out .6s ease forwards; }
-  .confeti { position: absolute; top: -10px; width: 7px; height: 12px; border-radius: 2px; z-index: 3; animation: cae 1.8s ease-in forwards; }
-  .mesa.celebra { border-color: var(--ok); box-shadow: 0 0 0 2px var(--ok), 0 0 50px color-mix(in srgb, var(--ok) 40%, transparent); }
-  @keyframes festejo-in { from { transform: scale(.6); opacity: 0; } }
-  @keyframes festejo-out { to { opacity: 0; transform: scale(1.05); } }
-  @keyframes cae { to { transform: translateY(220px) rotate(540deg); opacity: 0; } }
-  .meseros { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
-  .meseros .btn { padding: 14px; }
-  .flujo { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 18px; }
-  .flujo div { padding: 12px 14px; border: 1px solid var(--borde); border-radius: 14px; background: rgba(20, 20, 31, .6); font-size: .85rem; color: var(--tenue); }
-  .flujo b { display: block; color: var(--texto); margin-bottom: 2px; }
-  .flujo i { font-style: normal; color: var(--acento); margin-right: 6px; }
-  @media (max-width: 900px) { .flujo { grid-template-columns: 1fr 1fr; } }
-</style>
+<link rel="stylesheet" href="/static/paginas/restaurante.css?v={{ v }}">
 {% endblock %}
 {% block contenido %}
-<div class="entre mesas-cab">
+<div class="rst">
+<header class="rst-cab">
   <div>
-    <h2>Plano del salón</h2>
+    <h2 class="rst-titulo">Plano del <em>salón</em></h2>
     <p class="tenue">Cada mesa cobra con su propio QR CoDi. Cuando entra el pago, la mesa se libera sola y se emite el comprobante.</p>
   </div>
-  <div class="fila">
+  <div class="fila rst-leyenda">
     <span class="chip chip-libre">Libre</span>
     <span class="chip chip-abierta">Comiendo</span>
     <span class="chip chip-por_cobrar">Por cobrar</span>
-    <a class="btn btn-chico" href="/o/{{ org.id }}/inventario">▣ Inventario</a>
+    <a class="btn btn-chico rst-btn" href="/o/{{ org.id }}/inventario"><span aria-hidden="true">▣</span> Inventario</a>
   </div>
+</header>
+
+<div id="plano" class="plano-inicial">{% include "mesas_plano.html" %}</div>
+
+<ol class="flujo" aria-label="Cómo se cobra una mesa">
+  <li><i aria-hidden="true">1</i><b>Abre la mesa</b>Elige quién atiende.</li>
+  <li><i aria-hidden="true">2</i><b>Toma la orden</b>Cada platillo descuenta sus insumos por receta.</li>
+  <li><i aria-hidden="true">3</i><b>Pide la cuenta</b>Propina incluida en un QR CoDi en la mesa.</li>
+  <li><i aria-hidden="true">4</i><b>Paga con su banco</b>La mesa se libera sola y sale el comprobante.</li>
+</ol>
 </div>
 
-<div id="plano">{% include "mesas_plano.html" %}</div>
-
-<div class="flujo">
-  <div><b><i>1</i>Abre la mesa</b>Elige quién atiende.</div>
-  <div><b><i>2</i>Toma la orden</b>Cada platillo descuenta sus insumos por receta.</div>
-  <div><b><i>3</i>Pide la cuenta</b>Propina incluida en un QR CoDi en la mesa.</div>
-  <div><b><i>4</i>Paga con su banco</b>La mesa se libera sola y sale el comprobante.</div>
-</div>
-
-<dialog id="dlg-abrir">
+<dialog id="dlg-abrir" class="rst rst-dialogo" aria-labelledby="dlg-titulo">
   <form method="post" id="form-abrir">
-    <h2>Abrir <span id="dlg-mesa"></span></h2>
+    <h2 id="dlg-titulo" class="rst-titulo rst-titulo-chico">Abrir <em id="dlg-mesa"></em></h2>
     <p class="tenue">¿Quién atiende la mesa?</p>
     <div class="meseros">
       {% for p in meseros %}<button class="btn" name="mesero_id" value="{{ p.id }}">{{ p.nombre }}</button>{% endfor %}
@@ -121,10 +75,12 @@ document.addEventListener('DOMContentLoaded', () => {
     m.classList.add('celebra');
     const f = document.createElement('div');
     f.className = 'festejo';
-    f.innerHTML = `<b>💸 ¡Pagada con CoDi!</b>${monto ? `<span class="monto">${monto}</span>` : ''}<small>Mesa liberada · comprobante emitido</small>`;
+    f.setAttribute('role', 'status');
+    f.innerHTML = `<span class="estallido" aria-hidden="true">¡PAGADO!</span><b>¡Pagada con CoDi!</b>${monto ? `<span class="monto">${monto}</span>` : ''}<small>Mesa liberada · comprobante emitido</small>`;
     m.appendChild(f);
-    const colores = ['#34D399', '#FF6B5A', '#F5B43C', '#7C5CFF', '#38BDF8'];
-    for (let i = 0; i < 26; i++) {
+    const colores = ['var(--ok)', 'var(--acento)', 'var(--aviso)', 'var(--carmesi)', 'var(--azul-400)'];
+    const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    for (let i = 0; i < (quieto ? 0 : 26); i++) {
       const c = document.createElement('i');
       c.className = 'confeti';
       c.style.left = `${Math.random() * 100}%`;
@@ -167,6 +123,8 @@ document.addEventListener('DOMContentLoaded', () => {
   setInterval(refrescar, 20000);
   setInterval(relojes, 30000);
   relojes();
+  // La aparición escalonada de las fichas sólo corre en la primera carga, no en cada refresco.
+  setTimeout(() => plano.classList.remove('plano-inicial'), 1600);
 });
 </script>
 {% endblock %}

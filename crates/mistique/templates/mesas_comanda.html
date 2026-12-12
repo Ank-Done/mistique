@@ -1,86 +1,20 @@
 {% extends "base.html" %}
 {% block titulo %}{{ mesa.nombre }}{% endblock %}
 {% block cabeza %}
-<style>
-  .comanda-cab { margin-bottom: 16px; }
-  .comanda-cab h2 { font-size: 1.5rem; margin: 2px 0 0; }
-  .comanda { display: grid; gap: 16px; grid-template-columns: minmax(0, 1.55fr) minmax(330px, 1fr); align-items: start; }
-  @media (max-width: 1000px) { .comanda { grid-template-columns: 1fr; } }
-  .carta input[type=search] { max-width: 240px; padding: 7px 11px; }
-  .cats { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
-  .cat { font: inherit; font-size: .82rem; padding: 5px 12px; border-radius: 99px; border: 1px solid var(--borde); background: var(--fondo-2); color: var(--tenue); cursor: pointer; }
-  .cat:hover { color: var(--texto); border-color: var(--acento); }
-  .cat-titulo { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--tenue); margin: 18px 0 8px; }
-  .platillos { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
-  .platillo { position: relative; display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; gap: 2px 10px; align-items: center; text-align: left;
-    padding: 12px 12px 12px 14px; border-radius: 14px; border: 1px solid var(--borde); background: var(--fondo-2); color: var(--texto); font: inherit; cursor: pointer; transition: .12s; }
-  .platillo:hover { border-color: var(--acento); transform: translateY(-1px); }
-  .platillo:active { transform: scale(.97); }
-  .p-nombre { font-weight: 600; font-size: .93rem; line-height: 1.25; }
-  .p-precio { grid-row: 2; color: var(--tenue); font-size: .85rem; font-variant-numeric: tabular-nums; }
-  .p-mas { grid-row: 1 / span 2; grid-column: 2; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px; font-size: 1.25rem; font-weight: 700;
-    background: color-mix(in srgb, var(--acento) 18%, transparent); color: var(--acento); }
-  .p-disp { position: absolute; top: -8px; right: 8px; font-size: .68rem; font-weight: 700; padding: 1px 7px; border-radius: 99px; display: none; }
-  .p-disp.poco { display: block; background: color-mix(in srgb, var(--aviso) 22%, var(--panel)); color: var(--aviso); border: 1px solid color-mix(in srgb, var(--aviso) 45%, transparent); }
-  .p-disp.agotado { display: block; background: color-mix(in srgb, var(--mal) 22%, var(--panel)); color: var(--mal); border: 1px solid color-mix(in srgb, var(--mal) 45%, transparent); }
-  .platillo.pulsa .p-mas { animation: pulsa .35s ease; }
-  .mas-uno { position: absolute; right: 18px; top: 6px; color: var(--ok); font-weight: 800; pointer-events: none; animation: sube .7s ease forwards; }
-  @keyframes pulsa { 50% { transform: scale(1.3); background: var(--acento); color: #0B0B14; } }
-  @keyframes sube { to { transform: translateY(-22px); opacity: 0; } }
-  .ticket { position: sticky; top: 18px; display: flex; flex-direction: column; gap: 12px; }
-  .ticket-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-  .ticket-cab strong { display: block; font-size: 1.05rem; }
-  .renglones { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; max-height: 42vh; overflow: auto; }
-  .renglones li { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px dashed var(--borde); }
-  .renglones li.nuevo { animation: destello 1.6s ease; }
-  .r-nombre b { display: block; font-weight: 600; font-size: .92rem; }
-  .r-nombre small { color: var(--tenue); font-size: .78rem; }
-  .renglones .num { min-width: 78px; }
-  .cant { display: inline-flex; align-items: center; gap: 2px; border: 1px solid var(--borde); border-radius: 10px; padding: 2px; background: var(--fondo-2); }
-  .cant button { width: 28px; height: 28px; border: 0; border-radius: 8px; background: transparent; color: var(--texto); font-size: 1.05rem; font-weight: 700; cursor: pointer; }
-  .cant button:hover { background: var(--panel-2); color: var(--acento); }
-  .cant span { min-width: 24px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
-  .cant-fija { color: var(--tenue); font-weight: 600; }
-  .sumas { display: flex; flex-direction: column; gap: 4px; padding-top: 4px; }
-  .sumas .total { font-size: 1.6rem; font-weight: 800; letter-spacing: -.01em; margin-top: 2px; }
-  .food { display: block; margin-top: 2px; font-size: .78rem; }
-  .propinas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-  .propinas button { font: inherit; font-size: .85rem; font-weight: 600; padding: 8px 4px; border-radius: 10px; border: 1px solid var(--borde); background: var(--fondo-2); color: var(--tenue); cursor: pointer; }
-  .propinas button.activa { color: var(--texto); border-color: var(--acento); background: color-mix(in srgb, var(--acento) 16%, var(--fondo-2)); box-shadow: 0 0 0 1px var(--acento); }
-  .btn-qr { justify-content: flex-start; gap: 14px; padding: 14px 16px; width: 100%; text-align: left; border-radius: 14px; }
-  .btn-qr .ico { font-size: 1.7rem; line-height: 1; }
-  .btn-qr b { display: block; font-size: 1.02rem; }
-  .btn-qr small { color: rgba(11, 11, 20, .7); font-weight: 500; }
-  .pedir { display: flex; flex-direction: column; gap: 8px; }
-  .pedir-otros { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-  .pedir-otros .btn { padding: 9px 6px; font-size: .85rem; }
-  .pedir-otros .btn.activo { border-color: var(--acento); }
-  .sub-form { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; border: 1px solid var(--borde); background: var(--fondo-2); }
-  .espera { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--aviso) 40%, var(--borde));
-    background: color-mix(in srgb, var(--aviso) 7%, transparent); }
-  .espera p { margin: 0; }
-  .partes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-  .partes li { display: grid; grid-template-columns: 1fr auto auto auto; gap: 8px; align-items: center; }
-  .pagada { text-align: center; padding: 18px 6px; display: flex; flex-direction: column; gap: 8px; align-items: center; animation: sello .6s cubic-bezier(.2, 1.6, .4, 1); }
-  .pagada p { margin: 0; }
-  .avisos-stock { display: flex; flex-direction: column; gap: 6px; }
-  .acciones-pie { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-  .abrir-mesa { max-width: 640px; }
-  .meseros { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-top: 14px; }
-  .meseros .btn { padding: 16px; }
-</style>
+<link rel="stylesheet" href="/static/paginas/restaurante.css?v={{ v }}">
 {% endblock %}
 {% block contenido %}
-<div class="entre comanda-cab">
+<div class="rst">
+<header class="rst-cab">
   <div>
     <a class="volver" href="/o/{{ org.id }}/mesas">← Plano del salón</a>
-    <h2>{{ mesa.nombre }} <small class="tenue">· {{ mesa.lugares }} lugares</small></h2>
+    <h2 class="rst-titulo"><em>{{ mesa.nombre }}</em> <small class="tenue">· {{ mesa.lugares }} lugares</small></h2>
   </div>
-  {% if cuenta %}<span class="tenue" id="reloj-mesa"></span>{% endif %}
-</div>
+  {% if cuenta %}<span class="rst-reloj" id="reloj-mesa"></span>{% endif %}
+</header>
 
 {% if not cuenta %}
-<div class="tarjeta abrir-mesa">
+<div class="tarjeta abrir-mesa rst-panel" style="--c: var(--ok)">
   <h2>{{ mesa.nombre }} está libre</h2>
   <p class="tenue">Abre una comanda: cada platillo descuenta sus insumos del inventario y, al final, la cuenta se cobra con un QR CoDi en la mesa, propina incluida.</p>
   {% if ultima %}<p><span class="chip chip-pagada">Última cuenta pagada con CoDi {% if ultima.cerrada %}a las {{ ultima.cerrada|hora }}{% endif %}</span></p>{% endif %}
@@ -94,10 +28,10 @@
 </div>
 {% else %}
 <div class="comanda">
-  <section class="tarjeta carta">
+  <section class="tarjeta carta" aria-label="Carta">
     <div class="tarjeta-titulo">
       <h2>Carta</h2>
-      <input type="search" id="buscar" placeholder="Buscar platillo…" autocomplete="off">
+      <input type="search" id="buscar" placeholder="Buscar platillo…" autocomplete="off" aria-label="Buscar platillo en la carta">
     </div>
     <div class="cats">{% for c in menu %}<button type="button" class="cat" data-cat="cat-{{ loop.index }}">{{ c.nombre }}</button>{% endfor %}</div>
     {% for c in menu %}
@@ -114,10 +48,11 @@
     </div>
     {% endfor %}
   </section>
-  <aside class="tarjeta ticket" id="ticket" aria-live="polite"></aside>
+  <div class="ticket-marco"><aside class="ticket" id="ticket" aria-live="polite" aria-label="Ticket de la comanda" data-negocio="{{ org.nombre }}"></aside></div>
 </div>
 <script type="application/json" id="cuenta-datos">{{ cuenta|tojson }}</script>
 {% endif %}
+</div>
 {% endblock %}
 {% block scripts %}
 {% if cuenta %}
@@ -150,7 +85,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const prop = Math.round(c.subtotal_c * pct / 100);
     const total = c.subtotal_c + prop;
     const vacia = c.items.length === 0;
-    let h = `<div class="ticket-cab"><div><small class="tenue">Comanda #${c.id} · abierta a las ${esc(c.abierta.slice(11, 16))}</small>
+    let h = `<div class="ticket-membrete"><b>${esc($t.dataset.negocio)}</b><span>${esc(c.mesa || '')} · cuenta de consumo</span></div>
+      <div class="ticket-cab"><div><small class="tenue">Comanda #${c.id} · abierta a las ${esc(c.abierta.slice(11, 16))}</small>
       <strong>${esc(c.mesero || 'Sin mesero asignado')}</strong></div><span class="chip chip-${esc(c.estado)}">${ETIQ[c.estado] || esc(c.estado)}</span></div>`;
 
     if (avisos.length) h += `<div class="avisos-stock">${avisos.map((a) => `<div class="alerta mal">⚠️ ${esc(a)}</div>`).join('')}</div>`;
@@ -214,10 +150,11 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       h += `<div class="acciones-pie"><small class="tenue">¿Pidieron algo más?</small><button type="button" class="btn btn-chico" data-editar>Modificar cuenta</button></div>`;
     } else if (c.estado === 'pagada') {
-      h += `<div class="pagada"><div class="sello">💸 ¡Pagada con CoDi!</div><p><b>${P(total)}</b> · mesa liberada</p>
+      h += `<div class="pagada"><span class="estallido" aria-hidden="true">¡PAGADO!</span><div class="sello">💸 ¡Pagada con CoDi!</div><p><b>${P(total)}</b> · mesa liberada</p>
         ${c.folio ? `<p class="tenue">Comprobante ${esc(c.folio)} emitido automáticamente</p>` : ''}
         <a class="btn btn-acento" href="/o/${org}/mesas">Volver al plano</a></div>`;
     }
+    h += `<div class="ticket-pie" aria-hidden="true"><i></i><span>cobro con CoDi · 0 % de comisión de tarjeta</span></div>`;
     $t.innerHTML = h;
     nuevo = null;
     disponibilidad();
@@ -256,7 +193,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let w = null;
     if (canal === 'qr') {
       w = window.open('', '_blank');
-      try { w?.document.write('<body style="background:#08080F;color:#ECEBF5;font-family:system-ui;display:grid;place-items:center;height:100vh;margin:0"><p>Generando QR CoDi…</p></body>'); } catch {}
+      try { w?.document.write('<body style="background:#04050A;color:#F5F7FF;font-family:system-ui;display:grid;place-items:center;height:100vh;margin:0"><p>Generando QR CoDi…</p></body>'); } catch {}
     }
     ocupado = true; pintar();
     const r = await Mistique.post(`${base}/cobro`, { canal, telefono: canal === 'pn' ? tel : '', propina_pct: propina }).catch(() => ({ ok: false, error: 'Sin conexión' }));

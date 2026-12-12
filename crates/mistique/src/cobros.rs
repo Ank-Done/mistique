@@ -32,6 +32,12 @@ pub struct Cobro {
     pub error: String,
     pub pagado_en: Option<String>,
     pub creado: String,
+    /// `codi` (pey) | `spei_directo` (modo temporal: transferencia SPEI a la CLABE configurada).
+    pub metodo: String,
+    /// SPEI directo: clave de rastreo capturada en caja o tomada del CEP.
+    pub spei_rastreo: String,
+    /// SPEI directo: `verificado` si Banxico entregó el CEP de la transferencia.
+    pub spei_cep: String,
 }
 
 /// Datos para crear un cobro. `canal`: `qr` | `pn` | `link`.
@@ -129,7 +135,7 @@ pub async fn crear(st: &AppState, n: CobroNuevo) -> anyhow::Result<Cobro> {
     let monto_cobrado_c = if org.modo_demo != 0 && n.monto_c > 0 { n.monto_c.min(st.cfg.tope_demo_c) } else { n.monto_c };
     let id = ulid::Ulid::new().to_string();
     let seq: i64 = sqlx::query_scalar("SELECT COUNT(*) + 1 FROM cobros").fetch_one(&st.db).await?;
-    let num_ref = (seq % 10_000_000).to_string();
+    let mut num_ref = (seq % 10_000_000).to_string();
     let bank = (org.pey_bank_status == "ACTIVE").then_some(org.pey_bank_account_id.as_str());
     let metadata = json!({ "mistique_cobro": id, "org": n.org_id, "origen": n.origen_tipo });
     let concepto = if n.concepto.trim().is_empty() { org.nombre.clone() } else { n.concepto.trim().to_string() };
@@ -161,6 +167,19 @@ pub async fn crear(st: &AppState, n: CobroNuevo) -> anyhow::Result<Cobro> {
             })
         }
     };
+    // Modo temporal «SPEI directo»: si pey no tiene CoDi habilitado (o no hay llave), el cobro no
+    // falla: queda pendiente y se paga por transferencia a la CLABE configurada, con una referencia
+    // de 7 dígitos propia. Si pey funciona, este bloque no hace nada.
+    let mut metodo = "codi";
+    let res = match res {
+        Err(e) if n.monto_c > 0 && st.cfg.spei_directo.is_some() && crate::spei::pey_sin_codi(&e) => {
+            tracing::warn!("cobro {id}: pey sin CoDi ({e}); queda por transferencia SPEI directa");
+            metodo = crate::spei::METODO;
+            num_ref = crate::spei::referencia(&st.db).await?;
+            Ok(())
+        }
+        r => r,
+    };
     let (estado, error) = match &res {
         Ok(()) => ("pendiente", String::new()),
         Err(e) => {
@@ -169,8 +188,8 @@ pub async fn crear(st: &AppState, n: CobroNuevo) -> anyhow::Result<Cobro> {
         }
     };
     sqlx::query(
-        "INSERT INTO cobros (id, org_id, canal, monto_c, monto_cobrado_c, concepto, num_ref, telefono, cliente_id, pey_id, codi_folio, qr_string, link_url, estado, origen_tipo, origen_id, expira_seg, error, creado)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO cobros (id, org_id, canal, monto_c, monto_cobrado_c, concepto, num_ref, telefono, cliente_id, pey_id, codi_folio, qr_string, link_url, estado, origen_tipo, origen_id, expira_seg, error, creado, metodo)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
     )
     .bind(&id)
     .bind(&n.org_id)
@@ -191,10 +210,16 @@ pub async fn crear(st: &AppState, n: CobroNuevo) -> anyhow::Result<Cobro> {
     .bind(n.expira_seg)
     .bind(&error)
     .bind(util::ahora_iso())
+    .bind(metodo)
     .execute(&st.db)
     .await?;
     if let Err(e) = res {
         bail!(ErrorCobro(amable(&e)));
+    }
+    if metodo == crate::spei::METODO {
+        let m = format!("Cobro por transferencia SPEI (temporal) creado: {} · {} · ref. {}", pesos(n.monto_c), concepto, num_ref);
+        st.bitacora(&n.org_id, "cobro", &m, Some(&id), Some(n.monto_c)).await;
+        return obtener(st, &id).await?.context("cobro recién creado");
     }
     let canal = match n.canal.as_str() {
         "qr" => "QR CoDi",
@@ -249,11 +274,17 @@ pub async fn registrar_pago(st: &AppState, p: PagoRecibido, fuente: &str) -> any
         .bind(&cobro.id)
         .execute(&st.db)
         .await?;
-    let via = if fuente == "webhook" { "webhook firmado" } else { "conciliación con pey" };
+    let via = match fuente {
+        "webhook" => "webhook firmado",
+        "spei_cep" => "verificada con CEP de Banxico",
+        "spei_manual" => "confirmada en caja",
+        _ => "conciliación con pey",
+    };
+    let que = if cobro.metodo == crate::spei::METODO { "Transferencia SPEI recibida" } else { "Pago CoDi recibido" };
     st.bitacora(
         &cobro.org_id,
         "pago",
-        &format!("💸 Pago CoDi recibido: {} · {} ({via})", pesos(monto), cobro.concepto),
+        &format!("💸 {que}: {} · {} ({via})", pesos(monto), cobro.concepto),
         Some(&cobro.id),
         Some(monto),
     )
@@ -263,6 +294,39 @@ pub async fn registrar_pago(st: &AppState, p: PagoRecibido, fuente: &str) -> any
         crate::facturas::emitir_por_cobro(st, &cobro, &p.transaction_id).await?;
     }
     Ok(true)
+}
+
+/// Confirma en caja un cobro del modo temporal «SPEI directo» («Recibí la transferencia»). Pasa por
+/// `registrar_pago`, así que dispara lo mismo que un webhook de pey: reacción del giro, comprobante
+/// y evento en vivo. La fuente del pago queda como `spei_manual` o `spei_cep` (verificado en Banxico).
+pub async fn confirmar_spei(st: &AppState, c: &Cobro, rastreo: &str, cep_verificado: bool) -> anyhow::Result<bool> {
+    if c.metodo != crate::spei::METODO {
+        bail!(ErrorCobro("Este cobro no es por transferencia SPEI".into()));
+    }
+    if c.estado != "pendiente" {
+        bail!(ErrorCobro("Este cobro ya no está pendiente".into()));
+    }
+    // Una transferencia (clave de rastreo) sólo puede saldar un cobro.
+    let transaction_id = if rastreo.is_empty() { format!("SPEI-{}", c.id) } else { format!("SPEI-{rastreo}") };
+    let usada: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM pagos WHERE transaction_id = ?").bind(&transaction_id).fetch_one(&st.db).await?;
+    if usada > 0 {
+        bail!(ErrorCobro("Esa clave de rastreo ya está registrada en otro pago".into()));
+    }
+    sqlx::query("UPDATE cobros SET spei_rastreo = ?, spei_cep = ? WHERE id = ?")
+        .bind(rastreo)
+        .bind(if cep_verificado { "verificado" } else { "" })
+        .bind(&c.id)
+        .execute(&st.db)
+        .await?;
+    let raw = json!({
+        "metadata": { "mistique_cobro": c.id },
+        "metodo": crate::spei::METODO,
+        "referencia": c.num_ref,
+        "claveRastreo": rastreo,
+        "cep": if cep_verificado { "verificado" } else { "sin verificar" },
+    });
+    let p = PagoRecibido { pey_id: format!("spei:{}", c.id), transaction_id, monto_c: c.monto_cobrado_c, pagado_unix: None, canal: "spei", raw };
+    registrar_pago(st, p, if cep_verificado { "spei_cep" } else { "spei_manual" }).await
 }
 
 /// La "forma" de Mistique: qué pasa en el negocio cuando entra el dinero.

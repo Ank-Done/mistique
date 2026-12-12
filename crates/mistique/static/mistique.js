@@ -13,6 +13,7 @@
     const el = document.createElement('div');
     el.className = `aviso t-${tipo}`;
     if (tipo === 'error') el.setAttribute('role', 'alert');
+    else if (tipo.includes('estallido')) el.setAttribute('role', 'status');
     const cuerpo = document.createElement('span');
     cuerpo.textContent = texto;
     const vida = document.createElement('i');
@@ -63,7 +64,7 @@
     const manejar = (e) => {
       let ev; try { ev = JSON.parse(e.data); } catch { return; }
       document.dispatchEvent(new CustomEvent('mistique:evento', { detail: ev }));
-      if (ev.tipo === 'pago') aviso(ev.mensaje, 'pago', 8000);
+      if (ev.tipo === 'pago') aviso(ev.mensaje, 'pago estallido', 8000); // estallido «¡PAGADO!» (mistique.css)
       else if (!document.body.classList.contains('silencio')) aviso(ev.mensaje, ev.tipo, 4500);
     };
     ['cobro', 'pago', 'agenda', 'cargo', 'mesa', 'inventario', 'factura', 'egreso', 'sistema', 'mapa'].forEach((t) => es.addEventListener(t, manejar));

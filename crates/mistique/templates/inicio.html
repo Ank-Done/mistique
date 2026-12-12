@@ -1,40 +1,61 @@
 {% extends "base.html" %}
 {% block titulo %}Mis negocios{% endblock %}
 {% block cabeza %}<style>
-.heroe { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; margin-bottom: 22px; }
-.heroe h1 { font-size: clamp(1.7rem, 3vw, 2.5rem); }
-.org-tarjeta { --c: var(--acento); display: flex; flex-direction: column; gap: 10px; text-decoration: none; }
-.org-tarjeta .fila-k { display: flex; justify-content: space-between; font-size: .85rem; color: var(--tenue); }
-.org-tarjeta strong.m { font-size: 1.4rem; color: var(--texto); }
-.que-eres { margin-top: 28px; }
+.heroe { display: flex; justify-content: space-between; align-items: flex-end; gap: 22px; flex-wrap: wrap; margin-bottom: 30px; }
+.heroe h1 { font-size: clamp(2rem, 4vw, 3.3rem); margin: 0 0 12px; }
+.heroe .prompt { margin-bottom: 12px; }
+.heroe-cta { display: flex; gap: 12px; flex-wrap: wrap; }
+.negocios { grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 24px; }
+.org-tarjeta { --c: var(--acento); gap: 12px; text-decoration: none; padding: 24px 20px 16px; }
+.org-tarjeta::after { opacity: .22; transform: none; -webkit-mask: radial-gradient(circle, #000 1.4px, transparent 1.7px) 0 0 / 10px 10px, radial-gradient(120% 120% at 100% 0, #000, transparent 62%);
+  mask: radial-gradient(circle, #000 1.4px, transparent 1.7px) 0 0 / 10px 10px, radial-gradient(120% 120% at 100% 0, #000, transparent 62%); -webkit-mask-composite: source-in; mask-composite: intersect;
+  background: var(--c); }
+.org-tarjeta:hover::after, .org-tarjeta:focus-visible::after { opacity: .5; }
+.org-cab { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.org-cab .ico { margin: 0; flex: none; }
+.org-cab strong { display: block; font-size: 1.16rem; line-height: 1.15; overflow-wrap: anywhere; }
+.org-cab small { font-family: var(--mono); font-size: .76rem; color: color-mix(in srgb, var(--c) 60%, var(--texto)); }
+.org-cuenta { margin: 0; padding: 10px 12px; border: 2px dashed var(--borde-campo); border-radius: 10px; font-family: var(--mono); }
+.org-cuenta .fila-k { display: flex; justify-content: space-between; gap: 10px; font-size: .78rem; color: var(--tenue); }
+.org-tarjeta strong.m { display: block; font-family: var(--display); font-size: 1.75rem; line-height: 1.15; color: var(--texto); font-variant-numeric: tabular-nums; text-shadow: var(--sombra-texto); }
+.org-pie { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-family: var(--mono); font-size: .76rem; color: var(--tenue); }
+.org-pie .ir { color: var(--texto); font-weight: 700; transition: transform var(--dur-2) var(--ease-sale); }
+.org-tarjeta:hover .ir { transform: translateX(4px); }
+.que-eres { margin-top: 40px; }
+.que-eres h2 { font-size: clamp(1.4rem, 2.4vw, 1.9rem); text-shadow: var(--sombra-titulo); }
 .que-eres .giro-tarjeta { cursor: pointer; text-align: left; font: inherit; color: var(--texto); }
-.que-eres .giro-tarjeta.elegido { border-color: var(--c); box-shadow: 0 0 0 2px var(--c), 0 14px 40px color-mix(in srgb, var(--c) 25%, transparent); }
-.que-eres .giro-tarjeta.elegido .ico::after { content: " ✓"; font-size: .9rem; vertical-align: middle; }
+.que-eres .giro-tarjeta.elegido { box-shadow: 0 0 0 var(--ap) var(--tinta), 0 0 0 calc(var(--ap) + 3px) var(--c), 7px 7px 0 calc(var(--ap) + 3px) var(--scg); }
+.que-eres .giro-tarjeta.elegido .ico::after { content: " ✓"; font-size: .9rem; margin-left: 4px; }
 .giros.materializa > * { animation-delay: calc(var(--i, 0) * 70ms); }
-.heroe h1 em { font-style: normal; background: linear-gradient(90deg, var(--azul-200), var(--azul-400) 40%, var(--carmesi-400)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 </style>{% endblock %}
 {% block contenido %}
 <div class="heroe">
   <div>
-    <small class="tenue">Hackatón México 2026 · CoDi + pey</small>
-    <h1>Un solo Mistique, <em>muchas formas</em>.</h1>
-    <p class="tenue" style="max-width: 640px">Cada negocio de abajo usa el mismo motor de cobro CoDi. Lo que cambia es su forma: los módulos, el vocabulario y lo que pasa cuando entra el dinero.</p>
+    <p class="prompt" aria-hidden="true"><span class="ps1">~/mistique</span> <span class="ps2">$</span> ls negocios/ <span class="tenue"># {{ orgs|length }} forma{{ "s" if orgs|length != 1 }}</span><span class="cursor"></span></p>
+    <h1 class="titulo-comic">Un solo Mistique, <em>muchas formas</em>.</h1>
+    <p class="tenue" style="max-width: 640px; margin: 0">Cada negocio de abajo usa el mismo motor de cobro CoDi. Lo que cambia es su forma: los módulos, el vocabulario y lo que pasa cuando entra el dinero.</p>
+    <small class="tenue mono">Hackatón México 2026 · CoDi + pey</small>
   </div>
-  <div style="display:flex;gap:10px;flex-wrap:wrap">
-    <a class="btn btn-acento" href="/crear"><span aria-hidden="true">✨</span> Crea tu Mistique (asistente guiado)</a>
-    <a class="btn" href="#que-eres"><span aria-hidden="true">✦</span> Forma rápida por giro</a>
+  <div class="heroe-cta">
+    <a class="btn btn-grande btn-acento" href="/crear"><span aria-hidden="true">✨</span> Crea tu Mistique (asistente guiado)</a>
+    <a class="btn btn-grande" href="#que-eres"><span aria-hidden="true">✦</span> Forma rápida por giro</a>
   </div>
 </div>
 
-<div class="giros materializa">
+<div class="giros negocios materializa">
   {% for o in orgs %}
   {% set g = giros|selectattr("id", "equalto", o.giro)|first %}
   <a class="giro-tarjeta org-tarjeta giro-{{ o.giro }}" href="/o/{{ o.id }}" style="--c: {{ g.color if g else o.color }}; --i: {{ loop.index0 }}">
-    <span class="ico" aria-hidden="true">{{ g.icono if g else "✦" }}</span>
-    <strong>{{ o.nombre }}</strong>
-    <small>{{ g.nombre if g else o.giro }}</small>
-    <div class="fila-k"><span>Cobrado hoy por CoDi</span><span>{{ o.pendientes }} pendiente{{ "s" if o.pendientes != 1 }}</span></div>
-    <strong class="m">{{ o.cobrado_hoy|pesos }}</strong>
+    <span class="org-cab">
+      <span class="ico" aria-hidden="true">{{ g.icono if g else "✦" }}</span>
+      <span><strong>{{ o.nombre }}</strong>
+      <small>{{ g.nombre if g else o.giro }}</small></span>
+    </span>
+    <span class="org-cuenta">
+      <span class="fila-k"><span>Cobrado hoy por CoDi</span></span>
+      <strong class="m">{{ o.cobrado_hoy|pesos }}</strong>
+    </span>
+    <span class="org-pie"><span class="chip {{ 'chip-pendiente' if o.pendientes else 'chip-pagado' }}">{{ o.pendientes }} pendiente{{ "s" if o.pendientes != 1 }}</span><span class="ir" aria-hidden="true">abrir →</span></span>
   </a>
   {% endfor %}
 </div>

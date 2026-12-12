@@ -1,89 +1,83 @@
 {% extends "base.html" %}
-{% block titulo %}{{ v.titulo }}{% endblock %}
+{% block titulo %}{{ voc.titulo }}{% endblock %}
 {% block cabeza %}
-<style>
-  .cg-cabeza { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
-  .cg-cabeza p { margin: 0; }
-  .cg-filtros select { min-width: 150px; }
-  .cg-barra { height: 8px; border-radius: 99px; background: var(--fondo-2); border: 1px solid var(--borde); overflow: hidden; margin-top: 10px; }
-  .cg-barra span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--acento), var(--ok)); transition: width .8s ease; }
-  .kpi .cg-sub { display: block; margin-top: 2px; font-size: .8rem; color: var(--tenue); }
-  .kpi.rojo strong { color: var(--mal); }
-  .cg-acciones { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  .cg-acciones form { margin: 0; }
-  .cg-tabla td small { display: block; color: var(--tenue); font-size: .78rem; }
-  .cg-tabla .cg-chk { width: 34px; }
-  .cg-tabla input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--acento); }
-  .cg-beca { color: var(--ok) !important; }
-  .cg-recargo { color: var(--mal); }
-  .cg-tabla tr.cg-pagado td { opacity: .72; }
-  .cg-tabla tr.cg-recien td { animation: cg-flash 2.6s ease; opacity: 1; }
-  @keyframes cg-flash { 0%, 30% { background: color-mix(in srgb, var(--ok) 28%, transparent); } 100% { background: transparent; } }
-  .cg-seleccion { position: sticky; bottom: 14px; z-index: 5; margin-top: 14px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
-    padding: 12px 16px; border-radius: 14px; border: 1px solid var(--acento); background: color-mix(in srgb, var(--acento) 14%, var(--panel)); box-shadow: var(--sombra); }
-  .cg-codi { display: flex; gap: 14px; align-items: flex-start; }
-  .cg-codi .ico { font-size: 1.6rem; color: var(--acento); line-height: 1; }
-  .cg-lista { list-style: none; margin: 10px 0; padding: 0; max-height: 260px; overflow: auto; display: flex; flex-direction: column; gap: 6px; }
-  .cg-lista li { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; padding: 9px 11px; border-radius: 10px; background: var(--fondo-2); border: 1px solid var(--borde); font-size: .9rem; }
-  .cg-lista li small { color: var(--tenue); }
-  .cg-lista li .cg-res { grid-column: 1 / -1; font-size: .82rem; }
-  .cg-lista li.ok { border-color: color-mix(in srgb, var(--ok) 50%, transparent); }
-  .cg-lista li.mal { border-color: color-mix(in srgb, var(--mal) 50%, transparent); }
-  .cg-lista li.ok .cg-res { color: var(--ok); }
-  .cg-lista li.mal .cg-res { color: var(--mal); }
-  dialog h2 { margin-bottom: 4px; }
-  dialog .cg-pie { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
-  details.cg-nuevo > summary { cursor: pointer; list-style: none; font-weight: 600; }
-  details.cg-nuevo > summary::-webkit-details-marker { display: none; }
-  details.cg-nuevo[open] > summary { margin-bottom: 12px; }
-</style>
+<link rel="stylesheet" href="/static/paginas/cargos.css?v={{ v }}">
 {% endblock %}
 
 {% block contenido %}
-<div id="cargos" data-demo="{{ 1 if org.modo_demo else 0 }}" data-max-demo="{{ max_lote_demo }}">
+<div id="cargos" class="cg cg-entra" data-demo="{{ 1 if org.modo_demo else 0 }}" data-max-demo="{{ max_lote_demo }}">
 
-<section class="cg-cabeza">
-  <div>
-    <h2 style="font-size:1.45rem">{{ giro.icono }} {{ v.titulo }}</h2>
-    <p class="tenue">Cada {{ v.cargo }} se salda sola cuando entra el pago CoDi y se emite su comprobante. Sin filas, sin conciliar a mano.</p>
+<section class="cg-heroe">
+  <div class="cg-heroe-txt">
+    <p class="cg-kicker cg-kicker-cab">// cobranza --periodo={{ periodo }}</p>
+    <h2 class="cg-titulo">{{ voc.titulo }} <em>{{ nombre_periodo }}</em></h2>
+    <p class="cg-bajada">Cada {{ voc.cargo }} se salda sola cuando entra el pago CoDi y se emite su comprobante. Sin filas, sin conciliar a mano.</p>
+    <form method="get" class="fila cg-filtros" id="cg-filtros">
+      <label>Periodo
+        <select name="periodo">
+          {% for p in periodos %}<option value="{{ p.valor }}" {% if p.valor == periodo %}selected{% endif %}>{{ p.nombre }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Estado
+        <select name="estado">
+          <option value="" {% if not estado %}selected{% endif %}>Todos</option>
+          <option value="pendiente" {% if estado == 'pendiente' %}selected{% endif %}>Pendientes</option>
+          <option value="vencido" {% if estado == 'vencido' %}selected{% endif %}>Vencidos</option>
+          <option value="pagado" {% if estado == 'pagado' %}selected{% endif %}>Pagados</option>
+          <option value="cancelado" {% if estado == 'cancelado' %}selected{% endif %}>Cancelados</option>
+        </select>
+      </label>
+      <noscript><button class="btn">Ver</button></noscript>
+    </form>
   </div>
-  <form method="get" class="fila cg-filtros" id="cg-filtros">
-    <label>Periodo
-      <select name="periodo">
-        {% for p in periodos %}<option value="{{ p.valor }}" {% if p.valor == periodo %}selected{% endif %}>{{ p.nombre }}</option>{% endfor %}
-      </select>
-    </label>
-    <label>Estado
-      <select name="estado">
-        <option value="" {% if not estado %}selected{% endif %}>Todos</option>
-        <option value="pendiente" {% if estado == 'pendiente' %}selected{% endif %}>Pendientes</option>
-        <option value="vencido" {% if estado == 'vencido' %}selected{% endif %}>Vencidos</option>
-        <option value="pagado" {% if estado == 'pagado' %}selected{% endif %}>Pagados</option>
-        <option value="cancelado" {% if estado == 'cancelado' %}selected{% endif %}>Cancelados</option>
-      </select>
-    </label>
-    <noscript><button class="btn">Ver</button></noscript>
-  </form>
+
+  <aside class="tarjeta cg-comic cg-trama cg-masivo" aria-labelledby="cg-masivo-t">
+    <p class="cg-kicker" id="cg-masivo-t">// cobro masivo · notificación CoDi</p>
+    <div class="cg-contador" id="cg-contador" role="status">
+      <strong id="cg-sel-n">0</strong>
+      <span>de <b id="cg-sel-de">{{ k.n_pendientes }}</b> pendiente{% if k.n_pendientes != 1 %}s{% endif %} en el lote<br><b id="cg-sel-total">$0.00</b> por cobrar</span>
+    </div>
+    <button type="button" class="btn btn-acento cg-btn-heroe" id="cg-masivo-abrir" data-masivo>
+      <span>📲 Cobro masivo por notificación CoDi</span>
+      <span class="cg-insignia" data-sel-n aria-hidden="true">0</span>
+    </button>
+    <div class="cg-masivo-sec">
+      <button type="button" class="btn btn-chico" id="cg-elegir">☑ Elegir pendientes</button>
+      <button type="button" class="btn btn-chico" id="cg-sel-limpiar" data-limpiar>Quitar selección</button>
+      <span id="cg-sel-aviso" role="status"></span>
+    </div>
+    <p class="cg-masivo-nota">Una solicitud de pago al celular de cada {{ voc.destinatario }}; pagan desde la app de su banco.</p>
+  </aside>
 </section>
 
-{% if aviso %}<div class="alerta" style="margin-bottom:16px">✓ {{ aviso }}</div>{% endif %}
+{% if aviso %}<div class="alerta" style="margin-bottom:20px">{{ aviso }}</div>{% endif %}
 
 <div id="cg-vivo">
-  <div class="rejilla">
+  <section class="tarjeta cg-comic cg-avance" aria-label="Avance de cobranza de {{ nombre_periodo }}">
+    {% if pct >= 100 %}<span class="cg-estalla" aria-hidden="true">¡PAGADO!</span>{% endif %}
+    <div class="cg-avance-pct">{{ pct }}<small>%</small></div>
+    <div class="cg-avance-cab">
+      <h2>Cobranza del periodo</h2>
+      <span>{{ k.cobrado|pesos }} de {{ (k.cobrado + k.por_cobrar)|pesos }}</span>
+    </div>
+    <div class="cg-barra" role="progressbar" aria-label="Cobranza de {{ nombre_periodo }}" aria-valuenow="{{ pct }}" aria-valuemin="0" aria-valuemax="100"><span style="width: {{ pct }}%"></span></div>
+    <ul class="cg-leyenda" aria-label="Resumen por estado">
+      <li><span class="chip chip-pagado"><b>{{ k.n_pagados }}</b> pagada{% if k.n_pagados != 1 %}s{% endif %}</span></li>
+      <li><span class="chip chip-pendiente"><b>{{ k.n_pendientes - k.vencidos }}</b> en plazo</span></li>
+      <li><span class="chip chip-vencido"><b>{{ k.vencidos }}</b> vencida{% if k.vencidos != 1 %}s{% endif %}</span></li>
+    </ul>
+  </section>
+
+  <div class="rejilla cg-kpis">
     <div class="tarjeta kpi">
       <small>Por cobrar</small>
       <strong>{{ k.por_cobrar|pesos }}</strong>
-      <span class="cg-sub">{{ k.n_pendientes }} {{ v.cargos if k.n_pendientes != 1 else v.cargo }} pendiente{% if k.n_pendientes != 1 %}s{% endif %}</span>
+      <span class="cg-sub">{{ k.n_pendientes }} {{ voc.cargos if k.n_pendientes != 1 else voc.cargo }} pendiente{% if k.n_pendientes != 1 %}s{% endif %}</span>
     </div>
     <div class="tarjeta kpi verde">
       <small>Cobrado · {{ nombre_periodo }}</small>
       <strong>{{ k.cobrado|pesos }}</strong>
       <span class="cg-sub">{{ k.n_pagados }} pagada{% if k.n_pagados != 1 %}s{% endif %} por CoDi</span>
-    </div>
-    <div class="tarjeta kpi">
-      <small>Cobranza del periodo</small>
-      <strong>{{ pct }}%</strong>
-      <div class="cg-barra" role="progressbar" aria-valuenow="{{ pct }}" aria-valuemin="0" aria-valuemax="100"><span style="width: {{ pct }}%"></span></div>
     </div>
     <div class="tarjeta kpi {% if k.vencidos %}rojo{% endif %}">
       <small>Vencidos</small>
@@ -92,14 +86,14 @@
     </div>
   </div>
 
-  <div class="tarjeta mt">
+  <section class="tarjeta cg-comic cg-tablero">
     <div class="tarjeta-titulo">
-      <h2>{{ v.titulo }} · {{ nombre_periodo }}</h2>
+      <h2>{{ voc.titulo }} · {{ nombre_periodo }}</h2>
       <div class="cg-acciones">
-        {% if v.generar %}
+        {% if voc.generar %}
         <form method="post" action="/o/{{ org.id }}/cargos/generar">
           <input type="hidden" name="periodo" value="{{ periodo }}">
-          <button class="btn btn-chico" title="Una por {{ v.cliente }}, con su beca aplicada. No duplica las que ya existen.">✦ {{ v.generar }}</button>
+          <button class="btn btn-chico" title="Una por {{ voc.cliente }}, con su beca aplicada. No duplica las que ya existen.">✦ {{ voc.generar }}</button>
         </form>
         {% endif %}
         <form method="post" action="/o/{{ org.id }}/cargos/recargos">
@@ -115,93 +109,91 @@
       <thead>
         <tr>
           <th class="cg-chk"><input type="checkbox" id="cg-todos" title="Seleccionar pendientes" aria-label="Seleccionar todos los pendientes"></th>
-          <th>{{ v.cliente|capitalize }}</th>
-          {% if v.tutor %}<th>Tutor</th>{% endif %}
-          <th>{{ v.col_grupo }}</th>
+          <th>{{ voc.cliente|capitalize }}{% if voc.tutor %} · tutor{% endif %}</th>
           <th>Concepto</th>
           <th class="num">Monto</th>
           <th class="num">Recargo</th>
           <th>Vence</th>
           <th>Estado</th>
           <th>Cobro CoDi</th>
-          <th></th>
+          <th><span class="cg-sr">Acción</span></th>
         </tr>
       </thead>
       <tbody>
         {% for f in filas %}
-        <tr data-id="{{ f.id }}" data-estado="{{ f.estado }}" data-monto="{{ f.monto_c + f.recargo_c }}"
+        <tr data-id="{{ f.id }}" data-estado="{{ f.estado }}" data-vista="{% if f.vencido %}vencido{% else %}{{ f.estado }}{% endif %}" data-monto="{{ f.monto_c + f.recargo_c }}"
             data-cliente="{{ f.cliente }}" data-tutor="{{ f.tutor }}" data-concepto="{{ f.concepto }}" data-tel="{{ f.tiene_tel }}"
-            class="{% if f.estado == 'pagado' %}cg-pagado{% endif %}">
+            style="--i: {{ loop.index0 }}" class="{% if f.estado == 'pagado' %}cg-pagado{% endif %}">
           <td class="cg-chk">{% if f.estado == 'pendiente' %}<input type="checkbox" class="cg-sel" value="{{ f.id }}" aria-label="Seleccionar {{ f.cliente }}">{% endif %}</td>
-          <td><strong>{{ f.cliente }}</strong></td>
-          {% if v.tutor %}<td>{{ f.tutor or '—' }}</td>{% endif %}
-          <td>{{ f.grupo or '—' }}</td>
-          <td>{{ f.concepto }}</td>
-          <td class="num">{{ f.monto_c|pesos }}{% if f.beca_pct > 0 %}<small class="cg-beca">Beca {{ f.beca_pct }}%</small>{% endif %}</td>
-          <td class="num">{% if f.recargo_c > 0 %}<span class="cg-recargo">+{{ f.recargo_c|pesos }}</span>{% else %}<span class="tenue">—</span>{% endif %}</td>
-          <td>{{ f.vence|fecha }}</td>
-          <td>
+          <td class="cg-c-quien">
+            <div class="cg-quien">
+              <span class="cg-avatar" aria-hidden="true">{{ f.cliente|first }}</span>
+              <div>
+                <strong>{{ f.cliente }}</strong>
+                <small>{% if voc.tutor and f.tutor %}{{ f.tutor }}{% if f.grupo %} · {% endif %}{% endif %}{{ f.grupo }}</small>
+              </div>
+            </div>
+          </td>
+          <td class="cg-concepto">{{ f.concepto }}</td>
+          <td class="num cg-c-monto" data-t="Monto"><span class="cg-monto">{{ f.monto_c|pesos }}</span>{% if f.beca_pct > 0 %}<small><span class="cg-beca">Beca {{ f.beca_pct }}%</span></small>{% endif %}</td>
+          <td class="num cg-c-recargo" data-t="Recargo">{% if f.recargo_c > 0 %}<span class="cg-recargo">+{{ f.recargo_c|pesos }}</span>{% else %}<span class="tenue">—</span>{% endif %}</td>
+          <td class="cg-c-vence" data-t="Vence"><span class="cg-vence">{{ f.vence|fecha }}</span></td>
+          <td class="cg-c-estado">
             {% if f.vencido %}<span class="chip chip-vencido">Vencido</span>
             {% elif f.estado == 'pendiente' %}<span class="chip chip-pendiente">Pendiente</span>
-            {% elif f.estado == 'pagado' %}<span class="chip chip-pagado">✓ Pagado</span>
+            {% elif f.estado == 'pagado' %}<span class="chip chip-pagado">Pagado</span>
             {% else %}<span class="chip chip-cancelada">Cancelado</span>{% endif %}
           </td>
-          <td>
-            {% if f.cobro_id %}
-            <a class="chip chip-{{ f.cobro_estado or 'pendiente' }}" href="/o/{{ org.id }}/cobros/{{ f.cobro_id }}" title="Ver el cobro CoDi">
+          <td class="cg-c-codi">{% if f.cobro_id %}<a class="chip chip-{{ f.cobro_estado or 'pendiente' }}" href="/o/{{ org.id }}/cobros/{{ f.cobro_id }}" title="Ver el cobro CoDi">
               {% if f.cobro_canal == 'pn' %}📲 Notificación{% elif f.cobro_canal == 'link' %}🔗 Enlace{% else %}▦ QR{% endif %}
               · {% if f.cobro_estado == 'pagado' %}pagado{% elif f.cobro_estado == 'error' %}error{% elif f.cobro_estado == 'expirado' %}expirado{% else %}esperando{% endif %}
-            </a>
-            {% else %}<span class="tenue">—</span>{% endif %}
-          </td>
-          <td class="num">{% if f.estado == 'pendiente' %}<button type="button" class="btn btn-chico btn-acento" data-cobrar>⌁ Cobrar</button>{% endif %}</td>
+            </a>{% else %}<span class="tenue" aria-hidden="true">—</span>{% endif %}</td>
+          <td class="num cg-c-accion">{% if f.estado == 'pendiente' %}<button type="button" class="btn btn-chico btn-acento" data-cobrar aria-label="Cobrar a {{ f.cliente }}">⌁ Cobrar</button>{% endif %}</td>
         </tr>
         {% endfor %}
       </tbody>
       <tfoot>
-        <tr><td></td><td colspan="{{ 9 if v.tutor else 8 }}" class="tenue" style="font-size:.82rem">
-          {{ filas|length }} {{ v.cargos }} · el monto ya incluye la beca. Al pagar por CoDi, la fila cambia a <span class="chip chip-pagado">✓ Pagado</span> sola.
+        <tr><td></td><td colspan="8">
+          {{ filas|length }} {{ voc.cargos }} · el monto ya incluye la beca. Al pagar por CoDi, la fila cambia a <span class="chip chip-pagado">Pagado</span> sola.
         </td></tr>
       </tfoot>
     </table>
     </div>
     {% else %}
     <div class="vacio">
-      <p>No hay {{ v.cargos }} {% if estado %}con ese estado {% endif %}en {{ nombre_periodo }}.</p>
-      {% if v.generar and not estado %}<p>Usa <strong>{{ v.generar }}</strong> para crearlas en un clic, con becas aplicadas.</p>{% endif %}
+      <p>No hay {{ voc.cargos }} {% if estado %}con ese estado {% endif %}en {{ nombre_periodo }}.</p>
+      {% if voc.generar and not estado %}<p>Usa <strong>{{ voc.generar }}</strong> para crearlas en un clic, con becas aplicadas.</p>{% endif %}
     </div>
     {% endif %}
-  </div>
+  </section>
 </div>
 
-<div class="cg-seleccion oculto" id="cg-seleccion" aria-live="polite">
-  <div><strong id="cg-sel-n">0</strong> seleccionado(s) · <strong id="cg-sel-total">$0.00</strong>
-    <span class="tenue" id="cg-sel-aviso"></span></div>
+<div class="cg-seleccion oculto" id="cg-seleccion">
+  <div><strong data-sel-n>0</strong> en el lote · <strong data-sel-total>$0.00</strong></div>
   <div class="fila">
-    <button type="button" class="btn btn-chico" id="cg-sel-limpiar">Quitar selección</button>
-    <button type="button" class="btn btn-acento" id="cg-masivo-abrir">📲 Cobro masivo por notificación CoDi</button>
+    <button type="button" class="btn btn-chico" id="cg-sel-limpiar-2" data-limpiar>Quitar</button>
+    <button type="button" class="btn btn-acento" data-masivo>📲 Cobro masivo (<span data-sel-n>0</span>)</button>
   </div>
 </div>
 
-<div class="rejilla-2 mt">
-  <div class="tarjeta">
-    <div class="cg-codi">
-      <span class="ico">📲</span>
-      <div>
-        <h2>Cobro masivo por notificación CoDi</h2>
-        <p class="tenue" style="margin:0">Selecciona {{ v.cargos }} pendientes y envía una solicitud de pago CoDi al celular de cada {{ v.destinatario }}.
-          Pagan desde la app de su banco en segundos; Mistique marca la {{ v.cargo }} como pagada y emite el comprobante.</p>
-        {% if org.modo_demo %}
-        <p class="alerta" style="margin:10px 0 0">Modo demo: los datos de ejemplo no tienen celulares reales. Escribe <strong>un celular de prueba</strong> y el lote (máximo {{ max_lote_demo }}) llegará ahí, cada notificación ligada a su {{ v.cargo }}. CoDi cobra {{ tope_demo|pesos }} por notificación.</p>
-        {% endif %}
-      </div>
-    </div>
-  </div>
-  <div class="tarjeta">
-    <details class="cg-nuevo" {% if not v.generar %}open{% endif %}>
-      <summary>＋ {{ v.nuevo }}</summary>
+<div class="rejilla-2 cg-pie-rejilla">
+  <section class="tarjeta cg-comic">
+    <p class="cg-kicker">// cómo funciona</p>
+    <h2 style="margin:4px 0 0">Cobro masivo por notificación CoDi</h2>
+    <ol class="cg-pasos">
+      <li><span><b>Elige {{ voc.cargos }} pendientes.</b> Marca las que quieras o usa «Elegir pendientes».</span></li>
+      <li><span><b>Llega una solicitud de pago CoDi</b> al celular de cada {{ voc.destinatario }}. Pagan desde la app de su banco en segundos.</span></li>
+      <li><span><b>Mistique marca la {{ voc.cargo }} como pagada</b> y emite el comprobante. La fila cambia sola.</span></li>
+    </ol>
+    {% if org.modo_demo %}
+    <p class="alerta" style="margin:16px 0 0">Modo demo: los datos de ejemplo no tienen celulares reales. Escribe <strong>un celular de prueba</strong> y el lote (máximo {{ max_lote_demo }}) llegará ahí, cada notificación ligada a su {{ voc.cargo }}. CoDi cobra {{ tope_demo|pesos }} por notificación.</p>
+    {% endif %}
+  </section>
+  <section class="tarjeta cg-comic">
+    <details class="cg-nuevo" {% if not voc.generar %}open{% endif %}>
+      <summary>{{ voc.nuevo }}</summary>
       <form method="post" action="/o/{{ org.id }}/cargos/nuevo" class="form-pila">
-        <label>{{ v.cliente|capitalize }}
+        <label>{{ voc.cliente|capitalize }}
           <select name="cliente_id" required>
             <option value="">Elige…</option>
             {% for c in clientes %}<option value="{{ c[0] }}">{{ c[1] }}</option>{% endfor %}
@@ -214,10 +206,10 @@
           <label>Monto (MXN)<input name="monto" required inputmode="decimal" placeholder="0.00"></label>
           <label>Vence<input type="date" name="vence" value="{{ hoy }}"></label>
         </div>
-        <button class="btn btn-acento">Registrar {{ v.cargo }}</button>
+        <button class="btn btn-acento">Registrar {{ voc.cargo }}</button>
       </form>
     </details>
-  </div>
+  </section>
 </div>
 
 <!-- Cobrar un cargo -->
@@ -253,10 +245,10 @@
     {% if org.modo_demo %}
     <label id="cg-m-tel-caja">Celular de prueba
       <input name="telefono" inputmode="tel" maxlength="16" placeholder="55 1234 5678" autocomplete="off" required>
-      <small>Modo demo: todas las notificaciones del lote van a este número (máximo {{ max_lote_demo }}); cada una queda ligada a su {{ v.cargo }}.</small>
+      <small>Modo demo: todas las notificaciones del lote van a este número (máximo {{ max_lote_demo }}); cada una queda ligada a su {{ voc.cargo }}.</small>
     </label>
     {% else %}
-    <p class="alerta" style="margin:0">Cada notificación va al celular registrado del {{ v.destinatario }}. Quien no tenga celular se omite y se indica abajo.</p>
+    <p class="alerta" style="margin:0">Cada notificación va al celular registrado del {{ voc.destinatario }}. Quien no tenga celular se omite y se indica abajo.</p>
     {% endif %}
     <div class="alerta mal oculto mt" id="cg-m-error"></div>
     <div class="cg-pie">
@@ -284,6 +276,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const aviso = (t, tipo) => window.Mistique && Mistique.aviso(t, tipo, 7000);
   const post = (url, datos) => window.Mistique ? Mistique.post(url, datos) : Promise.resolve({ ok: false, error: 'Recarga la página' });
   const seleccion = new Set();
+  let ultimoN = 0;
+  setTimeout(() => raiz.classList.toggle('cg-entra', false), 1800);
 
   // Filtros: cambian al elegir.
   $$('#cg-filtros select').forEach((s) => s.addEventListener('change', () => s.form.submit()));
@@ -296,12 +290,20 @@ document.addEventListener('DOMContentLoaded', () => {
     filas().forEach((tr) => { const cb = $('.cg-sel', tr); if (cb) cb.checked = seleccion.has(tr.dataset.id); });
     const n = seleccion.size;
     const total = [...seleccion].reduce((s, id) => s + Number(fila(id)?.dataset.monto || 0), 0);
+    const elegibles = $$('.cg-sel').length;
     $('#cg-sel-n').textContent = n;
     $('#cg-sel-total').textContent = pesos(total);
+    $('#cg-sel-de').textContent = elegibles;
+    $$('[data-sel-n]').forEach((el) => (el.textContent = n));
+    $$('[data-sel-total]').forEach((el) => (el.textContent = pesos(total)));
     const exceso = demo && n > maxDemo;
-    $('#cg-sel-aviso').textContent = exceso ? ` · En modo demo el lote es de máximo ${maxDemo}` : '';
-    $('#cg-masivo-abrir').disabled = exceso || n === 0;
+    $('#cg-sel-aviso').textContent = exceso ? `En modo demo el lote es de máximo ${maxDemo}` : '';
+    // Sin selección, el botón héroe elige los pendientes y abre el lote: sólo se apaga si no hay nada que cobrar.
+    $$('[data-masivo]').forEach((b) => (b.disabled = exceso || (n === 0 && elegibles === 0)));
+    $$('[data-limpiar]').forEach((b) => (b.disabled = n === 0));
+    $('#cg-elegir').disabled = elegibles === 0;
     $('#cg-seleccion').classList.toggle('oculto', n === 0);
+    if (n !== ultimoN) { const c = $('#cg-contador'); c.classList.toggle('cg-late', false); void c.offsetWidth; c.classList.add('cg-late'); ultimoN = n; }
     const todos = $('#cg-todos');
     if (todos) { const p = $$('.cg-sel'); todos.checked = p.length > 0 && p.every((c) => c.checked); }
   }
@@ -315,7 +317,18 @@ document.addEventListener('DOMContentLoaded', () => {
       pintarSeleccion();
     }
   });
-  $('#cg-sel-limpiar').addEventListener('click', () => { seleccion.clear(); pintarSeleccion(); });
+  // «Elegir pendientes»: todos los cobrables (en modo demo, hasta el tope del lote).
+  function elegirPendientes() {
+    const ids = $$('.cg-sel').map((c) => c.value);
+    (demo ? ids.slice(0, maxDemo) : ids).forEach((id) => seleccion.add(id));
+    pintarSeleccion();
+  }
+  $('#cg-elegir').addEventListener('click', elegirPendientes);
+  // La barra flotante sólo aparece cuando el panel héroe ya salió de la pantalla.
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([e]) => $('#cg-seleccion').classList.toggle('cg-arriba', e.isIntersecting), { threshold: 0.35 }).observe($('.cg-masivo'));
+  }
+  document.addEventListener('click', (e) => { if (e.target.closest('[data-limpiar]')) { seleccion.clear(); pintarSeleccion(); } });
 
   // Cerrar diálogos.
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-cerrar]'); if (b) b.closest('dialog')?.close(); });
@@ -379,8 +392,11 @@ document.addEventListener('DOMContentLoaded', () => {
     li.append(quien, monto, res);
     return li;
   }
-  $('#cg-masivo-abrir').addEventListener('click', () => {
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('[data-masivo]')) return;
+    if (seleccion.size === 0) elegirPendientes();
     const ids = [...seleccion];
+    if (!ids.length) return;
     const lista = $('#cg-m-lista');
     lista.replaceChildren(...ids.map((id) => fila(id)).filter(Boolean).map(itemLista));
     const total = ids.reduce((s, id) => s + Number(fila(id)?.dataset.monto || 0), 0);

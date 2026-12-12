@@ -130,8 +130,15 @@ pub fn entorno(assets: &std::path::Path) -> Environment<'static> {
 }
 
 /// Renderiza una página autenticada; añade la sesión, la organización, su giro y la navegación.
+/// `PLANTILLAS_VIVAS=1` (sólo desarrollo): relee las plantillas del disco en cada petición.
+fn plantillas_vivas() -> bool {
+    std::env::var("PLANTILLAS_VIVAS").is_ok_and(|v| v == "1")
+}
+
 pub fn render(st: &AppState, s: &Sesion, p: Pagina<'_>, plantilla: &str, ctx: Value) -> Result<Response, AppError> {
-    let tpl = st.tpl.get_template(plantilla)?;
+    let fresco;
+    let env = if plantillas_vivas() { fresco = entorno(&st.cfg.assets_dir); &fresco } else { &*st.tpl };
+    let tpl = env.get_template(plantilla)?;
     let (giro, nav) = match p.org {
         Some(o) => {
             (Some(o.giro()), o.modulos())
@@ -155,7 +162,9 @@ pub fn render(st: &AppState, s: &Sesion, p: Pagina<'_>, plantilla: &str, ctx: Va
 }
 
 pub fn render_publico(st: &AppState, plantilla: &str, ctx: Value) -> Result<Response, AppError> {
-    let tpl = st.tpl.get_template(plantilla)?;
+    let fresco;
+    let env = if plantillas_vivas() { fresco = entorno(&st.cfg.assets_dir); &fresco } else { &*st.tpl };
+    let tpl = env.get_template(plantilla)?;
     Ok(Html(tpl.render(context! { giros => giros::GIROS, ..ctx })?).into_response())
 }
 

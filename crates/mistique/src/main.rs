@@ -15,6 +15,7 @@ mod modulos;
 mod pey;
 mod presentacion;
 mod rutas;
+mod spei;
 mod state;
 mod util;
 mod voz;
@@ -113,6 +114,9 @@ async fn principal() -> anyhow::Result<()> {
     demo::usuarios_demo(&db).await?;
     if cfg.pey_api_key.is_empty() {
         tracing::warn!("PEY_API_KEY vacía: los cobros CoDi fallarán con un mensaje claro");
+    }
+    if let Some(s) = &cfg.spei_directo {
+        tracing::warn!("Modo temporal SPEI directo ENCENDIDO: los cobros que pey rechace por CoDi no habilitado se pagan por transferencia a la CLABE ****{} ({})", &s.clabe[14..], s.banco);
     }
     if cfg.pey_webhook_secret.is_empty() {
         tracing::warn!("PEY_WEBHOOK_SECRET vacío: los webhooks se rechazan; la conciliación activa sigue funcionando");

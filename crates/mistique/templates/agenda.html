@@ -1,96 +1,8 @@
 {% extends "base.html" %}
 {% block titulo %}{{ titulo }}{% endblock %}
 {% block cabeza %}
-<style>
-.ag-cabeza { margin-bottom: 18px; }
-.ag-eyebrow { text-transform: uppercase; letter-spacing: .09em; font-size: .72rem; color: var(--acento); font-weight: 700; }
-.ag-fecha { font-size: clamp(1.25rem, 2.2vw, 1.6rem); margin: 2px 0 0; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.ag-seg { display: inline-flex; border: 1px solid var(--borde); border-radius: 11px; overflow: hidden; background: var(--panel-2); }
-.ag-seg a, .ag-seg button { padding: 8px 13px; text-decoration: none; color: var(--tenue); font: inherit; font-weight: 600; font-size: .88rem; background: none; border: 0; cursor: pointer; }
-.ag-seg > * + * { border-left: 1px solid var(--borde); }
-.ag-seg a:hover, .ag-seg button:hover { color: var(--texto); background: rgba(255,255,255,.04); }
-.ag-seg .activo { color: #0B0B14; background: var(--acento); }
-.ag-ir input { padding: 7px 10px; color-scheme: dark; }
-.ag-kpis { margin-bottom: 16px; }
-.ag-kpis .tarjeta { margin-top: 0; }
-.ag-kpis .kpi small b { color: var(--texto); }
-.kpi.ambar strong { color: var(--aviso); }
-.ag-barra { height: 7px; border-radius: 9px; background: var(--panel-2); margin-top: 10px; overflow: hidden; border: 1px solid var(--borde); }
-.ag-barra i { display: block; height: 100%; width: var(--p); background: linear-gradient(90deg, var(--ok), color-mix(in srgb, var(--ok) 55%, var(--acento))); transition: width .8s ease; }
-.ag-leyenda { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: .8rem; }
-.ag-cal { overflow-x: auto; overflow-y: hidden; border: 1px solid var(--borde); border-radius: 14px; background: rgba(8, 8, 15, .45); --ppm: 1.6px; }
-.ag-rejilla { display: grid; grid-template-columns: 60px repeat(var(--cols), minmax(158px, 1fr)); min-width: max-content; }
-.ag-esquina, .ag-col-tit { padding: 12px 10px; border-bottom: 1px solid var(--borde); background: rgba(20, 20, 31, .95); }
-.ag-esquina { font-size: .68rem; text-transform: uppercase; letter-spacing: .06em; color: var(--tenue); display: flex; align-items: flex-end; }
-.ag-col-tit { display: flex; gap: 9px; align-items: center; border-left: 1px solid var(--borde); min-width: 0; }
-.ag-col-tit.hoy { box-shadow: inset 0 -2px 0 var(--acento); }
-.ag-col-tit strong { display: block; font-size: .88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ag-col-tit small { display: block; font-size: .74rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ag-avatar { flex: none; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; font-weight: 700; font-size: .78rem; color: var(--acento); background: color-mix(in srgb, var(--acento) 16%, var(--panel-2)); border: 1px solid color-mix(in srgb, var(--acento) 35%, transparent); }
-.ag-num { margin-left: auto; font-size: .72rem; color: var(--tenue); background: var(--panel-2); border-radius: 99px; padding: 1px 8px; }
-.ag-horas { position: relative; height: calc(var(--mins) * var(--ppm)); }
-.ag-horas span { position: absolute; right: 8px; transform: translateY(-50%); font-family: var(--mono); font-size: .7rem; color: var(--tenue); }
-.ag-horas span:first-child { transform: none; }
-.ag-col { position: relative; height: calc(var(--mins) * var(--ppm)); border-left: 1px solid var(--borde); cursor: copy;
-  background-image: linear-gradient(to bottom, rgba(42, 42, 60, .9) 1px, transparent 1px), linear-gradient(to bottom, rgba(42, 42, 60, .35) 1px, transparent 1px);
-  background-size: 100% calc(60 * var(--ppm)), 100% calc(30 * var(--ppm)); }
-.ag-col.hoy { background-color: color-mix(in srgb, var(--acento) 4%, transparent); }
-.ag-col:hover { background-color: rgba(255, 255, 255, .015); }
-.ag-ahora { position: absolute; left: 0; right: 0; top: calc(var(--t) * var(--ppm)); height: 2px; background: var(--mal); z-index: 3; pointer-events: none; box-shadow: 0 0 10px var(--mal); }
-.ag-ahora::before { content: ""; position: absolute; left: -5px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--mal); }
-.ag-bloque { position: absolute; z-index: 2; top: calc(var(--ini) * var(--ppm) + 1px); height: calc(var(--dur) * var(--ppm) - 3px);
-  left: calc(4px + (100% - 8px) * var(--carril) / var(--carriles)); width: calc((100% - 8px) / var(--carriles) - 3px);
-  display: flex; flex-direction: column; gap: 1px; padding: 4px 8px 4px 9px; overflow: hidden; text-align: left; cursor: pointer;
-  font: inherit; font-size: .76rem; line-height: 1.25; color: var(--texto); border-radius: 9px; border: 1px solid; border-left-width: 4px;
-  transition: transform .15s, box-shadow .15s, background .6s, border-color .6s; }
-.ag-bloque > * { flex: none; }
-.ag-bloque.corta > span:not(.ag-b-hora), .ag-bloque.mini > span { display: none; }
-.ag-bloque.mini { padding-top: 1px; padding-bottom: 1px; }
-.ag-bloque:hover { transform: translateY(-1px); box-shadow: 0 8px 26px rgba(0, 0, 0, .45); z-index: 4; }
-.ag-bloque strong { font-size: .8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ag-bloque span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: color-mix(in srgb, var(--texto) 72%, transparent); }
-.ag-bloque .ag-b-hora { font-family: var(--mono); font-size: .7rem; }
-.e-por_pagar { background: color-mix(in srgb, var(--aviso) 15%, var(--panel)); border-color: color-mix(in srgb, var(--aviso) 40%, transparent); border-left-color: var(--aviso); }
-.e-confirmada { background: color-mix(in srgb, var(--ok) 17%, var(--panel)); border-color: color-mix(in srgb, var(--ok) 45%, transparent); border-left-color: var(--ok); }
-.e-completada { background: var(--panel-2); border-color: var(--borde); border-left-color: var(--tenue); opacity: .72; }
-.e-cancelada { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--mal) 10%, var(--panel)) 0 8px, var(--panel) 8px 16px); border-color: color-mix(in srgb, var(--mal) 35%, transparent); border-left-color: var(--mal); opacity: .6; }
-.e-cancelada strong, .e-cancelada span { text-decoration: line-through; }
-.ag-marca { position: absolute; top: 4px; right: 5px; font-size: .62rem; font-weight: 700; padding: 1px 6px; border-radius: 99px; }
-.ag-marca.codi { color: #0B0B14; background: var(--ok); }
-.ag-marca.espera { color: var(--aviso); background: color-mix(in srgb, var(--aviso) 18%, transparent); animation: late 1.4s infinite; }
-.recien { animation: ag-pagado 2.6s cubic-bezier(.2, 1.4, .4, 1); }
-@keyframes ag-pagado { 0% { transform: scale(1.12); box-shadow: 0 0 0 0 var(--ok), 0 0 40px var(--ok); } 35% { box-shadow: 0 0 0 12px color-mix(in srgb, var(--ok) 0%, transparent), 0 0 30px var(--ok); } 100% { transform: none; box-shadow: none; } }
-.ag-lista { display: none; }
-.ag-lista h3 { font-size: .8rem; text-transform: uppercase; letter-spacing: .07em; color: var(--tenue); margin: 14px 0 6px; }
-.ag-item { display: grid; grid-template-columns: 58px 1fr auto; gap: 12px; align-items: center; width: 100%; padding: 11px 12px; margin-bottom: 8px; border-radius: 12px; border-style: solid; border-width: 1px 1px 1px 4px; font: inherit; color: var(--texto); text-align: left; cursor: pointer; }
-.ag-item time { font-family: var(--mono); font-size: .85rem; line-height: 1.2; }
-.ag-item time small { display: block; font-size: .72rem; }
-.ag-item strong { display: block; }
-.ag-item .tenue { font-size: .8rem; }
-.ag-item .num { font-weight: 700; }
-body.ag-modo-lista .ag-cal { display: none; }
-body.ag-modo-lista .ag-lista { display: block; }
-body.ag-modo-lista [data-modo-lista] { color: #0B0B14; background: var(--acento); }
-@media (max-width: 760px) { .ag-cal { display: none; } .ag-lista { display: block; } .ag-solo-escritorio { display: none !important; } }
-dialog.ag-dlg { width: min(560px, calc(100vw - 28px)); }
-.ag-dlg-cabeza { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 10px; }
-.ag-dlg-cabeza h3 { margin: 6px 0 0; font-size: 1.25rem; }
-.ag-x { background: none; border: 0; color: var(--tenue); font-size: 1.3rem; cursor: pointer; line-height: 1; padding: 4px; }
-.ag-datos { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 12px 0 16px; font-size: .92rem; }
-.ag-datos dt { color: var(--tenue); }
-.ag-datos dd { margin: 0; }
-.ag-monto { font-size: 1.9rem; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
-.ag-acciones { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 14px; }
-.ag-acciones form { margin: 0; }
-.ag-codi { border: 1px solid color-mix(in srgb, var(--acento) 45%, transparent); background: color-mix(in srgb, var(--acento) 8%, transparent); border-radius: 14px; padding: 14px; }
-.ag-codi p { margin: 0 0 10px; font-size: .85rem; color: var(--tenue); }
-.ag-ok { border: 1px solid color-mix(in srgb, var(--ok) 45%, transparent); background: color-mix(in srgb, var(--ok) 9%, transparent); border-radius: 12px; padding: 10px 14px; font-size: .9rem; }
-.ag-montos { grid-template-columns: 1fr 1fr; margin-bottom: 12px; }
-.ag-resumen { font-size: .86rem; color: var(--tenue); margin: 4px 0 0; min-height: 1.3em; }
-.ag-resumen b { color: var(--texto); }
-.ag-pie { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
-.ag-dlg .alerta { margin-top: 12px; }
-</style>
+{# Ojo: aquí `v` es el vocabulario del giro (voc.cita), no la versión de estáticos. #}
+<link rel="stylesheet" href="/static/paginas/agenda.css?v={{ v }}">
 {% endblock %}
 
 {% block contenido %}
@@ -106,26 +18,26 @@ dialog.ag-dlg { width: min(560px, calc(100vw - 28px)); }
   </div>
   <div class="fila">
     <nav class="ag-seg" aria-label="Cambiar de {{ 'semana' if vista == 'semana' else 'día' }}">
-      <a href="?dia={{ dia_ant }}&vista={{ vista }}" title="Anterior">‹</a>
+      <a href="?dia={{ dia_ant }}&vista={{ vista }}" title="Anterior" aria-label="Anterior">‹</a>
       <a href="?dia={{ hoy }}&vista={{ vista }}">Hoy</a>
-      <a href="?dia={{ dia_sig }}&vista={{ vista }}" title="Siguiente">›</a>
+      <a href="?dia={{ dia_sig }}&vista={{ vista }}" title="Siguiente" aria-label="Siguiente">›</a>
     </nav>
     <form method="get" class="ag-ir">
       <input type="date" name="dia" value="{{ dia }}" aria-label="Ir a una fecha" onchange="this.form.submit()">
       <input type="hidden" name="vista" value="{{ vista }}">
     </form>
-    <nav class="ag-seg">
-      <a href="?dia={{ dia }}&vista=dia" class="{% if vista == 'dia' %}activo{% endif %}">Día</a>
-      <a href="?dia={{ dia }}&vista=semana" class="{% if vista == 'semana' %}activo{% endif %}">Semana</a>
+    <nav class="ag-seg" aria-label="Vista">
+      <a href="?dia={{ dia }}&vista=dia" class="{% if vista == 'dia' %}activo{% endif %}" {% if vista == 'dia' %}aria-current="page"{% endif %}>Día</a>
+      <a href="?dia={{ dia }}&vista=semana" class="{% if vista == 'semana' %}activo{% endif %}" {% if vista == 'semana' %}aria-current="page"{% endif %}>Semana</a>
       <button type="button" class="ag-solo-escritorio" data-modo-lista title="Alternar cuadrícula / lista">☰ Lista</button>
     </nav>
-    <button type="button" class="btn btn-acento" data-nueva>＋ Nueva {{ v.cita }}</button>
+    <button type="button" class="btn btn-acento" data-nueva>＋ Nueva {{ voc.cita }}</button>
   </div>
 </div>
 
-<section class="rejilla ag-kpis">
+<section class="rejilla ag-kpis" aria-label="Resumen">
   <div class="tarjeta kpi">
-    <small>{{ v.citas|capitalize }} {{ 'de la semana' if vista == 'semana' else ('de hoy' if es_hoy else 'del día') }}</small>
+    <small>{{ voc.citas|capitalize }} {{ 'de la semana' if vista == 'semana' else ('de hoy' if es_hoy else 'del día') }}</small>
     <strong>{{ k.total }}</strong>
     <small>{% if k.canceladas %}{{ k.canceladas }} cancelada{{ 's' if k.canceladas != 1 }} · {% endif %}{{ giro.personal }}: {{ columnas|length if vista == 'dia' else personal|length }}</small>
   </div>
@@ -147,45 +59,51 @@ dialog.ag-dlg { width: min(560px, calc(100vw - 28px)); }
   </div>
 </section>
 
-<section class="tarjeta">
+<section class="tarjeta ag-tablero">
   <div class="tarjeta-titulo">
-    <h2>{{ giro.personal if vista == 'dia' else 'Semana' }}</h2>
+    <h2>{{ giro.personal if vista == 'dia' else 'Semana' }}{% if vista == 'dia' %}<em>· por {{ voc.sala|lower }}</em>{% endif %}</h2>
     <div class="ag-leyenda">
       <span class="chip chip-por_pagar">Por pagar</span>
       <span class="chip chip-confirmada">Confirmada</span>
       <span class="chip">Completada</span>
       <span class="chip chip-cancelada">Cancelada</span>
-      <span class="tenue ag-solo-escritorio">· Toca un hueco para agendar</span>
+      <span class="ag-globo ag-solo-escritorio">Toca un hueco para agendar</span>
     </div>
   </div>
 
   {% if not columnas %}
   <div class="vacio">Aún no hay {{ giro.personal|lower }} registrado. Agrega a tu equipo para empezar a agendar.</div>
   {% else %}
-  <div class="ag-cal" style="--cols: {{ columnas|length }}; --mins: {{ minutos }};" data-h0="{{ horas[0].etiqueta[:2] }}">
+  <div class="ag-cal" style="--cols: {{ columnas|length }}; --mins: {{ minutos }};" data-h0="{{ horas[0].etiqueta[:2] }}" tabindex="0" role="group" aria-label="Calendario: {{ encabezado }}">
     <div class="ag-rejilla">
       <div class="ag-esquina">{{ 'Hora' }}</div>
       {% for col in columnas %}
       <div class="ag-col-tit {% if col.hoy and vista == 'semana' %}hoy{% endif %}">
-        {% if vista == 'dia' %}<span class="ag-avatar">{{ col.iniciales }}</span>{% endif %}
-        <div style="min-width:0"><strong>{{ col.titulo }}</strong><small>{{ col.sub }}</small></div>
-        {% if col.citas %}<span class="ag-num">{{ col.citas|length }}</span>{% endif %}
+        {% if vista == 'dia' %}<span class="ag-avatar" aria-hidden="true">{{ col.iniciales }}</span>{% endif %}
+        <div><strong>{{ col.titulo }}</strong><small>{{ col.sub }}</small>
+          {% if vista == 'dia' %}{% set salas_col = col.citas|map(attribute='sala')|select|unique|list %}{% if salas_col %}<small class="ag-sala">▸ {{ salas_col|join(' · ') }}</small>{% endif %}{% endif %}
+        </div>
+        {% if col.citas %}<span class="ag-num" title="{{ col.citas|length }} {{ voc.citas }}">{{ col.citas|length }}</span>{% endif %}
       </div>
       {% endfor %}
-      <div class="ag-horas">{% for h in horas %}<span style="top: calc({{ h.top }} * var(--ppm))">{{ h.etiqueta }}</span>{% endfor %}</div>
+      <div class="ag-horas" aria-hidden="true">{% for h in horas %}<span style="top: calc({{ h.top }} * var(--ppm))">{{ h.etiqueta }}</span>{% endfor %}</div>
       {% for col in columnas %}
       <div class="ag-col {% if col.hoy %}hoy{% endif %}" data-fecha="{{ col.fecha }}" {% if col.personal_id %}data-personal="{{ col.personal_id }}"{% endif %}>
         {% if col.hoy and ahora_top is not none %}<div class="ag-ahora" style="--t: {{ ahora_top }}" title="Ahora"></div>{% endif %}
         {% for c in col.citas %}
-        <button type="button" class="ag-bloque e-{{ c.estado }}{% if c.alto <= 20 %} mini{% elif c.alto <= 35 %} corta{% endif %}" data-cita="{{ c.id }}" data-estado="{{ c.estado }}"
+        <button type="button" class="ag-bloque e-{{ c.estado }}{% if c.alto <= 20 %} mini{% elif c.alto <= 35 %} corta{% endif %}{% if c.carriles > 1 or vista == 'semana' %} angosta{% endif %}" data-cita="{{ c.id }}" data-estado="{{ c.estado }}"
                 style="--ini: {{ c.top }}; --dur: {{ c.alto }}; --carril: {{ c.carril }}; --carriles: {{ c.carriles }};"
                 title="{{ c.cliente }} · {{ c.servicio }} · {{ c.inicio|hora }}–{{ c.fin|hora }}">
-          {% if c.estado == 'confirmada' and c.cobro_estado == 'pagado' %}<i class="ag-marca codi">CoDi ✓</i>
-          {% elif c.pendiente %}<i class="ag-marca espera">● CoDi</i>{% endif %}
-          <strong>{{ c.cliente }}</strong>
+          <span class="ag-b-cab"><strong>{{ c.cliente }}</strong>
+            {% if c.estado == 'confirmada' and c.cobro_estado == 'pagado' %}<i class="ag-marca codi">CoDi ✓<span> confirmada</span></i>
+            {% elif c.estado == 'confirmada' %}<i class="ag-marca codi">✓<span> confirmada</span></i>
+            {% elif c.pendiente %}<i class="ag-marca espera">● CoDi<span> esperando pago</span></i>
+            {% elif c.estado == 'por_pagar' %}<i class="ag-marca">◔<span> por pagar</span></i>
+            {% elif c.estado == 'cancelada' %}<i class="ag-marca">✕<span> cancelada</span></i>
+            {% else %}<i class="ag-marca">✔<span> {{ c.estado|replace('_', ' ') }}</span></i>{% endif %}
+          </span>
           <span class="ag-b-hora">{{ c.inicio|hora }}–{{ c.fin|hora }}{% if c.sala %} · {{ c.sala }}{% endif %}</span>
-          <span>{{ c.servicio }}</span>
-          <span>{% if vista == 'semana' and c.personal %}{{ c.personal }} · {% endif %}{{ c.monto_c|pesos }}</span>
+          <span class="ag-b-pie"><span>{% if vista == 'semana' and c.personal %}{{ c.personal }} · {% endif %}{{ c.servicio }}</span><b>{{ c.monto_c|pesos }}</b></span>
         </button>
         {% endfor %}
       </div>
@@ -200,32 +118,33 @@ dialog.ag-dlg { width: min(560px, calc(100vw - 28px)); }
     {% for c in g.citas %}
     <button type="button" class="ag-item e-{{ c.estado }}" data-cita="{{ c.id }}" data-estado="{{ c.estado }}">
       <time>{{ c.inicio|hora }}<small>{{ c.fin|hora }}</small></time>
-      <div style="min-width:0">
+      <span style="min-width:0; display:block">
         <strong>{{ c.cliente }}</strong>
-        <div class="tenue">{{ c.servicio }}{% if c.personal %} · {{ c.personal }}{% endif %}{% if c.sala %} · {{ c.sala }}{% endif %}</div>
-      </div>
-      <div style="text-align:right">
-        <div class="num">{{ c.monto_c|pesos }}</div>
-        <span class="chip chip-{{ c.estado }}">{% if c.pendiente %}● esperando CoDi{% else %}{{ c.estado|replace('_', ' ') }}{% endif %}</span>
-      </div>
+        <span class="tenue" style="display:block">{{ c.servicio }}{% if c.personal %} · {{ c.personal }}{% endif %}{% if c.sala %} · {{ c.sala }}{% endif %}</span>
+      </span>
+      <span class="ag-item-der">
+        <span class="num">{{ c.monto_c|pesos }}</span>
+        <i class="ag-marca{% if c.pendiente %} espera{% elif c.estado == 'confirmada' %} codi{% endif %}">{% if c.pendiente %}● esperando CoDi{% elif c.estado == 'confirmada' %}{{ 'CoDi ✓' if c.cobro_estado == 'pagado' else '✓' }} confirmada{% elif c.estado == 'por_pagar' %}◔ por pagar{% elif c.estado == 'cancelada' %}✕ cancelada{% else %}✔ {{ c.estado|replace('_', ' ') }}{% endif %}</i>
+      </span>
     </button>
     {% endfor %}
     {% else %}
-    <div class="vacio">No hay {{ v.citas }} {{ 'esta semana' if vista == 'semana' else 'este día' }}.</div>
+    <div class="vacio">No hay {{ voc.citas }} {{ 'esta semana' if vista == 'semana' else 'este día' }}.</div>
     {% endfor %}
   </div>
   {% if num_citas == 0 and columnas %}
-  <p class="tenue ag-solo-escritorio" style="text-align:center; margin: 14px 0 0">Sin {{ v.citas }} {{ 'esta semana' if vista == 'semana' else 'este día' }}. Toca un hueco de la cuadrícula o «Nueva {{ v.cita }}» para agendar; se cobra el anticipo con CoDi y se confirma sola al pagar.</p>
+  <p class="tenue ag-solo-escritorio ag-nota">Sin {{ voc.citas }} {{ 'esta semana' if vista == 'semana' else 'este día' }}. Toca un hueco de la cuadrícula o «Nueva {{ voc.cita }}» para agendar; se cobra el anticipo con CoDi y se confirma sola al pagar.</p>
   {% endif %}
 </section>
 
 {# Detalle y acciones de cada cita #}
 {% for g in lista %}{% for c in g.citas %}
-<dialog class="ag-dlg" id="cita-{{ c.id }}">
-  <div class="ag-dlg-cabeza">
+<dialog class="ag-dlg" id="cita-{{ c.id }}" aria-labelledby="cita-{{ c.id }}-t">
+  <div class="ag-dlg-cuerpo">
+  <div class="ag-dlg-cabeza e-{{ c.estado }}">
     <div>
       <span class="chip chip-{{ c.estado }}">{{ c.estado|replace('_', ' ')|capitalize }}</span>
-      <h3>{{ c.cliente }}</h3>
+      <h3 id="cita-{{ c.id }}-t">{{ c.cliente }}</h3>
       <small>{{ c.servicio }}</small>
     </div>
     <button type="button" class="ag-x" data-cerrar aria-label="Cerrar">✕</button>
@@ -241,18 +160,18 @@ dialog.ag-dlg { width: min(560px, calc(100vw - 28px)); }
   {% if c.estado == 'por_pagar' %}
   <div class="ag-codi">
     {% if c.pendiente %}
-    <p><span class="pulso">Esperando pago CoDi</span> · cobro por {{ {'qr': 'QR', 'pn': 'notificación al celular', 'link': 'enlace de pago'}[c.cobro_canal] or c.cobro_canal }}. La {{ v.cita }} se confirmará sola al pagarse.</p>
+    <p><span class="pulso">Esperando pago CoDi</span> · cobro por {{ {'qr': 'QR', 'pn': 'notificación al celular', 'link': 'enlace de pago'}[c.cobro_canal] or c.cobro_canal }}. La {{ voc.cita }} se confirmará sola al pagarse.</p>
     <div class="fila">
       <a class="btn btn-acento" href="/o/{{ org.id }}/cobros/{{ c.cobro_id }}">Ver cobro en curso</a>
       <button type="button" class="btn" data-cobrar="{{ c.id }}" data-monto="{{ c.monto_c }}" data-concepto="{{ c.concepto }}" data-nuevo="1">Cobrar por otro canal</button>
     </div>
     {% else %}
-    <p>Cobra el anticipo ahora: QR en recepción, notificación CoDi al celular o enlace de pago. Al pagarse, la {{ v.cita }} pasa a <b>confirmada</b> sola.</p>
+    <p>Cobra el anticipo ahora: QR en recepción, notificación CoDi al celular o enlace de pago. Al pagarse, la {{ voc.cita }} pasa a <b>confirmada</b> sola.</p>
     <button type="button" class="btn btn-acento" data-cobrar="{{ c.id }}" data-monto="{{ c.monto_c }}" data-concepto="{{ c.concepto }}">⌁ Cobrar anticipo con CoDi</button>
     {% endif %}
   </div>
   {% elif c.estado == 'confirmada' %}
-  <div class="ag-ok">✓ {{ v.cita|capitalize }} confirmada{% if c.cobro_estado == 'pagado' %} automáticamente al recibir el pago CoDi{% endif %}.
+  <div class="ag-ok">✓ {{ voc.cita|capitalize }} confirmada{% if c.cobro_estado == 'pagado' %} automáticamente al recibir el pago CoDi{% endif %}.
     {% if c.cobro_id %}<a href="/o/{{ org.id }}/cobros/{{ c.cobro_id }}">Ver cobro y comprobante</a>{% endif %}</div>
   {% elif c.cobro_id %}
   <p class="tenue"><a href="/o/{{ org.id }}/cobros/{{ c.cobro_id }}">Ver cobro CoDi</a></p>
@@ -263,21 +182,22 @@ dialog.ag-dlg { width: min(560px, calc(100vw - 28px)); }
     <form method="post" action="/o/{{ org.id }}/agenda/{{ c.id }}/completar?csrf={{ sesion.csrf }}&vista={{ vista }}">
       <button class="btn btn-chico">✔ Marcar completada</button>
     </form>
-    <form method="post" action="/o/{{ org.id }}/agenda/{{ c.id }}/cancelar?csrf={{ sesion.csrf }}&vista={{ vista }}" data-confirmar="¿Cancelar la {{ v.cita }} de {{ c.cliente }}?">
-      <button class="btn btn-chico btn-peligro">Cancelar {{ v.cita }}</button>
+    <form method="post" action="/o/{{ org.id }}/agenda/{{ c.id }}/cancelar?csrf={{ sesion.csrf }}&vista={{ vista }}" data-confirmar="¿Cancelar la {{ voc.cita }} de {{ c.cliente }}?">
+      <button class="btn btn-chico btn-peligro">Cancelar {{ voc.cita }}</button>
     </form>
     {% endif %}
     <button type="button" class="btn btn-chico" data-cerrar style="margin-left:auto">Cerrar</button>
+  </div>
   </div>
 </dialog>
 {% endfor %}{% endfor %}
 </div>{# /agenda-vivo #}
 
 {# Cobrar con CoDi #}
-<dialog class="ag-dlg" id="ag-cobro">
+<dialog class="ag-dlg" id="ag-cobro" aria-labelledby="ag-cobro-t">
   <form id="ag-cobro-form">
     <div class="ag-dlg-cabeza">
-      <div><span class="chip chip-acento">⌁ CoDi</span><h3>Cobrar anticipo</h3><small id="ag-cobro-concepto"></small></div>
+      <div><span class="chip chip-acento">⌁ CoDi</span><h3 id="ag-cobro-t">Cobrar anticipo</h3><small id="ag-cobro-concepto"></small></div>
       <button type="button" class="ag-x" data-cerrar aria-label="Cerrar">✕</button>
     </div>
     <div class="canales ag-montos" id="ag-montos">
@@ -293,7 +213,7 @@ dialog.ag-dlg { width: min(560px, calc(100vw - 28px)); }
       <input type="tel" name="telefono" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="55 1234 5678">
       <small>Escríbelo en este momento: Mistique no usa teléfonos guardados.</small>
     </label>
-    {% if org.modo_demo %}<p class="tenue" style="font-size:.8rem; margin:12px 0 0">Modo demo: CoDi cobrará {{ tope_demo|pesos }}; la {{ v.cita }} se confirma igual.</p>{% endif %}
+    {% if org.modo_demo %}<p class="tenue" style="font-size:.8rem; margin:12px 0 0">Modo demo: CoDi cobrará {{ tope_demo|pesos }}; la {{ voc.cita }} se confirma igual.</p>{% endif %}
     <div class="alerta mal oculto" id="ag-cobro-error"></div>
     <div class="ag-pie">
       <button type="button" class="btn" data-cerrar>Cancelar</button>
@@ -303,201 +223,85 @@ dialog.ag-dlg { width: min(560px, calc(100vw - 28px)); }
 </dialog>
 
 {# Nueva cita #}
-<dialog class="ag-dlg" id="ag-nueva">
+<dialog class="ag-dlg" id="ag-nueva" aria-labelledby="ag-nueva-t">
   <form id="ag-nueva-form" method="post" action="/o/{{ org.id }}/agenda?csrf={{ sesion.csrf }}&vista={{ vista }}" class="form-pila">
-    <div class="ag-dlg-cabeza">
-      <div><span class="chip chip-por_pagar">Nace por pagar</span><h3>Nueva {{ v.cita }}</h3></div>
+    <div class="ag-dlg-cabeza e-por_pagar">
+      <div>
+        <p class="ag-prompt" aria-hidden="true"><span class="ps1">~/mistique</span> <span class="ps2">$</span> ./agendar --cobro=codi</p>
+        <h3 id="ag-nueva-t">Nueva {{ voc.cita }}</h3>
+        <small>Tres pasos. <span class="chip chip-por_pagar">Nace por pagar</span> y se confirma sola al entrar el pago CoDi.</small>
+      </div>
       <button type="button" class="ag-x" data-cerrar aria-label="Cerrar">✕</button>
     </div>
     {% if not servicios %}<div class="alerta">No hay servicios con duración. Agrega uno con minutos &gt; 0 para poder agendar.</div>{% endif %}
     {% if not clientes %}<div class="alerta">Aún no hay {{ giro.clientes|lower }}. <a href="/o/{{ org.id }}/clientes">Agrega el primero</a>.</div>{% endif %}
-    <label>{{ giro.cliente|capitalize }}
-      <select name="cliente_id" required>
-        <option value="">Elige un {{ giro.cliente }}…</option>
-        {% for c in clientes %}<option value="{{ c.id }}">{{ c.nombre }}{% if c.grupo %} · {{ c.grupo }}{% endif %}</option>{% endfor %}
-      </select>
-    </label>
-    <label>Servicio
-      <select name="servicio_id" required>
-        {% for s in servicios %}<option value="{{ s.id }}" data-dur="{{ s.duracion_min }}" data-precio="{{ s.precio_c }}">{{ s.nombre }} · {{ s.duracion_min }} min · {{ s.precio_c|pesos }}</option>{% endfor %}
-      </select>
-    </label>
-    <label>{{ giro.personal }}
-      <select name="personal_id" required>
-        {% for p in personal %}<option value="{{ p.id }}">{{ p.nombre }}{% if p.especialidad %} · {{ p.especialidad }}{% endif %}</option>{% endfor %}
-      </select>
-    </label>
-    <div class="form-fila">
-      <label>Fecha <input type="date" name="fecha" value="{{ dia }}" required style="color-scheme: dark"></label>
-      <label>Hora <input type="time" name="hora" value="{{ hora_sugerida }}" step="300" required style="color-scheme: dark"></label>
-      <label>{{ v.sala }} <input name="sala" list="ag-salas" maxlength="60" placeholder="{{ v.sala_ejemplo }}"></label>
-    </div>
+
+    <fieldset class="ag-paso">
+      <b aria-hidden="true">1</b>
+      <legend>¿Para quién?</legend>
+      <div>
+        <label>{{ giro.cliente|capitalize }}
+          <select name="cliente_id" required>
+            <option value="">Elige un {{ giro.cliente }}…</option>
+            {% for c in clientes %}<option value="{{ c.id }}" data-nombre="{{ c.nombre }}">{{ c.nombre }}{% if c.grupo %} · {{ c.grupo }}{% endif %}</option>{% endfor %}
+          </select>
+        </label>
+      </div>
+    </fieldset>
+
+    <fieldset class="ag-paso">
+      <b aria-hidden="true">2</b>
+      <legend>¿Qué y con quién?</legend>
+      <div class="ag-dos">
+        <label>Servicio
+          <select name="servicio_id" required>
+            {% for s in servicios %}<option value="{{ s.id }}" data-dur="{{ s.duracion_min }}" data-precio="{{ s.precio_c }}" data-nombre="{{ s.nombre }}">{{ s.nombre }} · {{ s.duracion_min }} min · {{ s.precio_c|pesos }}</option>{% endfor %}
+          </select>
+        </label>
+        <label>{{ giro.personal }}
+          <select name="personal_id" required>
+            {% for p in personal %}<option value="{{ p.id }}" data-nombre="{{ p.nombre }}">{{ p.nombre }}{% if p.especialidad %} · {{ p.especialidad }}{% endif %}</option>{% endfor %}
+          </select>
+        </label>
+      </div>
+    </fieldset>
+
+    <fieldset class="ag-paso">
+      <b aria-hidden="true">3</b>
+      <legend>¿Cuándo y dónde?</legend>
+      <div class="ag-tres">
+        <label>Fecha <input type="date" name="fecha" value="{{ dia }}" required></label>
+        <label>Hora <input type="time" name="hora" value="{{ hora_sugerida }}" step="300" required></label>
+        <label>{{ voc.sala }} <input name="sala" list="ag-salas" maxlength="60" placeholder="{{ voc.sala_ejemplo }}"></label>
+      </div>
+      <div>
+        <label>Notas (opcional) <input name="notas" maxlength="300" placeholder="Motivo, indicaciones…"></label>
+      </div>
+    </fieldset>
     <datalist id="ag-salas">{% for s in salas %}<option value="{{ s }}">{% endfor %}</datalist>
-    <label>Notas (opcional) <input name="notas" maxlength="300" placeholder="Motivo, indicaciones…"></label>
-    <p class="ag-resumen" id="ag-resumen"></p>
-    <div class="alerta mal oculto" id="ag-nueva-error"></div>
+
+    <div class="ag-previa" aria-live="polite">
+      <div id="ag-previa" class="oculto" data-sin="{{ giro.cliente|capitalize }} por elegir">
+        <span class="ag-previa-t">// así quedará en la agenda</span>
+        <div class="ag-previa-tarjeta e-por_pagar">
+          <strong data-p="cliente"></strong>
+          <i class="ag-marca">◔ por pagar</i>
+          <span class="ag-b-hora" data-p="hora"></span>
+          <span class="ag-monto" data-p="monto"></span>
+          <span class="tenue" data-p="detalle"></span>
+        </div>
+      </div>
+      <p class="ag-resumen" id="ag-resumen"></p>
+    </div>
+    <div class="alerta mal oculto" id="ag-nueva-error" role="alert"></div>
     <div class="ag-pie">
       <button type="button" class="btn" data-cerrar>Cancelar</button>
-      <button class="btn btn-acento" {% if not servicios or not clientes %}disabled{% endif %}>Agendar {{ v.cita }}</button>
+      <button class="btn btn-acento" {% if not servicios or not clientes %}disabled{% endif %}>Agendar {{ voc.cita }}</button>
     </div>
   </form>
 </dialog>
 {% endblock %}
 
 {% block scripts %}
-<script>
-document.addEventListener('DOMContentLoaded', () => {
-  const M = window.Mistique;
-  const org = document.body.dataset.org;
-  const $ = (s, r = document) => r.querySelector(s);
-  const dlgCobro = $('#ag-cobro'), dlgNueva = $('#ag-nueva');
-  const formNueva = $('#ag-nueva-form'), formCobro = $('#ag-cobro-form');
-  const hhmm = (m) => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
-
-  // Modo lista (escritorio), recordado entre visitas.
-  if (localStorage.getItem('ag-lista') === '1') document.body.classList.add('ag-modo-lista');
-
-  // ---- Nueva cita ----
-  function resumen() {
-    const op = formNueva.servicio_id.selectedOptions[0];
-    const [h, m] = (formNueva.hora.value || '').split(':').map(Number);
-    if (!op || isNaN(h)) { $('#ag-resumen').textContent = ''; return; }
-    const fin = h * 60 + m + Number(op.dataset.dur);
-    $('#ag-resumen').innerHTML = `Termina a las <b>${hhmm(fin)}</b> · <b>${M.pesos(Number(op.dataset.precio))}</b> por pagar con CoDi`;
-  }
-  function abrirNueva(pre = {}) {
-    $('#ag-nueva-error').classList.add('oculto');
-    if (pre.personal) formNueva.personal_id.value = pre.personal;
-    if (pre.fecha) formNueva.fecha.value = pre.fecha;
-    if (pre.hora) formNueva.hora.value = pre.hora;
-    resumen();
-    dlgNueva.showModal();
-    formNueva.cliente_id.focus();
-  }
-  formNueva.addEventListener('input', resumen);
-  formNueva.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const btn = formNueva.querySelector('.btn-acento');
-    btn.disabled = true;
-    try {
-      const r = await fetch(formNueva.action, {
-        method: 'POST',
-        headers: { 'Accept': 'application/json', 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF': M.csrf },
-        body: new URLSearchParams(new FormData(formNueva)),
-      });
-      const j = await r.json().catch(() => ({ ok: false, error: `Error ${r.status}` }));
-      if (j.ok) { location.href = j.url; return; }
-      const err = $('#ag-nueva-error');
-      err.textContent = j.error || 'No se pudo agendar';
-      err.classList.remove('oculto');
-    } finally { btn.disabled = false; }
-  });
-
-  // ---- Cobrar con CoDi ----
-  function abrirCobro(b) {
-    const monto = Number(b.dataset.monto);
-    dlgCobro.dataset.cita = b.dataset.cita || b.dataset.cobrar;
-    dlgCobro.dataset.monto = monto;
-    dlgCobro.dataset.nuevo = b.dataset.nuevo ? '1' : '';
-    $('#ag-cobro-concepto').textContent = b.dataset.concepto;
-    $('#ag-m-total').textContent = M.pesos(monto);
-    $('#ag-m-mitad').textContent = M.pesos(Math.ceil(monto / 2));
-    $('#ag-montos').classList.toggle('oculto', monto < 2);
-    formCobro.monto.value = 'total';
-    $('#ag-cobro-error').classList.add('oculto');
-    b.closest('dialog')?.close();
-    dlgCobro.showModal();
-  }
-  formCobro.addEventListener('change', () => {
-    const pn = formCobro.canal.value === 'pn';
-    $('#ag-tel').classList.toggle('oculto', !pn);
-    formCobro.telefono.required = pn;
-    if (pn) formCobro.telefono.focus();
-  });
-  formCobro.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const btn = $('#ag-cobro-ok');
-    const canal = formCobro.canal.value;
-    const total = Number(dlgCobro.dataset.monto);
-    const monto_c = formCobro.monto.value === 'mitad' ? Math.ceil(total / 2) : total;
-    const telefono = canal === 'pn' ? formCobro.telefono.value.replace(/\D/g, '') : '';
-    const err = $('#ag-cobro-error');
-    if (canal === 'pn' && telefono.replace(/^52(?=\d{10}$)/, '').length !== 10) {
-      err.textContent = 'El celular debe tener 10 dígitos.'; err.classList.remove('oculto'); return;
-    }
-    btn.disabled = true; btn.textContent = 'Creando cobro…';
-    try {
-      const r = await M.post(`/o/${org}/agenda/${dlgCobro.dataset.cita}/cobro`, { canal, telefono, monto_c, nuevo: !!dlgCobro.dataset.nuevo });
-      if (!r.ok) { err.textContent = r.error || 'No se pudo crear el cobro'; err.classList.remove('oculto'); return; }
-      if (r.canal === 'pn' && !r.existente) {
-        // Nos quedamos en la agenda: el bloque se pondrá verde en cuanto entre el pago.
-        M.aviso('📲 Notificación CoDi enviada al celular. La cita se confirmará sola al pagarse.', 'pago', 9000);
-        dlgCobro.close();
-        formCobro.telefono.value = '';
-        refrescar();
-      } else {
-        location.href = r.url;
-      }
-    } finally { btn.disabled = false; btn.textContent = 'Cobrar con CoDi'; }
-  });
-
-  // ---- Clics (delegados: el contenido en vivo se reemplaza) ----
-  document.addEventListener('click', (e) => {
-    const t = e.target;
-    const cerrar = t.closest('[data-cerrar]');
-    if (cerrar) { cerrar.closest('dialog')?.close(); return; }
-    const cobrar = t.closest('[data-cobrar]');
-    if (cobrar) { abrirCobro(cobrar); return; }
-    if (t.closest('[data-nueva]')) { abrirNueva(); return; }
-    if (t.closest('[data-modo-lista]')) {
-      const on = document.body.classList.toggle('ag-modo-lista');
-      localStorage.setItem('ag-lista', on ? '1' : '0');
-      return;
-    }
-    const bloque = t.closest('#agenda-vivo [data-cita]');
-    if (bloque) { document.getElementById('cita-' + bloque.dataset.cita)?.showModal(); return; }
-    const col = t.closest('.ag-col');
-    if (col && t === col) {
-      const cal = col.closest('.ag-cal');
-      const ppm = parseFloat(getComputedStyle(cal).getPropertyValue('--ppm')) || 1.6;
-      const y = e.clientY - col.getBoundingClientRect().top;
-      const min = Math.min(23 * 60 + 45, Number(cal.dataset.h0) * 60 + Math.floor(y / ppm / 15) * 15);
-      abrirNueva({ personal: col.dataset.personal, fecha: col.dataset.fecha, hora: hhmm(min) });
-    }
-  });
-  // Clic en el fondo del diálogo lo cierra.
-  document.addEventListener('click', (e) => { if (e.target.tagName === 'DIALOG') e.target.close(); });
-  document.addEventListener('submit', (e) => {
-    const msg = e.target.dataset?.confirmar;
-    if (msg && !confirm(msg)) e.preventDefault();
-  });
-
-  // ---- En vivo: al llegar un pago o un cambio de agenda, se repinta sin recargar ----
-  let espera = null, pendiente = false;
-  async function refrescar() {
-    if (document.querySelector('dialog[open]')) { pendiente = true; return; }
-    pendiente = false;
-    const vivo = document.getElementById('agenda-vivo');
-    const antes = {};
-    vivo.querySelectorAll('[data-cita][data-estado]').forEach((b) => { antes[b.dataset.cita] = b.dataset.estado; });
-    try {
-      const r = await fetch(location.href, { headers: { Accept: 'text/html' } });
-      if (!r.ok) return;
-      const doc = new DOMParser().parseFromString(await r.text(), 'text/html');
-      const nuevo = doc.getElementById('agenda-vivo');
-      if (!nuevo) return;
-      vivo.replaceWith(document.adoptNode(nuevo));
-      nuevo.querySelectorAll('[data-cita][data-estado]').forEach((b) => {
-        const a = antes[b.dataset.cita];
-        if (a && a !== b.dataset.estado) b.classList.add('recien');
-      });
-    } catch (_) { /* sin red: se intentará con el siguiente evento */ }
-  }
-  document.addEventListener('mistique:evento', (e) => {
-    if (['agenda', 'pago', 'cobro'].includes(e.detail?.tipo)) { clearTimeout(espera); espera = setTimeout(refrescar, 450); }
-  });
-  // Si llegó un evento con un diálogo abierto, repinta al cerrarlo.
-  document.addEventListener('close', () => { if (pendiente) setTimeout(refrescar, 50); }, true);
-});
-</script>
+<script src="/static/paginas/agenda.js?v={{ v }}" defer></script>
 {% endblock %}

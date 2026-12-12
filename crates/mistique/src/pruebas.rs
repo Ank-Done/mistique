@@ -26,11 +26,16 @@ pub fn config() -> Config {
         port: 0,
         cookie_secure: false,
         modo_local: false,
+        spei_directo: None,
     }
 }
 
 pub async fn estado() -> AppState {
-    let cfg = config();
+    estado_con(config()).await
+}
+
+/// Igual que `estado`, con una configuración a la medida (p. ej. el modo SPEI directo encendido).
+pub async fn estado_con(cfg: Config) -> AppState {
     let db = crate::conectar("sqlite::memory:").await.expect("db");
     crate::demo::sembrar(&db).await.expect("demo");
     crate::modulos::mapa::sembrar(&db).await.expect("mapa");

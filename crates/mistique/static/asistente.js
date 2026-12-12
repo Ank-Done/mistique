@@ -111,8 +111,17 @@
       const pct = Math.round((i / total) * 100);
       $('#asis-progreso span').style.width = pct + '%';
       $('#asis-progreso').setAttribute('aria-valuenow', pct);
-      $('#asis-paso').textContent = estado.paso === 'portada' ? '' : estado.paso === 'revision' ? 'Revisión' : `${Math.min(i, total - 1)} de ${total - 1}`;
+      const dos = (n) => String(n).padStart(2, '0');
+      const paso = $('#asis-paso');
+      paso.textContent = estado.paso === 'portada' ? '' : estado.paso === 'revision' ? 'revisión' : `${dos(Math.min(i, total - 1))}/${dos(total - 1)}`;
+      paso.setAttribute('aria-label', estado.paso === 'portada' ? '' : estado.paso === 'revision' ? 'Revisión' : `Pregunta ${Math.min(i, total - 1)} de ${total - 1}`);
+      // El prompt de terminal va armando el comando con lo que contestas.
+      const n = Object.keys(r).filter((k) => r[k] === true).length;
+      $('#asis-args').textContent = `--giro=${r.giro || '?'}${n ? ` --plugins=+${n}` : ''}${estado.paso === 'revision' ? ' --revisar' : ''}`;
     }
+    const reloj = $('#asis-reloj');
+    const hora = () => { if (reloj) reloj.textContent = new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false }); };
+    hora(); setInterval(hora, 30000);
 
     function acento() {
       const c = r.giro ? giro().color : '';
@@ -120,6 +129,7 @@
     }
 
     // Vista previa: los plugins se encienden conforme contestas (la decisión final es del servidor).
+    const prendidos = new Set(Object.keys(vacio).filter((k) => r[k] === true));
     function forma() {
       const caja = $('#asis-forma');
       if (estado.paso === 'portada' || estado.paso === 'revision') { caja.replaceChildren(); return; }
@@ -127,8 +137,12 @@
       const chips = datos.catalogo.filter((p) => !p.fijo).map((p) => {
         const preg = PREGUNTAS.find((q) => q.plugin === p.id);
         const v = preg ? r[preg.id] : null;
-        const cls = v === true ? 'on' : v === null && deGiro.has(p.id) && r.giro ? 'tal-vez' : '';
-        return el('span', { class: cls, title: CAT[p.id].descripcion }, `${p.icono} ${titulo(p.id)}`);
+        let cls = v === true ? 'on' : v === null && deGiro.has(p.id) && r.giro ? 'tal-vez' : '';
+        if (preg) {
+          if (v === true && !prendidos.has(preg.id)) { prendidos.add(preg.id); cls += ' recien'; }
+          if (v !== true) prendidos.delete(preg.id);
+        }
+        return el('span', { class: cls, title: CAT[p.id].descripcion }, el('i', { 'aria-hidden': 'true' }), `${p.icono} ${titulo(p.id)}`);
       });
       caja.replaceChildren(...chips);
     }
@@ -144,21 +158,25 @@
       if (paso === 'pensando') return pensando();
       if (paso === 'revision') return revision();
       const p = PREGUNTAS.find((q) => q.id === paso) || PREGUNTAS[0];
-      const cab = [el('p', { class: 'asis-eyebrow' }, p.ojo), el('h1', {}, p.titulo()), el('p', { class: 'asis-sub' }, p.sub())];
+      const num = visibles().findIndex((q) => q.id === p.id) + 1;
+      const enchufe = p.plugin ? el('span', { class: `asis-enchufe${r[p.id] === true ? ' on' : ''}` }, el('i', { 'aria-hidden': 'true' }), `${CAT[p.plugin]?.icono || ''} ${titulo(p.plugin)}`) : null;
+      const cab = [el('span', { class: 'asis-num', 'aria-hidden': 'true' }, String(num).padStart(2, '0')),
+        el('div', { class: 'asis-fila-ojo' }, el('p', { class: 'asis-eyebrow' }, `# ${p.ojo.toLowerCase()}`), enchufe),
+        el('h1', {}, p.titulo()), el('p', { class: 'asis-sub' }, p.sub())];
       const cuerpo = p.tipo === 'texto' ? texto(p) : p.tipo === 'giro' ? elegirGiro() : p.tipo === 'sino' ? sino(p) : opciones(p);
-      return el('section', { class: 'asis-pantalla' }, cab, cuerpo);
+      return el('section', { class: 'asis-pantalla asis-vineta' }, cab, cuerpo);
     }
 
     function portada() {
       const mini = [...datos.giros, OTRO].map((g, i) => el('span', { style: `--c:${g.color};--i:${i}`, title: g.nombre }, g.icono));
       return el('section', { class: 'asis-pantalla asis-portada' },
         el('div', { class: 'asis-sello', 'aria-hidden': 'true' }, marca()),
-        el('p', { class: 'asis-eyebrow' }, 'Crea tu Mistique'),
+        el('p', { class: 'asis-eyebrow' }, el('b', {}, '~/mistique'), ' ', el('i', {}, '$'), ' ./crear --tu-negocio'),
         el('h1', {}, 'Un sistema de cobro que ', el('em', {}, 'toma tu forma'), '.'),
         el('p', { class: 'asis-sub' }, 'Contesta unas preguntas rápidas y armamos tu sistema a la medida: sólo los plugins que tu negocio necesita, alrededor del mismo motor de cobro CoDi sin comisión por transacción.'),
         el('div', { class: 'asis-giros-mini', 'aria-hidden': 'true' }, mini),
         el('button', { class: 'btn btn-acento btn-grande', type: 'button', onclick: () => ir(PREGUNTAS[0].id) }, r.nombre ? 'Continuar donde me quedé →' : 'Empezar →'),
-        el('p', { class: 'tenue', style: 'margin-top:14px;font-size:.85rem' }, 'Toma un minuto. ', el('a', { href: '/entrar' }, '¿Ya tienes tu Mistique? Entra aquí')),
+        el('p', { class: 'asis-nota' }, 'Toma un minuto. ', el('a', { href: '/entrar' }, '¿Ya tienes tu Mistique? Entra aquí')),
       );
     }
 
@@ -174,14 +192,14 @@
     }
 
     function texto(p) {
-      const input = el('input', { name: p.id, maxlength: '80', required: true, autocomplete: 'organization', placeholder: 'Ej. Clínica Dental Sonrisa', value: r[p.id] || '' });
+      const input = el('input', { name: p.id, maxlength: '80', required: true, autocomplete: 'organization', placeholder: 'Ej. Clínica Dental Sonrisa', 'aria-label': 'Nombre de tu negocio', value: r[p.id] || '' });
       const error = el('div', { class: 'alerta mal asis-error', hidden: true, role: 'alert' });
       return el('form', { class: 'asis-texto', onsubmit: (e) => {
         e.preventDefault();
         const v = input.value.trim();
         if (!v) { error.textContent = 'Escribe el nombre de tu negocio.'; error.hidden = false; input.focus(); return; }
         r[p.id] = v; siguiente();
-      } }, input, el('button', { class: 'btn btn-acento btn-grande', type: 'submit' }, 'Continuar ↵'), error);
+      } }, el('label', { class: 'asis-campo' }, el('span', { 'aria-hidden': 'true' }, '>'), input), el('button', { class: 'btn btn-acento btn-grande', type: 'submit' }, 'Continuar ↵'), error);
     }
 
     function tarjeta({ ico, t, d, c, elegida, extra, i, n, onclick, sutil }) {
@@ -189,11 +207,16 @@
         n != null ? el('kbd', {}, String(n)) : null, el('span', { class: 'ico', 'aria-hidden': 'true' }, ico), el('strong', {}, t), d ? el('small', {}, d) : null, extra || null);
     }
 
-    function elegir(boton, fn) {
-      boton.closest('.asis-opciones')?.querySelectorAll('.asis-op').forEach((b) => { b.classList.remove('elegida'); b.setAttribute('aria-pressed', 'false'); });
+    // `enciende`: true si la respuesta prende un plugin (estallido + enchufe + chip del rack).
+    function elegir(boton, fn, enciende) {
+      const vineta = boton.closest('.asis-pantalla');
+      vineta?.querySelectorAll('.asis-op').forEach((b) => { b.classList.remove('elegida'); b.setAttribute('aria-pressed', 'false'); });
       boton.classList.add('elegida'); boton.setAttribute('aria-pressed', 'true');
-      fn(); guardar(); forma();
-      setTimeout(siguiente, reducido ? 0 : 260);
+      fn(); guardar(); forma(); progreso();
+      vineta?.querySelector('.asis-enchufe')?.classList.toggle('on', !!enciende);
+      vineta?.querySelector('.asis-estallido')?.remove();
+      if (enciende && !reducido) vineta?.append(el('span', { class: 'asis-estallido', 'aria-hidden': 'true' }, '¡ZAS!'));
+      setTimeout(siguiente, reducido ? 0 : enciende ? 760 : 260);
     }
 
     function elegirGiro() {
@@ -212,10 +235,10 @@
       const activa = el('span', { class: 'asis-activa' }, `Enciende: ${CAT[p.plugin]?.icono || ''} ${titulo(p.plugin)}`);
       return el('div', {},
         el('div', { class: 'asis-opciones dos' },
-          tarjeta({ ico: '✓', t: 'Sí', d: CAT[p.plugin]?.descripcion, i: 0, n: 1, elegida: v === true, extra: activa, onclick: (e) => elegir(e.currentTarget, () => { r[p.id] = true; }) }),
+          tarjeta({ ico: '✓', t: 'Sí', d: CAT[p.plugin]?.descripcion, i: 0, n: 1, elegida: v === true, extra: activa, onclick: (e) => elegir(e.currentTarget, () => { r[p.id] = true; }, true) }),
           tarjeta({ ico: '✕', t: 'No', d: 'Por ahora no; lo puedes encender después.', i: 1, n: 2, elegida: v === false, onclick: (e) => elegir(e.currentTarget, () => { r[p.id] = false; }) }),
         ),
-        el('div', { class: 'asis-opciones', style: 'margin-top:12px' },
+        el('div', { class: 'asis-opciones' },
           tarjeta({ ico: '?', t: 'No estoy seguro', d: 'Usa la forma típica de mi giro.', i: 2, n: 3, sutil: true, elegida: false, onclick: (e) => elegir(e.currentTarget, () => { r[p.id] = null; }) }),
         ),
       );
@@ -228,11 +251,22 @@
     }
 
     function pensando() {
+      const si = PREGUNTAS.filter((q) => q.plugin && r[q.id] === true).map((q) => titulo(q.plugin));
+      const linea = (i, ...h) => el('p', { style: `--i:${i}` }, ...h);
+      const lineas = [
+        linea(0, '$ ./tomar-forma ', el('b', {}, `--giro=${r.giro || 'otro'}`)),
+        linea(1, '› leyendo tus respuestas… ', el('span', { class: 'ok' }, 'ok')),
+        linea(2, '› motor CoDi (pey)… ', el('span', { class: 'ok' }, 'listo')),
+        ...si.slice(0, 5).map((t, i) => linea(3 + i, el('span', { class: 'ok' }, '+ '), t)),
+        linea(3 + Math.min(si.length, 5), '› armando tu forma', el('span', { class: 'asis-cursor' })),
+      ];
       const s = el('section', { class: 'asis-pantalla asis-pensando' },
-        el('div', { class: 'asis-orbe', 'aria-hidden': 'true' }),
+        el('div', { class: 'asis-term', 'aria-hidden': 'true' },
+          el('div', { class: 'asis-term-barra' }, el('i'), el('i'), el('i'), 'mistique — tomar-forma'),
+          el('div', { class: 'asis-term-cuerpo' }, lineas)),
         el('h1', {}, 'Mistique está leyendo tus respuestas…'),
         el('p', { class: 'asis-sub' }, `Buscando la forma ideal para ${r.nombre || 'tu negocio'}.`));
-      const espera = new Promise((ok) => setTimeout(ok, reducido ? 0 : 1100));
+      const espera = new Promise((ok) => setTimeout(ok, reducido ? 0 : 1500));
       Promise.all([pedirRecomendacion(), espera]).then(([rec]) => {
         if (estado.paso !== 'pensando') return;
         estado.revision = rec;
@@ -322,7 +356,7 @@
 
       const g = rec.giro;
       return el('section', { class: 'asis-pantalla' },
-        el('p', { class: 'asis-eyebrow' }, `Forma ${g.nombre}`),
+        el('p', { class: 'asis-eyebrow' }, `# forma ${g.nombre.toLowerCase()}`),
         el('h1', {}, `Ésta es la forma que elegimos para ${r.nombre}`),
         el('p', { class: 'asis-sub' }, 'Cada plugin explica por qué está aquí. Enciende o apaga lo que quieras; la base viene siempre.'),
         el('div', { class: 'asis-revision' },
@@ -392,6 +426,15 @@
       relojes.forEach(clearTimeout);
       piezas.forEach((p) => { p.classList.add('viva'); p.classList.remove('actual'); p._linea.classList.add('viva'); });
       rev.dataset.fase = '3';
+      const confeti = $('#rev-confeti', rev);
+      if (confeti && !reducido) {
+        for (let i = 0; i < 34; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const d = 160 + Math.random() * Math.min(innerWidth, 900) * 0.5;
+          confeti.append(el('i', { style: `--dx:${(Math.cos(a) * d).toFixed(0)}px;--dy:${(Math.sin(a) * d * 0.7 + 120).toFixed(0)}px;--r:${(Math.random() * 720 - 360).toFixed(0)}deg;--d:${(Math.random() * 0.25).toFixed(2)}s;--t:${(1.3 + Math.random() * 0.9).toFixed(2)}s` }));
+        }
+        setTimeout(() => confeti.replaceChildren(), 3200);
+      }
       const entrar = $('#rev-entrar', rev);
       if (entrar) entrar.focus({ preventScroll: true });
       if (!reducido) setTimeout(() => $('#rev-final', rev)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 500);

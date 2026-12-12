@@ -249,14 +249,17 @@ pub async fn cobro(State(st): State<AppState>, s: Sesion, Path((org, id)): Path<
         .fetch_all(&st.db)
         .await?;
     let folio: Option<String> = sqlx::query_scalar("SELECT folio FROM facturas WHERE cobro_id = ? ORDER BY id DESC LIMIT 1").bind(&c.id).fetch_optional(&st.db).await?;
-    web::render(&st, &s, Pagina::org(&o, "caja"), "cobro.html", context! { c, pagos, folio })
+    // `spei`: sólo en cobros del modo temporal SPEI directo (lo pinta `_pago_spei.html`).
+    let spei = crate::spei::contexto(&st, &c, true);
+    web::render(&st, &s, Pagina::org(&o, "caja"), "cobro.html", context! { c, pagos, folio, spei })
 }
 
 /// `GET /pantalla/{id}` — vista para el cliente (pantalla de mostrador / tablet en la mesa).
 pub async fn pantalla(State(st): State<AppState>, s: Sesion, Path(id): Path<String>) -> Result<Response, AppError> {
     let c = cobros::obtener(&st, &id).await?.ok_or(AppError::NoEncontrado)?;
     let o = web::org(&st, &c.org_id).await?;
-    web::render(&st, &s, Pagina::org(&o, "caja"), "pantalla.html", context! { c })
+    let spei = crate::spei::contexto(&st, &c, false);
+    web::render(&st, &s, Pagina::org(&o, "caja"), "pantalla.html", context! { c, spei })
 }
 
 /// `GET /o/{org}/cobros/{id}/estado`
@@ -266,11 +269,22 @@ pub async fn cobro_estado(State(st): State<AppState>, _s: Sesion, Path((org, id)
     Ok(web::json_ok(json!({ "estado": c.estado, "pagado_en": c.pagado_en, "folio": folio })))
 }
 
-/// `POST /o/{org}/cobros/{id}/conciliar` — pregunta a pey ahora mismo.
-pub async fn cobro_conciliar(State(st): State<AppState>, s: Sesion, Path((org, id)): Path<(String, String)>) -> Result<Response, AppError> {
+/// `POST /o/{org}/cobros/{id}/conciliar` — pregunta a pey ahora mismo. En un cobro del modo temporal
+/// SPEI directo, el cuerpo `{accion: "recibi" | "cep", rastreo, emisor, fecha}` confirma la
+/// transferencia en caja («Recibí la transferencia») o la comprueba en el CEP de Banxico.
+pub async fn cobro_conciliar(
+    State(st): State<AppState>,
+    s: Sesion,
+    Path((org, id)): Path<(String, String)>,
+    cuerpo: Option<axum::Json<crate::spei::Confirmacion>>,
+) -> Result<Response, AppError> {
     let c = cobros::obtener(&st, &id).await?.filter(|c| c.org_id == org).ok_or(AppError::NoEncontrado)?;
     if !st.permitir(&format!("conciliar:{}", s.sid), 30, 60) {
         return Ok(web::json_ok(json!({ "ok": false, "error": "Espera unos segundos" })));
+    }
+    if c.metodo == crate::spei::METODO {
+        let f = cuerpo.map(|j| j.0).unwrap_or_default();
+        return Ok(web::json_ok(crate::spei::confirmar(&st, &c, &f).await));
     }
     match cobros::conciliar_cobro(&st, &c).await {
         Ok(n) => Ok(web::json_ok(json!({ "ok": true, "nuevos": n }))),

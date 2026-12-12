@@ -1,42 +1,44 @@
 {% extends "base.html" %}
 {% block titulo %}Paga con CoDi{% endblock %}
 {% block clase_body %}pantalla-completa silencio{% endblock %}
-{% block cabeza %}<style>
-.contenido { padding: 0; } .barra { display: none; }
-.kiosco { min-height: 100vh; display: grid; place-items: center; text-align: center; padding: 24px; }
-.kiosco h1 { font-size: clamp(1.4rem, 3vw, 2.2rem); margin-bottom: 4px; }
-.kiosco .cobro-qr { width: min(420px, 80vw); border-radius: 28px; padding: 20px; }
-.kiosco-marca { display: inline-flex; align-items: center; gap: 10px; color: var(--tenue); margin-bottom: 10px; }
-.kiosco-marca svg { width: 30px; height: 30px; }
-.pasos { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; color: var(--tenue); margin-top: 22px; font-size: 1rem; padding: 0; list-style: none; }
-.pasos li { display: inline-flex; align-items: center; gap: 8px; animation: materializa .6s var(--ease-sale) backwards; animation-delay: calc(900ms + var(--i) * 140ms); }
-.pasos b { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--grad-marca); color: #fff; font-size: .9rem; }
-.es-pagado .sello { font-size: clamp(2.4rem, 8vw, 5rem); }
-.es-pagado .pasos { display: none; }
-.kiosco .recibo { max-width: 420px; }
-.kiosco .monto-grande { font-size: clamp(2.6rem, 7vw, 4.6rem); }
-</style>{% endblock %}
+{% block cabeza %}<link rel="stylesheet" href="/static/paginas/cobro.css?v={{ v }}">{% endblock %}
 {% block contenido %}
-<div class="kiosco {% if c.estado == 'pagado' %}es-pagado{% endif %}" id="kiosco" data-id="{{ c.id }}" data-estado="{{ c.estado }}">
-  <div>
-    <div class="kiosco-marca" aria-hidden="true">{% with mq = "-k" %}{% include "_marca.svg" %}{% endwith %}<span>{{ org.nombre }}</span></div>
-    <h1>{{ c.concepto }}</h1>
-    <div class="monto-grande">{{ c.monto_cobrado_c|pesos if c.monto_cobrado_c else "Monto libre" }}</div>
-    <div class="pagado-sello" aria-live="polite">
-      <div class="sello" id="sello">✓ ¡Pago recibido!</div>
-      <div class="recibo" role="group" aria-label="Comprobante">
-        <h3>{{ org.nombre }} · Comprobante CoDi</h3>
-        <dl><dt>Concepto</dt><dd>{{ c.concepto }}</dd><dt>Referencia</dt><dd class="mono">{{ c.num_ref }}</dd></dl>
-        <div class="entre"><span class="recibo-total">{{ c.monto_cobrado_c|pesos if c.monto_cobrado_c else "Pagado" }}</span><span>Gracias. Tu comprobante ya está listo.</span></div>
+<div class="kiosco cb {% if c.estado == 'pagado' %}es-pagado{% endif %}" id="kiosco" data-id="{{ c.id }}" data-estado="{{ c.estado }}">
+  <div class="kiosco-barra">
+    <div class="kiosco-marca"><span aria-hidden="true" style="display: contents">{% with mq = "-k" %}{% include "_marca.svg" %}{% endwith %}</span><span>{{ org.nombre }}</span></div>
+    <div class="kb-der" aria-hidden="true"><span><i class="kb-punto"></i>CoDi · pey</span><span class="kb-mod">sin comisión</span><span class="kb-mod" data-reloj></span></div>
+  </div>
+  <div class="kiosco-rejilla">
+    <div class="kiosco-info">
+      <p class="cb-prompt" aria-hidden="true"><span class="ps1">~/mistique</span> <span class="ps2">$</span> ./cobrar --canal=<b>qr</b> --ref=<b>{{ c.num_ref }}</b><span class="cb-cursor"></span></p>
+      <h1>{{ c.concepto }}</h1>
+      <div class="monto-grande">{{ c.monto_cobrado_c|pesos if c.monto_cobrado_c else "Monto libre" }}</div>
+      <div class="pagado-sello" aria-live="polite">
+        <div class="sello" id="sello"><svg class="sello-check" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="23"/><path d="M15 27l8 8 15-17"/></svg><span>¡Pago recibido!</span></div>
+        <div class="recibo" role="group" aria-label="Comprobante">
+          <div class="recibo-cab"><strong>{{ org.nombre }}</strong><span class="recibo-ok">✓ Pagado</span></div>
+          <h3>Comprobante CoDi</h3>
+          <dl><dt>Concepto</dt><dd>{{ c.concepto }}</dd><dt>Referencia</dt><dd class="mono">{{ c.num_ref }}</dd></dl>
+          <div class="entre recibo-pie"><div><small>Total</small><span class="recibo-total">{{ c.monto_cobrado_c|pesos if c.monto_cobrado_c else "Pagado" }}</span></div><p class="kiosco-gracias">Gracias. Tu comprobante ya está listo.</p></div>
+          <div class="recibo-barras" aria-hidden="true"></div>
+        </div>
+      </div>
+      <ol class="pasos"><li style="--i: 0"><b>1</b> Abre la app de tu banco</li><li style="--i: 1"><b>2</b> Elige CoDi / Cobro QR</li><li style="--i: 2"><b>3</b> Escanea y autoriza</li></ol>
+      <p class="pulso">Esperando tu pago…</p>
+      {% if spei %}{% include "_pago_spei.html" %}{% endif %}
+    </div>
+    <div class="kiosco-qr">
+      <div class="qr-escena">
+        <span class="orbita o1" aria-hidden="true"></span><span class="orbita o2" aria-hidden="true"></span><span class="orbita o3" aria-hidden="true"></span>
+        <span class="qr-globo" aria-hidden="true">¡Escanéame!</span>
+        <div class="cobro-qr" id="forma" role="img" aria-label="Código QR CoDi para pagar">{{ c.qr_string|qr_svg }}</div>
       </div>
     </div>
-    <div class="cobro-qr mt" id="forma" role="img" aria-label="Código QR CoDi para pagar">{{ c.qr_string|qr_svg }}</div>
-    <ol class="pasos"><li style="--i: 0"><b>1</b> Abre la app de tu banco</li><li style="--i: 1"><b>2</b> Elige CoDi / Cobro QR</li><li style="--i: 2"><b>3</b> Escanea y autoriza</li></ol>
-    <p class="pulso mt">Esperando tu pago</p>
   </div>
 </div>
 {% endblock %}
-{% block scripts %}<script>
+{% block scripts %}<script src="/static/paginas/cobro.js?v={{ v }}" defer></script>
+<script>
 (() => {
   const T = window.Transformacion;
   const k = document.getElementById('kiosco'), id = k.dataset.id;

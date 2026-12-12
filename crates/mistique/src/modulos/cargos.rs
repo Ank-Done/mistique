@@ -261,7 +261,7 @@ async fn lista(State(st): State<AppState>, s: Sesion, Path(org): Path<String>, Q
         Pagina::org(&o, "cargos"),
         "cargos.html",
         context! {
-            v, filas, k, pct, periodo, periodos, estado, recargables, clientes, aviso, hoy,
+            voc => v, filas, k, pct, periodo, periodos, estado, recargables, clientes, aviso, hoy,
             nombre_periodo => nombre_periodo(&periodo),
             es_actual => periodo == mes_actual,
             max_lote_demo => MAX_LOTE_DEMO,

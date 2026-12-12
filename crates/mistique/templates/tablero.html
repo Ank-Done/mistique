@@ -1,6 +1,27 @@
 {% extends "base.html" %}
 {% block titulo %}Tablero{% endblock %}
+{% block cabeza %}<link rel="stylesheet" href="/static/paginas/tablero.css?v={{ v }}">{% endblock %}
+{% block clase_body %}pag-tablero{% endblock %}
 {% block contenido %}
+<section class="t-hero" aria-label="Forma actual del negocio">
+  <div class="t-hero-txt">
+    <p class="t-prompt"><span class="t-ps1">~/mistique</span> <span class="t-ps2">$</span> ./tomar-forma --giro=<span id="t-giro">{{ giro.id }}</span><span class="t-cursor" aria-hidden="true"></span></p>
+    <p class="t-nombre" aria-hidden="true">{{ org.nombre }}</p>
+    <p class="t-lema">Mistique tomó la forma de <em>{{ giro.nombre }}</em>. {{ giro.lema }}</p>
+    <ul class="t-datos">
+      <li><b>0 %</b> de comisión de tarjeta</li>
+      <li><b>24/7</b> SPEI a tu CLABE</li>
+      <li><b>{{ nav|length - 1 }}</b> módulos en esta forma</li>
+    </ul>
+  </div>
+  <div class="t-escena" aria-hidden="true">
+    <span class="t-orbita"></span>
+    <span class="t-forma"><span class="t-forma-ico">{{ giro.icono }}</span></span>
+    <span class="t-estampa" id="t-estampa">¡PAGADO!</span>
+    <span class="t-globo"><span class="t-globo-k">forma:</span> {{ giro.nombre }}</span>
+  </div>
+</section>
+
 <div class="rejilla materializa" id="kpis">
   <div style="--i: 0" class="tarjeta kpi verde"><small>Cobrado hoy · CoDi</small><strong data-kpi="hoy">{{ k.cobrado_hoy|pesos }}</strong></div>
   <div style="--i: 1" class="tarjeta kpi"><small>Cobrado este mes</small><strong>{{ k.cobrado_mes|pesos }}</strong><small>{{ k.pagos_mes }} pago{{ "s" if k.pagos_mes != 1 }} confirmados</small></div>
@@ -9,38 +30,44 @@
 </div>
 
 <div class="rejilla-2 mt">
-  <section class="tarjeta">
+  <section class="tarjeta t-vivo">
     <div class="tarjeta-titulo"><h2>En vivo</h2><span class="chip chip-acento"><span class="pulso" style="color: var(--ok)"></span> escuchando pey</span></div>
-    <ul class="bitacora materializa" id="bitacora" aria-live="polite" aria-relevant="additions">
-      {% for b in bitacora %}<li class="t-{{ b.tipo }}" style="--i: {{ loop.index0 }}"><time>{{ b.ts|hora }}</time><span>{{ b.mensaje }}</span></li>{% else %}<li class="vacio">Aún no hay movimientos. Crea un cobro CoDi y míralo aparecer aquí.</li>{% endfor %}
-    </ul>
+    <div class="t-term">
+      <div class="t-term-barra" aria-hidden="true"><i></i><i></i><i></i><span>pey@codi: ~/mistique/{{ org.id }}</span></div>
+      <p class="t-term-cmd" aria-hidden="true"><span class="t-ps2">$</span> tail -f codi.log<span class="t-cursor"></span></p>
+      <ul class="bitacora materializa" id="bitacora" aria-live="polite" aria-relevant="additions" tabindex="0" aria-label="Bitácora en vivo">
+        {% for b in bitacora %}<li class="t-{{ b.tipo }}" style="--i: {{ loop.index0 }}"><time>{{ b.ts|hora }}</time><span>{{ b.mensaje }}</span></li>{% else %}<li class="vacio">Aún no hay movimientos. Crea un cobro CoDi y míralo aparecer aquí.</li>{% endfor %}
+      </ul>
+    </div>
   </section>
   <div>
-    <section class="tarjeta">
-      <h2><span aria-hidden="true">{{ giro.icono }}</span> Así usa CoDi {{ org.nombre }}</h2>
-      <p class="tenue" style="margin-top: 0">{{ giro.lema }}</p>
+    <section class="tarjeta t-codi">
+      <h2><span class="t-codi-ico" aria-hidden="true">{{ giro.icono }}</span> Así usa CoDi {{ org.nombre }}</h2>
+      <p class="tenue t-codi-lema">{{ giro.lema }}</p>
       <ul class="lista-codi">{% for t in giro.codi_aqui %}<li>{{ t }}</li>{% endfor %}</ul>
     </section>
-    <section class="tarjeta" id="semana">
+    <section class="tarjeta t-semana" id="semana">
       <h2>Últimos 7 días</h2>
       {% if semana %}
       {% set maximo = semana|map(attribute=1)|max %}
-      <div class="barras">{% for d in semana %}<div><small>{{ d[1]|pesos }}</small><span style="height: {{ (d[1] * 100 / (maximo or 1))|round|int }}%"></span>{{ d[0][8:10] }}/{{ d[0][5:7] }}</div>{% endfor %}</div>
+      <div class="barras">{% for d in semana %}<div><small>{{ d[1]|pesos }}</small><span style="--h: {{ (d[1] * 100 / (maximo or 1))|round|int }}"></span>{{ d[0][8:10] }}/{{ d[0][5:7] }}</div>{% endfor %}</div>
       {% else %}<p class="vacio">Las barras aparecen con el primer pago CoDi confirmado.</p>{% endif %}
     </section>
   </div>
 </div>
 
-<section class="mt">
+<section class="mt t-modulos">
+  <p class="t-kicker" aria-hidden="true">// ls ./modulos</p>
   <h2>Módulos de esta forma</h2>
   <div class="giros materializa">
     {% for m in nav %}{% if m.id != "tablero" %}
-    <a class="giro-tarjeta" style="--c: var(--acento); --i: {{ loop.index0 }}" href="/o/{{ org.id }}/{{ m.ruta }}"><span class="ico" aria-hidden="true">{{ m.icono }}</span><strong>{{ m.titulo }}</strong><small class="tenue">{{ m.descripcion }}</small></a>
+    <a class="giro-tarjeta" style="--c: var(--acento); --i: {{ loop.index0 }}" href="/o/{{ org.id }}/{{ m.ruta }}"><span class="ico" aria-hidden="true">{{ m.icono }}</span><strong>{{ m.titulo }}</strong><small class="tenue">{{ m.descripcion }}</small><span class="t-ir" aria-hidden="true">abrir →</span></a>
     {% endif %}{% endfor %}
   </div>
 </section>
 {% endblock %}
-{% block scripts %}<script>
+{% block scripts %}<script src="/static/paginas/tablero.js?v={{ v }}" defer></script>
+<script>
 (() => {
   const T = window.Transformacion, ul = document.getElementById('bitacora');
   // Refresco suave tras un pago: los KPI cuentan desde su valor actual al nuevo, las barras vuelven a crecer.

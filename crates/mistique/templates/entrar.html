@@ -1,39 +1,122 @@
 {% extends "publico.html" %}
 {% block titulo %}Entrar · Mistique{% endblock %}
+{% block clase_body %}pag-entrar{% endblock %}
 {% block cabeza %}<style>
-.entrada { display: grid; grid-template-columns: 1.1fr .9fr; gap: 40px; max-width: 1060px; width: 100%; align-items: center; }
-.entrada h1 { font-size: clamp(2.2rem, 5vw, 3.6rem); line-height: 1.02; margin-bottom: 14px; }
-.entrada h1 em { font-style: normal; background: linear-gradient(90deg, var(--azul-200), var(--azul-400) 30%, var(--carmesi-400) 65%, var(--carmesi-200), var(--azul-200)); -webkit-background-clip: text; background-clip: text; color: transparent; background-size: 200% 100%; animation: mover 7s ease-in-out 2 alternate; }
-@keyframes mover { to { background-position: 100% 0; } }
-.entrada .marca { font-size: 1.6rem; }
-.entrada .marca-logo, .entrada .marca-logo svg { width: 48px; height: 48px; }
-.formas { display: flex; gap: 8px; flex-wrap: wrap; margin: 18px 0; padding: 0; list-style: none; }
-.formas li { --c: var(--acento); display: inline-flex; gap: 6px; align-items: center; padding: 6px 12px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--c) 45%, var(--borde)); background: var(--panel); font-size: .85rem; color: var(--texto);
-  animation: materializa var(--dur-3) var(--ease-sale) backwards; animation-delay: calc(300ms + var(--i) * 90ms); }
-.formas li span { color: var(--c); }
-.entrada form { animation: materializa .7s var(--ease-sale) .15s backwards; }
-.entrada form::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; border-radius: var(--radio) var(--radio) 0 0; background: var(--grad-marca-h); }
-@media (max-width: 820px) { .entrada { grid-template-columns: minmax(0, 1fr); } }
+/* Entrada: el mismo escenario que la presentación (barra de estado, hero de cómic) + el formulario. */
+.pag-entrar main { display: flex; flex-direction: column; min-height: 100vh; }
+.e-barra { position: sticky; top: 0; z-index: 40; display: flex; align-items: center; gap: 14px; min-height: 44px; padding: 4px max(14px, env(safe-area-inset-right)) 4px max(14px, env(safe-area-inset-left));
+  font-family: var(--mono); font-size: .82rem; background: color-mix(in srgb, var(--fondo) 86%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  border-bottom: 2px solid var(--tinta); box-shadow: 0 2px 0 color-mix(in srgb, var(--azul-400) 35%, transparent); }
+.e-barra .marca { font-family: var(--mono); font-size: .9rem; gap: 8px; }
+.e-barra .marca-logo, .e-barra .marca-logo svg { width: 26px; height: 26px; }
+.e-barra .marca-texto { background: none; color: var(--blanco); filter: none; }
+.e-espacios { display: flex; gap: 4px; list-style: none; margin: 0; padding: 0; }
+.e-espacios a { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: 6px; text-decoration: none; color: var(--tenue); }
+.e-espacios b { display: inline-grid; place-items: center; min-width: 18px; height: 18px; border-radius: 4px; background: var(--panel-2); color: var(--azul-200); }
+.e-espacios a:hover, .e-espacios a[aria-current] { color: var(--blanco); background: color-mix(in srgb, var(--azul-400) 16%, transparent); }
+.e-espacios a[aria-current] b { background: var(--azul-400); color: var(--negro); }
+.e-der { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.e-mod { color: var(--tenue); padding: 2px 8px; border-left: 1px solid var(--borde); white-space: nowrap; }
+.e-mod i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 8px var(--ok); vertical-align: middle; margin-right: 4px; }
+
+.entrada { flex: 1; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: clamp(28px, 5vw, 72px); align-items: center;
+  width: 100%; max-width: 1240px; margin: 0 auto; padding: 40px 28px 56px; }
+.entrada .prompt { font-size: .95rem; margin-bottom: 18px; min-height: 1.5em; }
+.entrada h1 { font-size: clamp(2.3rem, 4.9vw, 4.2rem); line-height: .99; letter-spacing: -.025em; margin: 0 0 20px;
+  text-shadow: 3px 3px 0 var(--tinta), 6px 6px 0 color-mix(in srgb, var(--carmesi) 70%, transparent); }
+.entrada h1 em { filter: drop-shadow(3px 3px 0 var(--tinta)); }
+.entrada-sub { font-size: 1.08rem; max-width: 58ch; margin: 0 0 22px; opacity: .92; }
+.formas { display: flex; gap: 10px; flex-wrap: wrap; margin: 0 0 26px; padding: 0; list-style: none; }
+.formas li { --c: var(--acento); display: inline-flex; gap: 7px; align-items: center; padding: 5px 12px 5px 6px; border-radius: 999px; border: 2px solid var(--tinta); background: var(--panel-2); font-size: .86rem; font-weight: 600;
+  box-shadow: 3px 3px 0 color-mix(in srgb, var(--c) 70%, var(--tinta)); animation: materializa var(--dur-3) var(--ease-sale) backwards; animation-delay: calc(300ms + var(--i) * 90ms); }
+.formas li span { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--c); color: var(--negro); font-size: .9rem; }
+.entrada-datos { display: flex; flex-wrap: wrap; gap: 8px 22px; list-style: none; padding: 0; margin: 0; font-family: var(--mono); font-size: .84rem; color: var(--tenue); }
+.entrada-datos b { color: var(--blanco); font-size: 1.02rem; margin-right: 4px; }
+
+.acceso { position: relative; justify-self: center; width: 100%; max-width: 440px; }
+.acceso form { padding: 26px 24px 22px; border: 2px solid var(--tinta); border-radius: 16px; background: linear-gradient(180deg, var(--panel-2), var(--panel));
+  box-shadow: 8px 8px 0 color-mix(in srgb, var(--azul-400) 70%, var(--tinta)); animation: materializa .7s var(--ease-sale) .15s backwards; }
+.acceso form::before { content: ""; position: absolute; right: 0; top: 0; width: 50%; height: 46%; border-top-right-radius: 14px; pointer-events: none; opacity: .35;
+  background: radial-gradient(circle, var(--azul-400) 1.4px, transparent 1.7px) 0 0 / 10px 10px;
+  -webkit-mask: radial-gradient(120% 120% at 100% 0, #000, transparent 70%); mask: radial-gradient(120% 120% at 100% 0, #000, transparent 70%); }
+.acceso h2 { font-size: 1.9rem; font-weight: 800; margin: 0; text-shadow: 2px 2px 0 var(--tinta), 4px 4px 0 color-mix(in srgb, var(--carmesi) 70%, transparent); }
+.acceso label { font-family: var(--mono); }
+.acceso input { min-height: 46px; border: 2px solid var(--borde-campo); font-family: var(--fuente); font-size: 1rem; }
+.acceso .btn { min-height: 48px; }
+.acceso .estampa { position: absolute; right: -26px; top: -42px; z-index: 2; animation: estalla .8s var(--ease-resorte) .7s backwards; }
+.acceso .globo { position: absolute; left: -18px; bottom: -30px; z-index: 2; }
+.acceso .globo::after { content: ""; position: absolute; left: 30px; top: -13px; width: 18px; height: 13px; background: var(--blanco); clip-path: polygon(0 100%, 100% 100%, 30% 0); }
+.acceso-o { display: flex; align-items: center; gap: 10px; font-family: var(--mono); font-size: .78rem; color: var(--tenue); }
+.acceso-o::before, .acceso-o::after { content: ""; flex: 1; border-top: 2px dashed var(--borde); }
+@media (max-width: 1100px) { .e-espacios { display: none; } }
+@media (max-width: 900px) {
+  .entrada { grid-template-columns: minmax(0, 1fr); padding: 26px 18px 64px; gap: 44px; }
+  .acceso { order: -1; margin-top: 46px; }
+  .acceso .estampa { right: -6px; top: -50px; width: 88px; height: 88px; font-size: .8rem; }
+  .acceso .globo { left: 10px; }
+}
+@media (max-width: 560px) { .e-mod.e-codi { display: none; } .entrada h1 { text-shadow: 2px 2px 0 var(--tinta), 4px 4px 0 color-mix(in srgb, var(--carmesi) 70%, transparent); } }
 </style>{% endblock %}
 {% block contenido %}
-<div class="centro">
-  <div class="entrada">
-    <section>
-      <div class="marca" style="margin-bottom: 26px"><span class="marca-logo" aria-hidden="true">{% include "_marca.svg" %}</span><span class="marca-texto">Mistique</span></div>
-      <h1>Un sistema de cobro que <em>cambia de forma</em> según tu negocio.</h1>
-      <p class="tenue">Cobros CoDi sin comisión por transacción, con la API de pey. Dile a Mistique qué eres y se transforma: agenda para tu hospital, colegiaturas para tu escuela, mesas e inventario para tu restaurante.</p>
-      <ul class="formas" aria-label="Formas disponibles">{% for g in giros %}<li class="giro-{{ g.id }}" style="--c: {{ g.color }}; --i: {{ loop.index0 }}"><span aria-hidden="true">{{ g.icono }}</span> {{ g.nombre }}</li>{% endfor %}</ul>
-    </section>
-    <form class="tarjeta form-pila" method="post" action="/entrar">
+<header class="e-barra">
+  <a class="marca" href="/" aria-label="Mistique · inicio"><span class="marca-logo" aria-hidden="true">{% include "_marca.svg" %}</span><span class="marca-texto">mistique</span></a>
+  <ul class="e-espacios" aria-label="Accesos">
+    <li><a href="/entrar" aria-current="page"><b>1</b> entrar</a></li>
+    <li><a href="/crear"><b>2</b> crear</a></li>
+    <li><a href="/descargas"><b>3</b> descargar</a></li>
+  </ul>
+  <div class="e-der">
+    <span class="e-mod e-codi" aria-hidden="true"><i></i>CoDi · SPEI 24/7</span>
+    <span class="e-mod" aria-hidden="true" data-reloj>--:--</span>
+    <a class="btn btn-chico btn-acento" href="/crear">✨ Crea tu Mistique</a>
+  </div>
+</header>
+<div class="entrada">
+  <section aria-labelledby="entrada-titulo">
+    <p class="prompt" aria-hidden="true"><span class="ps1">~/mistique</span> <span class="ps2">$</span> <span data-comando>./entrar --giro={{ giros[0].id if giros else "hospital" }}</span><span class="cursor"></span></p>
+    <h1 id="entrada-titulo" class="titulo-comic">Un sistema de cobro que <em>cambia de forma</em> según tu negocio.</h1>
+    <p class="entrada-sub">Cobros CoDi sin comisión por transacción, con la API de pey. Dile a Mistique qué eres y se transforma: agenda para tu hospital, colegiaturas para tu escuela, mesas e inventario para tu restaurante.</p>
+    <ul class="formas" aria-label="Formas disponibles">{% for g in giros %}<li class="giro-{{ g.id }}" data-giro-id="{{ g.id }}" data-giro-nombre="{{ g.nombre }}" style="--c: {{ g.color }}; --i: {{ loop.index0 }}"><span aria-hidden="true">{{ g.icono }}</span> {{ g.nombre }}</li>{% endfor %}</ul>
+    <ul class="entrada-datos">
+      <li><b>0 %</b> de comisión de tarjeta por venta</li>
+      <li><b>24/7</b> el dinero llega por SPEI a tu CLABE</li>
+    </ul>
+  </section>
+  <div class="acceso">
+    <span class="estampa" aria-hidden="true">¡PAGADO!</span>
+    <form class="form-pila" method="post" action="/entrar">
+      <p class="kicker" aria-hidden="true">// acceso</p>
       <h2>Entrar</h2>
-      {% if error %}<div class="alerta mal">Usuario o clave incorrectos.</div>{% endif %}
+      {% if error %}<div class="alerta mal" role="alert">Usuario o clave incorrectos.</div>{% endif %}
       <label>Usuario <input name="usuario" autocomplete="username" required value="{{ demo_usuario }}"></label>
       <label>Clave <input name="clave" type="password" autocomplete="current-password" required></label>
       <input type="hidden" name="siguiente" value="{{ siguiente }}">
-      <button class="btn btn-acento" type="submit">Entrar a la demo</button>
+      <button class="btn btn-grande btn-acento" type="submit">Entrar a la demo</button>
       <small>Jurado del Hackatón México 2026: las credenciales de prueba vienen en la postulación.</small>
+      <span class="acceso-o" aria-hidden="true">o</span>
       <a class="btn" href="/crear">✨ Crea tu Mistique — sin cuenta, en un minuto</a>
     </form>
+    <span class="globo" aria-hidden="true"><span class="globo-k">forma:</span> <span data-forma>{{ giros[0].nombre if giros else "Hospital" }}</span></span>
   </div>
 </div>
 {% endblock %}
+{% block scripts %}<script>
+(() => {
+  // Reloj de la barra (hora de Ciudad de México) y prompt que recorre los giros, como en la presentación.
+  const reloj = document.querySelector('[data-reloj]');
+  const hora = () => { reloj.textContent = new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Mexico_City' }); };
+  hora(); setInterval(hora, 20000);
+  const giros = [...document.querySelectorAll('[data-giro-id]')], cmd = document.querySelector('[data-comando]'), forma = document.querySelector('[data-forma]');
+  if (giros.length < 2 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  let i = 0, t;
+  const escribir = (texto, n = 0) => { cmd.textContent = texto.slice(0, n); if (n < texto.length) t = setTimeout(() => escribir(texto, n + 1), 38); };
+  setInterval(() => {
+    if (document.hidden) return;
+    i = (i + 1) % giros.length; clearTimeout(t);
+    const g = giros[i];
+    escribir('./entrar --giro=' + g.dataset.giroId, 9);
+    forma.textContent = g.dataset.giroNombre;
+    document.body.style.setProperty('--acento', getComputedStyle(g).getPropertyValue('--c').trim());
+  }, 3200);
+})();
+</script>{% endblock %}

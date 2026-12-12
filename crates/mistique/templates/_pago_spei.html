@@ -1,0 +1,122 @@
+{# Modo temporal «SPEI directo» (src/spei.rs). Se incluye en cobro.html y pantalla.html con
+   {% if spei %}{% include "_pago_spei.html" %}{% endif %}. Variable `spei`: datos de la cuenta, monto,
+   concepto, referencia y, en caja (`spei.confirmable`), el formulario «Recibí la transferencia».
+   No es CoDi: no hay QR ni notificación; el cliente transfiere desde la app de su banco. #}
+{% if spei %}
+<style>
+/* Mientras el cobro es por transferencia, el QR / la notificación CoDi de la página no aplican. */
+:is(#cobro, #kiosco):has(.spei-pago) :is(.cobro-qr, .qr-escena, .kiosco-qr, .cobro-instr, .forma-pendiente:not(.spei-pago), .pasos, .cobro-estado > .pulso) { display: none; }
+.spei-pago { max-width: 460px; margin: 14px auto; padding: 16px 18px; text-align: left; border-radius: var(--radio, 16px); border: 1px solid var(--borde, #26325E); background: var(--panel-2, #151D3A); color: var(--texto, #F5F7FF); }
+.spei-etiqueta { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: .78rem; font-weight: 700; letter-spacing: .02em; color: var(--aviso, #FFC24B); border: 1px solid color-mix(in srgb, var(--aviso, #FFC24B) 50%, transparent); background: color-mix(in srgb, var(--aviso, #FFC24B) 10%, transparent); }
+.spei-pago p { margin: 10px 0; }
+.spei-datos { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; align-items: center; margin: 12px 0; }
+.spei-datos dt { color: var(--tenue, #A6B0D4); font-size: .85rem; }
+.spei-datos dd { margin: 0; font-weight: 650; overflow-wrap: anywhere; display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+.spei-clave { font-family: var(--mono, monospace); font-size: 1.05rem; letter-spacing: .04em; }
+.spei-monto { font-family: var(--display, inherit); font-size: 1.35rem; color: var(--acento, #4D7CFF); }
+.spei-copiar { font: inherit; font-size: .8rem; padding: 4px 10px; min-height: 30px; border-radius: 9px; cursor: pointer; color: var(--texto, #F5F7FF); background: transparent; border: 1px solid var(--borde-campo, #56679E); }
+.spei-copiar:hover, .spei-copiar:focus-visible { border-color: var(--acento, #4D7CFF); }
+.spei-copiar.listo { color: var(--ok, #2EDB8F); border-color: var(--ok, #2EDB8F); }
+.spei-nota { font-size: .85rem; color: var(--tenue, #A6B0D4); }
+.spei-confirmar { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--borde, #26325E); display: grid; gap: 10px; }
+.spei-confirmar h3 { margin: 0; font-size: 1rem; }
+.spei-confirmar .spei-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.spei-confirmar input, .spei-confirmar select { width: 100%; box-sizing: border-box; }
+.spei-acciones { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.spei-recibi { font: inherit; font-weight: 700; padding: 10px 16px; min-height: 42px; border-radius: 11px; cursor: pointer; border: 1px solid var(--acento, #4D7CFF); background: var(--acento, #4D7CFF); color: var(--sobre-acento, #04050A); }
+.spei-recibi[disabled], .spei-copiar[disabled] { opacity: .55; cursor: progress; }
+.spei-pagado { display: none; max-width: 460px; margin: 12px auto 0; padding: 10px 14px; text-align: left; font-size: .9rem; border-radius: var(--radio-chico, 10px); border: 1px solid var(--borde, #26325E); color: var(--texto, #F5F7FF); }
+.es-pagado .spei-pagado { display: block; }
+.es-pagado .spei-pago { display: none; }
+.spei-verificado { color: var(--ok, #2EDB8F); font-weight: 700; }
+.spei-pagado a, .spei-pago a { color: var(--acento, #4D7CFF); }
+.kiosco .spei-pago { max-width: 520px; font-size: 1.05rem; }
+</style>
+
+<div class="spei-pago forma-pendiente" id="spei-pago" data-cobro="{{ c.id }}" data-org="{{ c.org_id }}" role="group" aria-labelledby="spei-titulo">
+  <span class="spei-etiqueta" id="spei-titulo">{{ spei.etiqueta }}</span>
+  {% if spei.activo %}
+  <p>Desde la app de tu banco, haz una <strong>transferencia SPEI</strong> con estos datos, tal cual:</p>
+  <dl class="spei-datos">
+    {% if spei.titular %}<dt>Beneficiario</dt><dd>{{ spei.titular }}</dd>{% endif %}
+    {% if spei.banco %}<dt>Banco</dt><dd>{{ spei.banco }}</dd>{% endif %}
+    <dt>CLABE</dt><dd><span class="spei-clave">{{ spei.clabe }}</span> <button class="spei-copiar" type="button" data-copiar="{{ spei.clabe }}" aria-label="Copiar CLABE">Copiar</button></dd>
+    <dt>Monto exacto</dt><dd><span class="spei-monto">{{ spei.monto }}</span> <button class="spei-copiar" type="button" data-copiar="{{ spei.monto_plano }}" aria-label="Copiar monto">Copiar</button></dd>
+    <dt>Concepto</dt><dd><span>{{ spei.concepto }}</span> <button class="spei-copiar" type="button" data-copiar="{{ spei.concepto }}" aria-label="Copiar concepto">Copiar</button></dd>
+    <dt>Referencia numérica</dt><dd><span class="spei-clave">{{ spei.referencia }}</span> <button class="spei-copiar" type="button" data-copiar="{{ spei.referencia }}" aria-label="Copiar referencia">Copiar</button></dd>
+  </dl>
+  <p class="spei-nota">Escribe la referencia de 7 dígitos: con ella identificamos tu pago. Al terminar, muestra o comparte tu comprobante; la caja confirma la transferencia. Este medio es temporal y no es CoDi.</p>
+  {% else %}
+  <p class="spei-nota">El pago por transferencia ya no está disponible para cobros nuevos. Referencia de este cobro: <span class="spei-clave">{{ spei.referencia }}</span>.</p>
+  {% endif %}
+
+  {% if spei.confirmable and spei.pendiente %}
+  <form class="spei-confirmar" id="spei-confirmar" autocomplete="off">
+    <h3>¿Ya llegó la transferencia?</h3>
+    <div class="spei-campos">
+      <label>Clave de rastreo (opcional)
+        <input name="rastreo" maxlength="30" inputmode="text" placeholder="Viene en el comprobante del cliente">
+      </label>
+      <label>Banco del cliente (para el CEP)
+        <select name="emisor">
+          <option value="">No lo sé</option>
+          {% for b in spei.bancos %}<option value="{{ b[0] }}">{{ b[1] }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Fecha de la transferencia
+        <input name="fecha" type="date" value="{{ spei.hoy }}" max="{{ spei.hoy }}">
+      </label>
+    </div>
+    <div class="spei-acciones">
+      <button class="spei-recibi" type="submit" data-accion="recibi">Recibí la transferencia</button>
+      <button class="spei-copiar" type="submit" data-accion="cep">Verificar con CEP de Banxico</button>
+    </div>
+    <p class="spei-nota">«Recibí la transferencia» registra el pago bajo tu responsabilidad: revisa antes el depósito en tu banca. Con el banco del cliente, Mistique consulta el <a href="{{ spei.url_cep }}" target="_blank" rel="noopener">CEP de Banxico</a>; si Banxico lo confirma, el pago queda como «Verificado con CEP de Banxico».</p>
+  </form>
+  {% endif %}
+</div>
+
+<div class="spei-pagado" id="spei-pagado">
+  Pagado por <strong>transferencia SPEI</strong> (temporal, no CoDi) · referencia <span class="spei-clave">{{ spei.referencia }}</span>{% if spei.rastreo %} · clave de rastreo <span class="spei-clave">{{ spei.rastreo }}</span>{% endif %}<br>
+  {% if spei.cep_verificado %}<span class="spei-verificado">✓ Verificado con CEP de Banxico</span>
+  {% else %}Confirmado en caja. {% if spei.confirmable %}Puedes comprobarlo en el <a href="{{ spei.url_cep }}" target="_blank" rel="noopener">CEP de Banxico</a>.{% endif %}{% endif %}
+</div>
+
+<script>
+(() => {
+  const caja = document.getElementById('spei-pago');
+  if (!caja) return;
+  const copiar = async (texto) => {
+    try { await navigator.clipboard.writeText(texto); return true; } catch {
+      const t = document.createElement('textarea'); t.value = texto; t.style.position = 'fixed'; t.style.opacity = '0';
+      document.body.appendChild(t); t.select();
+      let ok = false; try { ok = document.execCommand('copy'); } catch {}
+      t.remove(); return ok;
+    }
+  };
+  caja.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-copiar]');
+    if (!b) return;
+    if (await copiar(b.dataset.copiar)) {
+      const antes = b.textContent; b.textContent = 'Copiado'; b.classList.add('listo');
+      setTimeout(() => { b.textContent = antes; b.classList.remove('listo'); }, 1600);
+    }
+  });
+  const forma = document.getElementById('spei-confirmar');
+  forma?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const accion = e.submitter?.dataset.accion || 'recibi';
+    const d = new FormData(forma);
+    if (accion === 'recibi' && !confirm('¿Confirmas que la transferencia ya está en tu cuenta? Se registrará el pago y se emitirá el comprobante.')) return;
+    const botones = forma.querySelectorAll('button'); botones.forEach((b) => { b.disabled = true; });
+    const avisar = (t, tipo) => (window.Mistique?.aviso ? Mistique.aviso(t, tipo, 9000) : alert(t));
+    try {
+      const r = await Mistique.post(`/o/${caja.dataset.org}/cobros/${caja.dataset.cobro}/conciliar`, { accion, rastreo: d.get('rastreo') || '', emisor: d.get('emisor') || '', fecha: d.get('fecha') || '' });
+      if (r.ok) { avisar(r.mensaje || 'Pago registrado', 'info'); setTimeout(() => location.reload(), 900); return; }
+      avisar(r.error || 'No se pudo confirmar', 'error');
+    } catch { avisar('No se pudo confirmar. Revisa tu conexión.', 'error'); }
+    botones.forEach((b) => { b.disabled = false; });
+  });
+})();
+</script>
+{% endif %}

@@ -49,6 +49,17 @@ pub async fn emitir_por_cobro(st: &AppState, c: &Cobro, transaction_id: &str) ->
         .unwrap_or(c.monto_cobrado_c);
     // El comprobante ampara el concepto completo; en modo demo se cobra el tope por CoDi.
     let importe = if c.monto_c > 0 { c.monto_c } else { monto };
+    // Referencia del comprobante: la de pey, o la de la transferencia en el modo temporal SPEI directo.
+    let referencia = if c.metodo == crate::spei::METODO {
+        format!(
+            "SPEI ref. {} · {}{}",
+            c.num_ref,
+            if c.spei_rastreo.is_empty() { "sin clave de rastreo".to_string() } else { format!("rastreo {}", c.spei_rastreo) },
+            if c.spei_cep == "verificado" { " · CEP Banxico verificado" } else { "" }
+        )
+    } else {
+        format!("{} · {}", if c.pey_id.is_empty() { "—" } else { &c.pey_id }, transaction_id)
+    };
     sqlx::query("INSERT INTO facturas (org_id, folio, cobro_id, cliente_nombre, cliente_rfc, cliente_email, concepto, monto_c, referencia, emitida) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
         .bind(&c.org_id)
         .bind(&folio)
@@ -58,7 +69,7 @@ pub async fn emitir_por_cobro(st: &AppState, c: &Cobro, transaction_id: &str) ->
         .bind(email)
         .bind(&c.concepto)
         .bind(importe)
-        .bind(format!("{} · {}", if c.pey_id.is_empty() { "—" } else { &c.pey_id }, transaction_id))
+        .bind(referencia)
         .bind(util::ahora_iso())
         .execute(&st.db)
         .await?;
@@ -87,6 +98,10 @@ pub async fn pdf(State(st): State<AppState>, _s: Sesion, Path((org, archivo)): P
         .await?
         .ok_or(AppError::NoEncontrado)?;
     let o = web::org(&st, &org).await?;
+    let metodo: Option<String> = match &f.cobro_id {
+        Some(id) => sqlx::query_scalar("SELECT metodo FROM cobros WHERE id = ?").bind(id).fetch_optional(&st.db).await?,
+        None => None,
+    };
     let monto = util::decimal(f.monto_c);
     let doc = InvoiceDoc {
         folio: f.folio.clone(),
@@ -99,7 +114,7 @@ pub async fn pdf(State(st): State<AppState>, _s: Sesion, Path((org, archivo)): P
         seller_email: String::new(),
         seller_rfc: o.rfc.clone(),
         concept: f.concepto.clone(),
-        method: "CoDi (transferencia SPEI)".into(),
+        method: if metodo.as_deref() == Some(crate::spei::METODO) { "Transferencia SPEI directa".into() } else { "CoDi (transferencia SPEI)".into() },
         amount: monto,
         amount_words: importe_con_letra(monto, "MXN"),
         payment_ref: f.referencia.clone(),

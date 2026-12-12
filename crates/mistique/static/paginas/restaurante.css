@@ -1,0 +1,329 @@
+/* Mistique · restaurante (plano de mesas, comanda e inventario).
+   Lenguaje de la presentación pública: contornos de cómic, sombras duras, trama de puntos, prompt de terminal.
+   Sólo usa las variables del motor de estilo (mistique.css / rice.css): cada tema conserva su paleta. */
+
+.rst { --tinta: #000; --c: var(--acento); --dura: 5px 5px 0 var(--tinta); }
+
+/* ── Encabezado: prompt + título de cómic ─────────────────────────────── */
+.rst-cab { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px 24px; flex-wrap: wrap; margin-bottom: 20px; }
+.rst-cab > div:first-child { min-width: 0; flex: 1 1 320px; }
+.rst-cab p { margin: 4px 0 0; max-width: 68ch; }
+.rst-prompt { font-family: var(--mono); font-size: .86rem; color: var(--texto); margin: 0 0 8px !important; overflow-wrap: anywhere; }
+.rst-prompt .ps1 { color: var(--azul-200); }
+.rst-prompt .ps2 { color: var(--carmesi-200); }
+.rst-cursor { display: inline-block; width: .6em; height: 1.05em; margin-left: 3px; vertical-align: -.18em; background: var(--texto); }
+.rst-titulo { font-size: clamp(1.7rem, 3.6vw, 2.6rem); line-height: 1.02; letter-spacing: -.02em; margin: 0; font-weight: 800;
+  text-shadow: 2px 2px 0 var(--fondo), 4px 4px 0 color-mix(in srgb, var(--carmesi) 75%, transparent); }
+.rst-titulo em { font-style: normal; text-shadow: none; -webkit-background-clip: text; background-clip: text; color: transparent;
+  background-image: linear-gradient(90deg, var(--azul-200), var(--azul-400) 35%, var(--carmesi-400) 75%, var(--carmesi-200));
+  filter: drop-shadow(2px 2px 0 var(--fondo)); }
+.rst-titulo small { font-size: .95rem; font-family: var(--fuente); font-weight: 500; letter-spacing: 0; text-shadow: none; }
+.rst-titulo-chico { font-size: 1.6rem; margin-bottom: 6px; }
+.rst-leyenda { justify-content: flex-end; }
+.rst-reloj { font-family: var(--mono); font-size: .88rem; color: var(--texto); padding: 5px 10px; border: 2px solid var(--tinta); border-radius: 9px;
+  background: var(--panel-2); box-shadow: 3px 3px 0 color-mix(in srgb, var(--acento) 70%, var(--tinta)); }
+.rst-reloj:empty { display: none; }
+
+/* Botón de cómic: contorno negro y sombra dura que se hunde al presionar. */
+.rst .rst-btn, .rst .btn-qr, .rst .meseros .btn { border: 2px solid var(--tinta); box-shadow: 3px 3px 0 var(--tinta);
+  transition: transform var(--dur-1) var(--ease-sale), box-shadow var(--dur-1) var(--ease-sale), background var(--dur-1); }
+.rst .rst-btn:hover, .rst .btn-qr:hover:not(:disabled), .rst .meseros .btn:hover { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 var(--tinta); }
+.rst .rst-btn:active, .rst .btn-qr:active:not(:disabled), .rst .meseros .btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--tinta); }
+
+/* Panel de cómic reutilizable. */
+.rst-panel, .rst .flujo li, .reorden, .reorden-ficha, .rst .insight, .rst .receta {
+  position: relative; border: 2px solid var(--tinta); border-radius: 14px;
+  background: linear-gradient(180deg, var(--panel-2), var(--panel));
+  box-shadow: 5px 5px 0 color-mix(in srgb, var(--c) 72%, var(--tinta)); }
+
+/* Estallido «¡PAGADO!» */
+.estallido { position: relative; isolation: isolate; display: inline-grid; place-items: center; width: 104px; height: 104px; flex: none; text-align: center;
+  font-family: var(--display); font-weight: 900; font-size: .98rem; letter-spacing: .02em; line-height: 1; color: var(--fondo); transform: rotate(-10deg);
+  filter: drop-shadow(3px 3px 0 var(--tinta)) drop-shadow(2px 2px 0 color-mix(in srgb, var(--carmesi) 85%, var(--tinta))); }
+.estallido::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--texto);
+  clip-path: polygon(50% 0, 61% 18%, 82% 8%, 80% 31%, 100% 38%, 85% 54%, 98% 72%, 76% 74%, 74% 96%, 56% 83%, 40% 100%, 34% 79%, 12% 88%, 18% 66%, 0 54%, 17% 41%, 6% 20%, 29% 22%, 33% 2%); }
+.estallido-ok::before { background: var(--ok); }
+.estallido-fijo { width: 78px; height: 78px; font-size: .8rem; }
+
+/* ── KPIs del salón ───────────────────────────────────────────────────── */
+.kpi-sub { display: block; color: var(--tenue); font-size: .82rem; margin-top: 2px; }
+.kpi-de { font-size: 1rem; color: var(--tenue); font-weight: 600; margin-left: 2px; }
+.kpi.rojo strong { color: var(--mal); }
+.kpi.rojo::before { background: var(--mal); }
+.ocupacion { height: 10px; border-radius: 99px; background: var(--fondo-2); border: 2px solid var(--tinta); margin: 8px 0 6px; overflow: hidden; }
+.ocupacion i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--azul-400), var(--carmesi-400)); transition: width .6s var(--ease-sale); }
+
+/* ── Plano: cada mesa es una ficha de cómic ───────────────────────────── */
+.salon { display: grid; grid-auto-flow: dense; gap: 24px 22px; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); padding: 0 6px 6px 0; }
+.mesa { --c: var(--borde-campo); position: relative; isolation: isolate; display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 196px;
+  padding: 14px 14px 12px; color: var(--texto); border: 2px solid var(--tinta); border-radius: 14px;
+  background: linear-gradient(180deg, var(--panel-2), var(--panel)); box-shadow: 6px 6px 0 color-mix(in srgb, var(--c) 72%, var(--tinta));
+  transition: transform var(--dur-1) var(--ease-sale), box-shadow var(--dur-1) var(--ease-sale); }
+.mesa::before { content: ""; position: absolute; right: 0; top: 0; width: 55%; height: 62%; border-top-right-radius: 12px; z-index: -1; pointer-events: none; opacity: .38;
+  background: radial-gradient(circle, var(--c) 1.4px, transparent 1.7px) 0 0 / 10px 10px;
+  -webkit-mask: radial-gradient(120% 120% at 100% 0, #000, transparent 70%); mask: radial-gradient(120% 120% at 100% 0, #000, transparent 70%); }
+.mesa:hover, .mesa:focus-within { transform: translate(-2px, -2px); box-shadow: 9px 9px 0 color-mix(in srgb, var(--c) 72%, var(--tinta)); }
+.mesa:active { transform: translate(3px, 3px); box-shadow: 2px 2px 0 color-mix(in srgb, var(--c) 72%, var(--tinta)); }
+.mesa-grande { grid-column: span 2; }
+.mesa-libre { --c: var(--ok); }
+.mesa-abierta { --c: var(--acento); }
+.mesa-por_cobrar { --c: var(--aviso); }
+
+.mesa-cab { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.mesa-enlace { color: inherit; text-decoration: none; min-width: 0; }
+.mesa-enlace strong { font-family: var(--display); font-size: 1.22rem; font-weight: 800; letter-spacing: -.01em; }
+.mesa-enlace::after { content: ""; position: absolute; inset: -2px; border-radius: 14px; z-index: 1; } /* toda la ficha es el enlace */
+.mesa-enlace:focus { outline: none; }
+.mesa-enlace:focus-visible::after { outline: 3px solid var(--foco); outline-offset: 3px; box-shadow: 0 0 0 7px var(--foco-halo); }
+
+/* Vista desde arriba: sillas, tablero, sillas. El tablero es la pantalla de la mesa. */
+.mesa-plano { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 2px 0 auto; }
+.mesa-sillas { display: flex; gap: 7px; justify-content: center; flex-wrap: wrap; min-height: 9px; }
+.mesa-sillas i { width: 22px; height: 9px; border: 2px solid var(--tinta); background: var(--fondo-2); }
+.mesa-sillas:first-child i { border-radius: 7px 7px 2px 2px; }
+.mesa-sillas:last-child i { border-radius: 2px 2px 7px 7px; }
+.mesa-abierta .mesa-sillas i, .mesa-por_cobrar .mesa-sillas i { background: var(--c); }
+.mesa-tablero { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 64px; padding: 8px 10px;
+  border: 2px solid var(--tinta); border-radius: 12px; background: color-mix(in srgb, var(--c) 16%, var(--fondo-2));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--c) 55%, transparent); }
+.mesa-libre .mesa-tablero { background: color-mix(in srgb, var(--ok) 9%, var(--fondo-2)); box-shadow: none; border-style: dashed; border-color: color-mix(in srgb, var(--ok) 70%, var(--tinta)); }
+.mesa-abrir { display: inline-flex; align-items: center; gap: 8px; color: var(--ok); font-weight: 800; font-family: var(--display); font-size: 1.05rem; }
+.mesa-abrir span { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--tinta); background: var(--ok); color: var(--fondo); font-family: var(--fuente); font-size: 1rem;
+  transition: transform var(--dur-2) var(--ease-resorte); }
+.mesa-libre:hover .mesa-abrir span { transform: rotate(90deg) scale(1.12); }
+.mesa-total { font-family: var(--display); font-size: 1.6rem; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.01em; line-height: 1.1;
+  text-shadow: 2px 2px 0 var(--fondo), 3px 3px 0 color-mix(in srgb, var(--c) 70%, transparent); }
+.mesa-qr-ico { width: 46px; height: 46px; flex: none; padding: 4px; border-radius: 6px; border: 2px solid var(--tinta); background: var(--texto); color: var(--fondo); box-shadow: 2px 2px 0 var(--tinta); }
+.mesa-por_cobrar .mesa-total { font-size: 1.35rem; }
+.mesa-meta { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; color: var(--tenue); font-size: .85rem; font-family: var(--mono); }
+.mesa-meta b { color: var(--texto); font-weight: 700; }
+.mesa-pie { font-size: .84rem; }
+.mesa-libre .mesa-pie { text-align: center; font-family: var(--mono); }
+.mesa-codi { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: .85rem; }
+.mesa-qr { position: relative; z-index: 2; border: 2px solid var(--tinta); background: var(--aviso); color: var(--fondo); font-weight: 700; box-shadow: 2px 2px 0 var(--tinta); text-decoration: none; }
+.mesa-qr:hover { background: color-mix(in srgb, var(--aviso) 85%, var(--texto)); border-color: var(--tinta); color: var(--fondo); }
+.reloj.largo { color: var(--aviso); }
+
+/* Festejo cuando entra el pago CoDi */
+.mesa.celebra { --c: var(--ok); overflow: hidden; }
+.festejo { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 2px; text-align: center; z-index: 3; border-radius: 12px; padding: 8px;
+  background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--ok) 34%, var(--panel)), var(--panel) 78%); animation: festejo-in .5s var(--ease-resorte); }
+.festejo .estallido { width: 96px; height: 96px; font-size: .9rem; margin-bottom: 2px; }
+.festejo b { font-size: 1.05rem; color: var(--ok); font-family: var(--display); }
+.festejo small { color: var(--texto); }
+.festejo .monto { font-size: 1.05rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.festejo.sale { animation: festejo-out .6s ease forwards; }
+.confeti { position: absolute; top: -10px; width: 7px; height: 12px; border-radius: 2px; z-index: 4; pointer-events: none; animation: cae 1.8s ease-in forwards; }
+@keyframes festejo-in { from { transform: scale(.6); opacity: 0; } }
+@keyframes festejo-out { to { opacity: 0; transform: scale(1.05); } }
+@keyframes cae { to { transform: translateY(240px) rotate(540deg); opacity: 0; } }
+
+/* Flujo en cuatro viñetas */
+.rst .flujo { list-style: none; padding: 0 6px 6px 0; margin: 30px 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+.rst .flujo li { --c: var(--azul-400); padding: 14px 14px 12px 54px; font-size: .86rem; color: var(--tenue); }
+.rst .flujo li:nth-child(even) { --c: var(--carmesi); }
+.rst .flujo b { display: block; color: var(--texto); font-family: var(--display); font-size: 1rem; margin-bottom: 2px; }
+.rst .flujo i { position: absolute; left: 12px; top: 12px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; border: 2px solid var(--tinta);
+  background: var(--texto); color: var(--fondo); font: 800 1rem var(--mono); box-shadow: 2px 2px 0 var(--tinta); }
+
+/* Diálogo «Abrir mesa» y elección de mesero */
+dialog.rst-dialogo { border: 2px solid var(--tinta); box-shadow: 8px 8px 0 color-mix(in srgb, var(--ok) 70%, var(--tinta)); }
+.meseros { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); margin-top: 12px; padding: 0 4px 4px 0; }
+.meseros .btn { padding: 14px; font-weight: 700; }
+.abrir-mesa { max-width: 640px; }
+.rst .abrir-mesa.rst-panel { border: 2px solid var(--tinta); }
+
+/* ── Comanda: carta + ticket ──────────────────────────────────────────── */
+.comanda { display: grid; gap: 22px; grid-template-columns: minmax(0, 1.55fr) minmax(330px, 1fr); align-items: start; }
+.carta input[type=search] { max-width: 240px; padding: 7px 11px; }
+.cats { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+.cat { font: inherit; font-family: var(--mono); font-size: .8rem; min-height: 32px; padding: 5px 12px; border-radius: 99px; border: 2px solid var(--tinta); background: var(--fondo-2); color: var(--texto); cursor: pointer;
+  transition: transform var(--dur-1), background var(--dur-1); }
+.cat:hover { background: color-mix(in srgb, var(--acento) 22%, var(--fondo-2)); transform: translateY(-1px); }
+.cat:focus-visible, .platillo:focus-visible, .propinas button:focus-visible, .cant button:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; box-shadow: 0 0 0 5px var(--foco-halo); }
+.cat-titulo { display: flex; align-items: center; gap: 10px; font-family: var(--mono); font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: var(--carmesi-200); margin: 20px 0 10px; scroll-margin-top: 70px; }
+.cat-titulo::before { content: "//"; color: var(--tenue); }
+.cat-titulo::after { content: ""; flex: 1; height: 2px; background: repeating-linear-gradient(90deg, var(--borde) 0 6px, transparent 6px 12px); }
+.platillos { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); padding: 0 4px 4px 0; }
+.platillo { position: relative; display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; gap: 2px 10px; align-items: center; text-align: left; min-width: 0;
+  padding: 11px 11px 11px 13px; border-radius: 12px; border: 2px solid var(--tinta); background: var(--fondo-2); color: var(--texto); font: inherit; cursor: pointer;
+  box-shadow: 3px 3px 0 color-mix(in srgb, var(--acento) 60%, var(--tinta)); transition: transform var(--dur-1) var(--ease-sale), box-shadow var(--dur-1) var(--ease-sale), background var(--dur-1); }
+.platillo:hover { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 color-mix(in srgb, var(--acento) 60%, var(--tinta)); background: color-mix(in srgb, var(--acento) 9%, var(--fondo-2)); }
+.platillo:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 color-mix(in srgb, var(--acento) 60%, var(--tinta)); }
+.p-nombre { font-weight: 650; font-size: .93rem; line-height: 1.25; }
+.p-precio { grid-row: 2; color: var(--tenue); font-family: var(--mono); font-size: .82rem; font-variant-numeric: tabular-nums; }
+.p-mas { grid-row: 1 / span 2; grid-column: 2; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; font-size: 1.25rem; font-weight: 800;
+  border: 2px solid var(--tinta); background: var(--acento); color: var(--sobre-acento); }
+.p-disp { position: absolute; top: -10px; right: 8px; font-size: .68rem; font-weight: 800; padding: 1px 7px; border-radius: 99px; display: none; border: 2px solid var(--tinta); color: var(--fondo); transform: rotate(3deg); }
+.p-disp.poco { display: block; background: var(--aviso); }
+.p-disp.agotado { display: block; background: var(--mal); }
+.platillo.pulsa .p-mas { animation: pulsa .35s ease; }
+.mas-uno { position: absolute; right: 18px; top: 6px; color: var(--ok); font-weight: 800; font-family: var(--display); pointer-events: none; animation: sube .7s ease forwards; }
+@keyframes pulsa { 50% { transform: scale(1.3) rotate(90deg); } }
+@keyframes sube { to { transform: translateY(-22px); opacity: 0; } }
+
+/* El ticket: papel de impresora térmica con la orilla dentada. */
+.ticket-marco { position: sticky; top: calc(var(--rb-top, 0px) + 18px); filter: drop-shadow(6px 6px 0 color-mix(in srgb, var(--carmesi) 72%, var(--tinta))); }
+.ticket-marco::before { content: ""; display: block; height: 12px; margin: 0 -8px; border-radius: 8px; border: 2px solid var(--tinta); background: var(--fondo-2); position: relative; z-index: 1; }
+.ticket { display: flex; flex-direction: column; gap: 12px; margin-top: -5px; padding: 20px 18px 30px; color: var(--texto);
+  background: linear-gradient(180deg, var(--panel-2), var(--panel)); border: 2px solid var(--tinta); border-top: 0; border-bottom: 0;
+  --diente: 14px;
+  -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% 100% / var(--diente) 100%;
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% 100% / var(--diente) 100%; }
+.ticket-membrete { text-align: center; padding-bottom: 12px; border-bottom: 2px dashed var(--borde-campo); font-family: var(--mono); }
+.ticket-membrete b { display: block; font-family: var(--display); font-size: 1.3rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase;
+  text-shadow: 2px 2px 0 color-mix(in srgb, var(--carmesi) 75%, transparent); }
+.ticket-membrete span { font-size: .78rem; color: var(--tenue); text-transform: uppercase; letter-spacing: .08em; }
+.ticket-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.ticket-cab small { font-family: var(--mono); font-size: .76rem; }
+.ticket-cab strong { display: block; font-size: 1.02rem; }
+.renglones { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; max-height: 42vh; overflow: auto; }
+.renglones li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px dashed var(--borde-campo); }
+.renglones li.nuevo { animation: destello 1.6s ease; }
+.r-nombre b { display: block; font-weight: 650; font-size: .92rem; }
+.r-nombre small { color: var(--tenue); font-size: .76rem; font-family: var(--mono); }
+.renglones .num { min-width: 78px; font-family: var(--mono); font-size: .9rem; }
+.cant { display: inline-flex; align-items: center; gap: 2px; border: 2px solid var(--tinta); border-radius: 10px; padding: 1px; background: var(--fondo-2); }
+.cant button { width: 30px; height: 30px; border: 0; border-radius: 7px; background: transparent; color: var(--texto); font-size: 1.05rem; font-weight: 700; cursor: pointer; }
+.cant button:hover { background: var(--acento); color: var(--sobre-acento); }
+.cant span { min-width: 24px; text-align: center; font-weight: 700; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.cant-fija { color: var(--tenue); font-weight: 700; font-family: var(--mono); }
+.sumas { display: flex; flex-direction: column; gap: 4px; padding-top: 4px; font-family: var(--mono); font-size: .88rem; }
+.sumas .total { font-family: var(--display); font-size: 1.9rem; font-weight: 800; letter-spacing: -.01em; margin-top: 6px; padding-top: 8px; border-top: 2px dashed var(--borde-campo); text-transform: uppercase;
+  text-shadow: 2px 2px 0 var(--fondo), 4px 4px 0 color-mix(in srgb, var(--carmesi) 75%, transparent); }
+.sumas .total .num { font-family: var(--display); }
+.food { display: block; margin-top: 4px; font-size: .76rem; }
+.propinas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 4px; }
+.propinas button { font: inherit; font-size: .84rem; font-weight: 700; min-height: 36px; padding: 6px 4px; border-radius: 10px; border: 2px solid var(--tinta); background: var(--fondo-2); color: var(--texto); cursor: pointer; }
+.propinas button.activa { background: var(--acento); color: var(--sobre-acento); box-shadow: 2px 2px 0 var(--tinta); transform: translate(-1px, -1px); }
+.btn-qr { justify-content: flex-start; gap: 14px; padding: 14px 16px; width: 100%; text-align: left; border-radius: 14px; }
+.btn-qr .ico { font-size: 1.7rem; line-height: 1; }
+.btn-qr b { display: block; font-size: 1.02rem; }
+.btn-qr small { color: inherit; opacity: .82; font-weight: 600; }
+.pedir { display: flex; flex-direction: column; gap: 10px; }
+.pedir-otros { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.pedir-otros .btn { padding: 9px 6px; font-size: .85rem; }
+.pedir-otros .btn.activo { border-color: var(--acento); box-shadow: 0 0 0 1px var(--acento); }
+.sub-form { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; border: 2px dashed var(--borde-campo); background: var(--fondo-2); }
+.espera { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 12px; border: 2px solid var(--tinta);
+  background: color-mix(in srgb, var(--aviso) 10%, var(--fondo-2)); box-shadow: 3px 3px 0 color-mix(in srgb, var(--aviso) 70%, var(--tinta)); }
+.espera p { margin: 0; }
+.partes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.partes li { display: grid; grid-template-columns: 1fr auto auto auto; gap: 8px; align-items: center; }
+.pagada { text-align: center; padding: 10px 6px 4px; display: flex; flex-direction: column; gap: 8px; align-items: center; animation: sello .6s var(--ease-resorte); }
+.pagada p { margin: 0; }
+.avisos-stock { display: flex; flex-direction: column; gap: 6px; }
+.acciones-pie { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ticket-pie { display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 10px; border-top: 2px dashed var(--borde-campo); font-family: var(--mono); font-size: .7rem; color: var(--tenue); text-transform: uppercase; letter-spacing: .08em; text-align: center; }
+.ticket-pie i { display: block; width: min(220px, 80%); height: 30px; opacity: .85;
+  background: repeating-linear-gradient(90deg, var(--texto) 0 2px, transparent 2px 4px, var(--texto) 4px 7px, transparent 7px 9px, var(--texto) 9px 10px, transparent 10px 14px); }
+
+/* ── Inventario ───────────────────────────────────────────────────────── */
+/* Barra de nivel: tanque con contorno, relleno a rayas y la raya del mínimo. */
+.nivel { --n: var(--ok); position: relative; height: 16px; min-width: 120px; border-radius: 6px; border: 2px solid var(--tinta); background: var(--fondo-2); }
+.nivel i { display: block; height: 100%; border-radius: 3px; min-width: 3px; transform-origin: left;
+  background: repeating-linear-gradient(-45deg, var(--n) 0 7px, color-mix(in srgb, var(--n) 72%, var(--tinta)) 7px 10px); }
+.nivel-atento { --n: var(--aviso); }
+.nivel-bajo { --n: var(--mal); }
+.nivel-min { position: absolute; left: 50%; top: -5px; bottom: -5px; width: 3px; margin-left: -1px; border-radius: 2px; background: var(--texto); box-shadow: 0 0 0 1px var(--tinta); }
+.nivel-leyenda { display: inline-flex; align-items: center; gap: 8px; }
+.nivel-leyenda .nivel-min { position: static; display: inline-block; height: 16px; margin: 0; }
+.celda-nivel { width: 28%; min-width: 130px; }
+.stock-txt { font-variant-numeric: tabular-nums; font-weight: 700; font-family: var(--mono); white-space: nowrap; }
+tr.fila-bajo td:first-child { box-shadow: inset 4px 0 0 var(--mal); }
+tr.fila-bajo td { background: color-mix(in srgb, var(--mal) 6%, transparent); }
+.chip-justo { color: var(--aviso); border-color: color-mix(in srgb, var(--aviso) 50%, transparent); background: color-mix(in srgb, var(--aviso) 10%, transparent); }
+.chip-justo::before { content: "◔"; }
+
+/* Alertas de reorden */
+.reorden { --c: var(--mal); padding: 16px 18px 18px; }
+.reorden-cab { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; }
+.reorden-cab > div { flex: 1 1 240px; min-width: 0; }
+.reorden-cab h2 { font-size: 1.35rem; margin: 0; text-shadow: 2px 2px 0 var(--fondo), 3px 3px 0 color-mix(in srgb, var(--mal) 70%, transparent); }
+.reorden-cab p { margin: 2px 0 0; }
+.reorden-lista { list-style: none; margin: 0; padding: 0 5px 5px 0; display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+.reorden-ficha { --c: var(--mal); display: flex; flex-direction: column; gap: 9px; padding: 12px 14px; background: var(--fondo-2); box-shadow: 3px 3px 0 color-mix(in srgb, var(--mal) 72%, var(--tinta)); }
+.reorden-ficha b { font-family: var(--display); font-size: 1.02rem; }
+.reorden-ficha small { color: var(--tenue); font-family: var(--mono); font-size: .78rem; }
+.reorden-hay { color: var(--mal); font-weight: 800; }
+.todo-bien { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+
+.formas { display: grid; gap: 16px; grid-template-columns: 1fr 1fr; }
+.formas .tarjeta { margin-top: 0; }
+.formas h3 { font-size: 1.05rem; margin-bottom: 10px; }
+.tipo-salida { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tipo-salida .canal { padding: 10px 12px; }
+.mov-entrada { color: var(--ok); font-family: var(--mono); font-weight: 700; }
+.mov-salida { color: var(--mal); font-family: var(--mono); font-weight: 700; }
+.chip-venta { color: var(--acento); border-color: color-mix(in srgb, var(--acento) 45%, transparent); }
+.chip-compra { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, transparent); }
+.chip-merma { color: var(--mal); border-color: color-mix(in srgb, var(--mal) 45%, transparent); }
+.chip-ajuste { color: var(--aviso); border-color: color-mix(in srgb, var(--aviso) 45%, transparent); }
+.compra-total { font-family: var(--display); font-size: 1.5rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+.recetas { display: grid; gap: 18px; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); padding: 0 5px 5px 0; }
+.rst .receta { --c: var(--borde-campo); padding: 14px 16px; background: var(--fondo-2); display: flex; flex-direction: column; gap: 8px; box-shadow: 4px 4px 0 color-mix(in srgb, var(--c) 72%, var(--tinta)); }
+.receta-sano { --c: var(--ok); } .receta-atento { --c: var(--aviso); } .receta-caro { --c: var(--mal); }
+.receta h3 { font-size: 1.02rem; margin: 0; }
+.receta ul { list-style: none; margin: 0; padding: 0; font-size: .8rem; color: var(--tenue); font-family: var(--mono); }
+.receta li { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; border-bottom: 1px dotted var(--borde); }
+.receta-num { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; text-align: center; }
+.receta-num div { padding: 6px; border-radius: 9px; background: var(--panel); border: 1px solid var(--borde); }
+.receta-num small { display: block; font-size: .68rem; text-transform: uppercase; letter-spacing: .05em; color: var(--tenue); }
+.receta-num b { font-variant-numeric: tabular-nums; }
+.fc { height: 10px; border-radius: 5px; border: 2px solid var(--tinta); background: var(--panel); overflow: hidden; }
+.fc i { display: block; height: 100%; transform-origin: left; }
+.fc-sano i { background: var(--ok); } .fc-atento i { background: var(--aviso); } .fc-caro i { background: var(--mal); }
+.margen-sano { color: var(--ok); } .margen-atento { color: var(--aviso); } .margen-caro { color: var(--mal); }
+/* Hallazgos como burbujas de diálogo */
+.rst .insight { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; padding: 12px 14px; background: var(--fondo-2); box-shadow: 4px 4px 0 color-mix(in srgb, var(--c) 72%, var(--tinta)); }
+.insight .ico { font-size: 1.5rem; }
+.insight b { font-family: var(--display); }
+
+/* ── Movimiento (sólo si el sistema no pide reducirlo) ────────────────── */
+@media (prefers-reduced-motion: no-preference) {
+  .rst-cursor { animation: rst-parpadeo 1.05s steps(1) infinite; }
+  .rst-cab { animation: rst-entra .5s var(--ease-sale) both; }
+  .plano-inicial .mesa, .rst .flujo li, .reorden-ficha, .rst .receta { animation: rst-ficha .5s var(--ease-resorte) both; animation-delay: calc(var(--i, 0) * 55ms + 80ms); }
+  .rst .flujo li:nth-child(2) { --i: 1; } .rst .flujo li:nth-child(3) { --i: 2; } .rst .flujo li:nth-child(4) { --i: 3; }
+  .mesa-por_cobrar .mesa-qr-ico { animation: rst-late 1.6s ease-in-out infinite; }
+  .nivel i, .fc i { animation: rst-llena .9s var(--ease-sale) both; }
+  .reorden .estallido { animation: rst-golpe 2.6s var(--ease-resorte) infinite; }
+  .ticket { animation: rst-imprime .7s var(--ease-sale) both; transform-origin: top; }
+}
+@keyframes rst-parpadeo { 50% { opacity: 0; } }
+@keyframes rst-entra { from { opacity: 0; transform: translateY(8px); } }
+@keyframes rst-ficha { from { opacity: 0; transform: translateY(14px) scale(.94) rotate(-1.5deg); } }
+@keyframes rst-late { 50% { transform: scale(1.08) rotate(-3deg); } }
+@keyframes rst-llena { from { transform: scaleX(0); } }
+@keyframes rst-golpe { 0%, 70%, 100% { transform: rotate(-10deg) scale(1); } 78% { transform: rotate(-4deg) scale(1.14); } 86% { transform: rotate(-12deg) scale(.97); } }
+@keyframes rst-imprime { from { clip-path: inset(0 0 100% 0); transform: translateY(-10px); } to { clip-path: inset(0 0 0 0); } }
+@media (prefers-reduced-motion: reduce) {
+  .mesa, .platillo, .rst .rst-btn, .rst .btn-qr, .rst .meseros .btn { transition: none; }
+  .festejo, .festejo.sale, .pagada, .mas-uno, .platillo.pulsa .p-mas { animation: none; }
+}
+
+/* ── Responsivo ───────────────────────────────────────────────────────── */
+@media (max-width: 1000px) { .comanda { grid-template-columns: minmax(0, 1fr); } .ticket-marco { position: static; } }
+@media (max-width: 900px) { .rst .flujo { grid-template-columns: 1fr 1fr; } .formas { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) {
+  .rst-leyenda { justify-content: flex-start; }
+  .salon { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 14px; }
+  .mesa { padding: 11px 10px 10px; min-height: 180px; }
+  .mesa-cab { flex-direction: column; align-items: flex-start; gap: 4px; }
+  .mesa-grande .mesa-cab { flex-direction: row; align-items: center; }
+  .mesa-sillas { gap: 4px; } .mesa-sillas i { width: 16px; }
+  .mesa-total { font-size: 1.25rem; } .mesa-por_cobrar .mesa-total { font-size: 1.1rem; }
+  .mesa-qr-ico { width: 36px; height: 36px; }
+  .mesa-abrir { font-size: .95rem; gap: 6px; }
+  .rst .flujo { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .platillos { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .carta input[type=search] { max-width: none; width: 100%; }
+  .ticket { padding: 18px 12px 28px; }
+  .renglones li { gap: 6px; } .renglones .num { min-width: 66px; }
+  .propinas { grid-template-columns: 1fr 1fr; }
+  .partes li { grid-template-columns: 1fr auto; }
+  .tipo-salida { grid-template-columns: minmax(0, 1fr); }
+  .reorden { padding: 14px 12px 16px; }
+  .reorden .rst-btn { width: 100%; }
+}

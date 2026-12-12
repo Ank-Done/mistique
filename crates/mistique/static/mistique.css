@@ -481,3 +481,177 @@ html.metamorfosis body::after { content: ""; position: fixed; inset: 0; z-index:
 /* Tarjetas hermanas dentro de una rejilla: el hueco ya lo pone `gap`. Sin esto, `.tarjeta + .tarjeta`
    bajaba 16 px todas menos la primera (KPI desalineados) y duplicaba el espacio en una columna. */
 .rejilla > .tarjeta + .tarjeta, .rejilla-2 > .tarjeta + .tarjeta { margin-top: 0; }
+
+/* ══════════════════════════════════════════════════════════════════════════════════════
+   Capa «cómic»: el lenguaje de la presentación pública llevado al cascarón de la app.
+   Contornos de tinta, sombras duras desplazadas, títulos display con sombra carmesí,
+   prompt de terminal, globos y estallidos. Todo sale de las variables del tema
+   (--acento, --carmesi, --panel…), así que cada estilo del motor conserva su paleta.
+   El grosor del borde lo sigue mandando el motor (--rice-borde): el contorno de tinta se
+   completa con un anillo de box-shadow (--ap) en vez de pelear esa regla.
+   ══════════════════════════════════════════════════════════════════════════════════════ */
+:root {
+  --tinta: #000;
+  --ap: 0px;                                   /* anillo de tinta extra (con motor de estilos: 1px) */
+  --sc: color-mix(in srgb, var(--acento) 62%, var(--tinta));   /* color de la sombra dura */
+  --sombra-dura: 5px 5px 0 var(--ap) var(--sc);
+  --sombra-titulo: 2px 2px 0 var(--tinta), 4px 4px 0 color-mix(in srgb, var(--carmesi) 72%, transparent);
+  --sombra-texto: 2px 2px 0 var(--tinta);
+  --grad-texto: linear-gradient(90deg, var(--azul-200), var(--azul-400) 35%, var(--carmesi-400) 70%, var(--carmesi-200));
+}
+body[data-rice] { --ap: 1px; }
+body[data-esquema="claro"] { --sombra-titulo: 3px 3px 0 color-mix(in srgb, var(--carmesi) 45%, transparent); --sombra-texto: none;
+  --grad-texto: linear-gradient(90deg, var(--azul), var(--azul-400) 40%, var(--carmesi)); }
+
+/* ── Fondo: rejilla de puntos + grano (si el tema trae su propio patrón o grano, manda el tema) ── */
+body:not([data-rice]) .niebla, body[data-patron="escamas"] .niebla { background:
+  radial-gradient(circle, color-mix(in srgb, var(--azul-200) 15%, transparent) 1.2px, transparent 1.7px) 0 0 / 22px 22px,
+  radial-gradient(70% 50% at 100% 0%, color-mix(in srgb, var(--azul-900) 80%, transparent), transparent 70%),
+  radial-gradient(50% 40% at 0% 100%, color-mix(in srgb, var(--carmesi-800) 40%, transparent), transparent 70%), var(--fondo); }
+.grano { position: fixed; inset: 0; z-index: 60; pointer-events: none; opacity: .07; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
+body[data-fx~="grano"] > .grano { display: none; }
+
+/* ── Piezas compartidas (cualquier página puede usarlas) ───────────────────────────── */
+.prompt { font-family: var(--mono); font-size: .88rem; margin: 0 0 6px; color: var(--texto); overflow-wrap: anywhere; }
+.ps1 { color: var(--azul-200); } .ps2 { color: var(--carmesi-200); }
+.cursor { display: inline-block; width: .6em; height: 1.1em; margin-left: 2px; vertical-align: -.18em; background: var(--texto); animation: parpadeo 1.05s steps(1) infinite; }
+@keyframes parpadeo { 50% { opacity: 0; } }
+.kicker { font-family: var(--mono); color: var(--carmesi-200); margin: 0 0 6px; font-size: .88rem; }
+.titulo-comic { font-family: var(--display); font-weight: 800; letter-spacing: -.02em; line-height: 1.04; text-shadow: var(--sombra-titulo); }
+.titulo-comic em, .degradado { font-style: normal; text-shadow: none; background: var(--grad-texto); -webkit-background-clip: text; background-clip: text; color: transparent; }
+body:not([data-esquema="claro"]) .titulo-comic em { filter: drop-shadow(2px 2px 0 var(--tinta)); }
+.globo { position: relative; display: inline-block; padding: 8px 14px; border-radius: 14px; border: 2px solid var(--tinta); background: var(--blanco); color: var(--negro);
+  font-family: var(--mono); font-size: .88rem; font-weight: 700; box-shadow: 4px 4px 0 var(--sc); }
+.globo-k { color: color-mix(in srgb, var(--carmesi) 70%, var(--negro)); }
+.estampa { display: grid; place-items: center; width: 104px; height: 104px; font-family: var(--display); font-weight: 900; font-size: .92rem; letter-spacing: .02em;
+  color: color-mix(in srgb, var(--carmesi) 78%, var(--negro)); background: var(--blanco); filter: drop-shadow(3px 3px 0 var(--tinta)); transform: rotate(-12deg);
+  clip-path: polygon(50% 0, 61% 18%, 82% 8%, 80% 31%, 100% 38%, 85% 54%, 98% 72%, 76% 74%, 74% 96%, 56% 83%, 40% 100%, 34% 79%, 12% 88%, 18% 66%, 0 54%, 17% 41%, 6% 20%, 29% 22%, 33% 2%); }
+@keyframes estalla { 0% { transform: rotate(-34deg) scale(0); } 60% { transform: rotate(-6deg) scale(1.18); } 100% { transform: rotate(-12deg) scale(1); } }
+
+/* ── Lateral ───────────────────────────────────────────────────────────── */
+.lateral { border-right: 2px solid var(--tinta); }
+.lateral::after { width: 3px; opacity: .85; }
+.marca { font-weight: 800; font-size: 1.35rem; }
+.marca-logo { filter: drop-shadow(2px 2px 0 var(--tinta)) drop-shadow(0 0 12px color-mix(in srgb, var(--acento) 40%, transparent)); }
+.marca-texto { filter: drop-shadow(2px 2px 0 color-mix(in srgb, var(--carmesi) 60%, transparent)); }
+/* «Forma actual»: la ficha del giro habla con un globo de cómic. */
+.forma-actual { overflow: visible; gap: 14px; padding: 4px 6px 6px 2px; border-color: transparent; background: none; }
+.forma-actual::before, .forma-actual::after { display: none; }
+.forma-actual .forma-icono { flex: none; width: 44px; height: 44px; font-size: 1.45rem; border-radius: 12px; border: 2px solid var(--tinta); background: var(--acento); color: var(--sobre-acento);
+  box-shadow: 3px 3px 0 var(--tinta); transition: transform var(--dur-3) var(--ease-resorte), background var(--dur-4) var(--ease-forma); }
+.forma-actual:hover .forma-icono { transform: rotate(-8deg) scale(1.08); }
+.forma-globo { position: relative; flex: 1; min-width: 0; padding: 7px 12px 8px; border-radius: 13px; border: 2px solid var(--tinta); background: var(--blanco); color: var(--negro);
+  box-shadow: 4px 4px 0 var(--sc); animation: globo-entra var(--dur-3) var(--ease-resorte) .15s backwards; transform-origin: 0 50%; }
+.forma-globo::before { content: ""; position: absolute; left: -11px; top: 50%; width: 12px; height: 14px; margin-top: -7px; background: var(--tinta); clip-path: polygon(100% 0, 100% 100%, 0 62%); }
+.forma-globo::after { content: ""; position: absolute; left: -6px; top: 50%; width: 9px; height: 9px; margin-top: -4px; background: var(--blanco); clip-path: polygon(100% 0, 100% 100%, 0 62%); }
+.forma-globo small { font-family: var(--mono); font-size: .66rem; font-weight: 700; color: color-mix(in srgb, var(--carmesi) 70%, var(--negro)); }
+.forma-globo strong { display: block; font-family: var(--display); font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
+@keyframes globo-entra { from { transform: scale(.4) rotate(-6deg); opacity: 0; } }
+.nav { gap: 4px; }
+.nav a { border: 2px solid transparent; padding: 7px 10px; }
+.nav a.activo { background: var(--acento); color: var(--sobre-acento); border-color: var(--tinta); box-shadow: 3px 3px 0 var(--tinta); font-weight: 700; }
+.nav a.activo[aria-current="page"] { color: var(--sobre-acento); }
+.nav a.activo:hover { background: var(--acento); color: var(--sobre-acento); transform: translate(-1px, -1px); }
+.nav a.activo::before { display: none; }
+.nav a.activo .nav-ico { color: inherit; }
+.lateral-pie { font-family: var(--mono); font-size: .74rem; padding-top: 12px; border-top: 2px dashed var(--borde); }
+.salir { font-size: .76rem; }
+
+/* ── Barra de la org: prompt de terminal + título display con sombra carmesí ───────── */
+.barra { align-items: flex-end; padding-bottom: 16px; }
+.barra::after { height: 3px; border-radius: 3px; background: linear-gradient(90deg, var(--acento), var(--carmesi) 55%, transparent 96%); }
+.barra-titulo { min-width: 0; flex: 1 1 320px; }
+.barra .prompt { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .55em; margin: 0 0 4px; font-size: .84rem; }
+.barra .prompt .volver { font-family: var(--mono); margin-right: .4em; padding: 1px 8px; border-radius: 7px; border: 1px solid var(--borde-campo); color: var(--texto); background: var(--panel-2); }
+.barra .prompt .volver:hover { border-color: var(--acento); }
+.barra .prompt .cmd { color: var(--tenue); }
+.org-nombre { font-size: clamp(1.7rem, 3.3vw, 2.7rem); font-weight: 800; line-height: 1.04; letter-spacing: -.02em; margin: 0; text-shadow: var(--sombra-titulo); overflow-wrap: anywhere; }
+
+/* ── Tarjetas y KPIs ───────────────────────────────────────────────────── */
+.tarjeta { border-color: var(--tinta); box-shadow: 0 0 0 var(--ap) var(--tinta), var(--sombra-dura), var(--sombra); }
+.tarjeta > h2:first-child, .tarjeta-titulo h2 { font-weight: 800; font-size: 1.2rem; }
+.kpi small { font-family: var(--mono); letter-spacing: .04em; }
+.kpi strong { font-weight: 800; font-size: 2rem; letter-spacing: -.02em; text-shadow: var(--sombra-texto); }
+.kpi::before { top: 0; bottom: 0; width: 6px; border-radius: 0; opacity: 1; }
+.kpi::after { right: 0; top: 0; width: 46%; height: 70%; background: radial-gradient(circle, var(--acento) 1.4px, transparent 1.7px) 0 0 / 10px 10px; opacity: .4;
+  -webkit-mask: radial-gradient(120% 120% at 100% 0, #000, transparent 70%); mask: radial-gradient(120% 120% at 100% 0, #000, transparent 70%); }
+.kpi.verde { --sc: color-mix(in srgb, var(--ok) 55%, var(--tinta)); }
+.kpi.verde::after { background-image: radial-gradient(circle, var(--ok) 1.4px, transparent 1.7px); }
+
+/* ── Botones de cómic: contorno de tinta y sombra dura que se «hunde» al presionar ─── */
+.btn { border: 2px solid var(--tinta); font-weight: 650; box-shadow: 0 0 0 var(--ap) var(--tinta), 3px 3px 0 var(--ap) var(--sc);
+  transition: background var(--dur-1), transform var(--dur-1) var(--ease-sale), box-shadow var(--dur-1) var(--ease-sale); }
+.btn:hover { border-color: var(--tinta); transform: translate(-1px, -1px); box-shadow: 0 0 0 var(--ap) var(--tinta), 5px 5px 0 var(--ap) var(--sc); }
+.btn:active { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--ap) var(--tinta), 1px 1px 0 var(--ap) var(--sc); }
+.btn-acento { border-color: var(--tinta); font-weight: 750; --sc: color-mix(in srgb, var(--acento) 42%, var(--tinta)); box-shadow: 0 0 0 var(--ap) var(--tinta), 4px 4px 0 var(--ap) var(--sc); }
+.btn-acento:hover { border-color: var(--tinta); box-shadow: 0 0 0 var(--ap) var(--tinta), 6px 6px 0 var(--ap) var(--sc); }
+.btn-chico { box-shadow: 0 0 0 var(--ap) var(--tinta), 2px 2px 0 var(--ap) var(--sc); }
+.btn-chico:hover { box-shadow: 0 0 0 var(--ap) var(--tinta), 3px 3px 0 var(--ap) var(--sc); }
+.btn-peligro { border-color: var(--tinta); --sc: color-mix(in srgb, var(--mal) 55%, var(--tinta)); }
+.btn-peligro:hover { border-color: var(--tinta); }
+.btn-grande { min-height: 50px; padding: 12px 22px; font-size: 1.04rem; }
+.btn-carmesi { background: var(--carmesi); color: #fff; --sc: color-mix(in srgb, var(--carmesi) 45%, var(--tinta)); }
+.btn-carmesi:hover { background: color-mix(in srgb, var(--carmesi) 88%, #fff); }
+.btn[disabled] { transform: none; }
+.btn:focus-visible { box-shadow: 0 0 0 5px var(--foco-halo); }
+
+/* ── Formularios ───────────────────────────────────────────────────────── */
+input:focus, select:focus, textarea:focus { box-shadow: 3px 3px 0 color-mix(in srgb, var(--acento) 75%, var(--tinta)); }
+.canal { border-color: var(--tinta); box-shadow: 0 0 0 var(--ap) var(--tinta), 3px 3px 0 var(--ap) color-mix(in srgb, var(--borde-campo) 70%, var(--tinta)); }
+.canal:hover { border-color: var(--tinta); transform: translate(-1px, -1px); }
+.canal:has(input:checked) { border-color: var(--tinta); box-shadow: 0 0 0 var(--ap) var(--tinta), 4px 4px 0 var(--ap) var(--acento); }
+.canal b { font-family: var(--display); font-weight: 800; }
+
+/* ── Tablas ────────────────────────────────────────────────────────────── */
+.tabla th { font-family: var(--mono); font-weight: 700; border-bottom: 2px solid color-mix(in srgb, var(--acento) 50%, var(--borde)); }
+.tabla tbody tr:hover td:first-child { box-shadow: inset 3px 0 0 var(--acento); }
+
+/* ── Chips ─────────────────────────────────────────────────────────────── */
+.chip { font-family: var(--mono); font-size: .72rem; font-weight: 700; box-shadow: 2px 2px 0 var(--tinta); }
+.recibo .chip { box-shadow: none; }
+
+/* ── Avisos: viñeta de cómic; el pago que llega por SSE estalla con «¡PAGADO!» ─────── */
+.avisos { right: 20px; bottom: calc(20px + var(--rb-bottom, 0px)); gap: 14px; }
+.aviso { overflow: visible; border: 2px solid var(--tinta); border-left: 6px solid var(--acento); box-shadow: 5px 5px 0 var(--sc); font-weight: 550; }
+.aviso .aviso-vida { left: 6px; right: 6px; width: auto; bottom: 2px; border-radius: 2px; }
+.aviso.t-pago { --sc: color-mix(in srgb, var(--ok) 55%, var(--tinta)); }
+.aviso.t-error { --sc: color-mix(in srgb, var(--mal) 55%, var(--tinta)); }
+.aviso.estallido { margin: 34px 0 0 30px; padding-left: 62px; border-color: var(--tinta); border-left-width: 2px; background: var(--blanco); color: var(--negro); font-weight: 700; min-height: 54px; align-items: center; }
+.aviso.estallido::before { display: none; }
+.aviso.estallido::after { content: "¡PAGADO!"; position: absolute; left: -36px; top: -34px; display: grid; place-items: center; width: 96px; height: 96px;
+  font-family: var(--display); font-weight: 900; font-size: .84rem; letter-spacing: .02em; color: var(--negro); background: var(--ok);
+  clip-path: polygon(50% 0, 61% 18%, 82% 8%, 80% 31%, 100% 38%, 85% 54%, 98% 72%, 76% 74%, 74% 96%, 56% 83%, 40% 100%, 34% 79%, 12% 88%, 18% 66%, 0 54%, 17% 41%, 6% 20%, 29% 22%, 33% 2%);
+  transform: rotate(-12deg); animation: estalla .7s var(--ease-resorte) .12s backwards; }
+body[data-rice] .aviso.estallido { background: var(--blanco); }
+
+/* ── Diálogos ──────────────────────────────────────────────────────────── */
+dialog { border: 2px solid var(--tinta); box-shadow: 8px 8px 0 var(--sc), var(--sombra); }
+
+/* ── Tarjetas de giro / negocio: carta de cómic con el color del giro ──────────────── */
+.giro-tarjeta { --scg: color-mix(in srgb, var(--c, var(--acento)) 68%, var(--tinta)); border-color: var(--tinta); padding-top: 22px;
+  background: linear-gradient(180deg, var(--panel-2), var(--panel)); box-shadow: 0 0 0 var(--ap) var(--tinta), 5px 5px 0 var(--ap) var(--scg); }
+.giro-tarjeta::before { height: 7px; background: var(--c, var(--acento)); }
+.giro-tarjeta:hover, .giro-tarjeta:focus-visible { transform: translate(-3px, -3px) rotate(-.4deg); border-color: var(--tinta); box-shadow: 0 0 0 var(--ap) var(--tinta), 9px 9px 0 var(--ap) var(--scg); }
+.giro-tarjeta .ico { align-self: flex-start; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; height: 44px; padding: 0 8px; border-radius: 11px; border: 2px solid var(--tinta);
+  background: var(--c, var(--acento)); color: var(--negro); font-size: 1.4rem; font-weight: 800; box-shadow: 2px 2px 0 var(--tinta); margin-bottom: 4px; }
+.giro-tarjeta strong { font-family: var(--display); font-weight: 800; font-size: 1.08rem; }
+.giro-tarjeta.elegido { transform: translate(-2px, -2px); }
+
+/* ── Varios ────────────────────────────────────────────────────────────── */
+.alerta { border-width: 2px; border-color: var(--tinta); box-shadow: 3px 3px 0 color-mix(in srgb, var(--aviso) 55%, var(--tinta)); }
+.alerta.mal { border-color: var(--tinta); box-shadow: 3px 3px 0 color-mix(in srgb, var(--mal) 55%, var(--tinta)); }
+.monto-grande { text-shadow: var(--sombra-titulo); }
+.error-pag h1 { filter: drop-shadow(3px 3px 0 var(--tinta)); }
+
+@media (max-width: 860px) {
+  .lateral { gap: 10px 14px; padding: 12px 14px; border-right: 0; border-bottom: 2px solid var(--tinta); }
+  .nav { flex: 1 1 100%; flex-wrap: nowrap; overflow-x: auto; padding: 2px 4px 6px 0; scrollbar-width: none; }
+  .nav::-webkit-scrollbar { display: none; }
+  .nav a { flex: none; white-space: nowrap; padding: 6px 10px; }
+  .nav a:hover { transform: none; }
+  .barra-acciones { flex: 1 1 100%; }
+  .avisos { right: 12px; left: 12px; max-width: none; }
+  .tarjeta { --sombra-dura: 3px 3px 0 var(--ap) var(--sc); }
+}
+@media (prefers-reduced-motion: reduce) { .cursor { animation: none !important; } }

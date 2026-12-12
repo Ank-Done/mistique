@@ -1,0 +1,194 @@
+/* Mistique · tablero (/o/{org}) con el estilo de la presentación: cómic + terminal.
+   Sólo usa las variables del motor de estilos (mistique.css / rice.css): --acento, --carmesi (acento 2),
+   --negro (tinta), --blanco, --fondo, --panel, --texto, --tenue, --ok, --aviso… así cada estilo conserva su paleta.
+   OJO con rice.js (mosaico): no se toca `display` de #kpis, .rejilla-2 ni .rejilla-2 > div, y las fichas
+   conservan sus clases (.kpi, #bitacora, .lista-codi, #semana, .giros). El hero va ANTES de #kpis: queda fuera del mosaico. */
+
+body.pag-tablero {
+  --t-tinta: var(--tinta, var(--negro));
+  --t-a2: var(--acento2, var(--carmesi));
+  --t-dura: 5px 5px 0;
+  --t-puntos: radial-gradient(circle, var(--c, var(--acento)) 1.3px, transparent 1.6px) 0 0 / 10px 10px;
+}
+
+/* El nombre del negocio vive en el hero; el <h1> de la barra queda sólo para lectores de pantalla. */
+body.pag-tablero .contenido > .barra .org-nombre { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ── Hero de la org ─────────────────────────────────────────────────── */
+.t-hero { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) clamp(210px, 26vw, 330px); gap: 24px; align-items: center; margin: 4px 0 26px; }
+.t-prompt { font-family: var(--mono); font-size: .92rem; margin: 0 0 12px; color: var(--texto); overflow-wrap: anywhere; }
+.t-ps1 { color: var(--azul-200); } .t-ps2 { color: var(--carmesi-200); }
+.t-cursor { display: inline-block; width: .6em; height: 1.1em; margin-left: 3px; vertical-align: -.18em; background: var(--texto); animation: t-parpadeo 1.05s steps(1) infinite; }
+@keyframes t-parpadeo { 50% { opacity: 0; } }
+.t-nombre { margin: 0 0 14px; font-family: var(--display); font-weight: 800; font-size: clamp(2.1rem, 4.6vw, 4rem); line-height: 1; letter-spacing: -.025em; color: var(--texto); overflow-wrap: anywhere;
+  text-shadow: 3px 3px 0 var(--t-tinta), 6px 6px 0 color-mix(in srgb, var(--t-a2) 70%, transparent);
+  animation: t-sube var(--dur-3) var(--ease-sale) backwards; }
+.t-lema { margin: 0 0 16px; max-width: 62ch; font-size: 1.06rem; color: var(--texto); }
+.t-lema em { font-style: normal; font-weight: 700; background: linear-gradient(90deg, var(--azul-200), var(--acento) 45%, var(--carmesi-400)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.t-datos { display: flex; flex-wrap: wrap; gap: 6px 22px; list-style: none; padding: 0; margin: 0; font-family: var(--mono); font-size: .84rem; color: var(--tenue); }
+.t-datos b { color: var(--texto); font-size: 1.02rem; margin-right: 4px; }
+
+.t-escena { position: relative; justify-self: center; width: 100%; aspect-ratio: 1.35; display: grid; place-items: center; }
+.t-escena::before { content: ""; position: absolute; inset: -6% 0; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, color-mix(in srgb, var(--acento) 34%, transparent), transparent 62%),
+    radial-gradient(circle, color-mix(in srgb, var(--acento) 55%, transparent) 1.3px, transparent 1.6px) 0 0 / 12px 12px;
+  -webkit-mask: radial-gradient(circle, #000 30%, transparent 70%); mask: radial-gradient(circle, #000 30%, transparent 70%); }
+.t-orbita { position: absolute; inset: 14% 2%; border-radius: 50%; border: 4px solid var(--carmesi-400); transform: rotate(-14deg); opacity: .9;
+  filter: drop-shadow(2px 2px 0 var(--t-tinta)); animation: t-orbita 9s ease-in-out infinite alternate; }
+@keyframes t-orbita { to { transform: rotate(-4deg) scale(1.04); } }
+.t-forma { position: relative; display: grid; place-items: center; width: 46%; aspect-ratio: 1; border-radius: 26%; border: 4px solid var(--t-tinta);
+  background: linear-gradient(140deg, color-mix(in srgb, var(--acento) 80%, var(--blanco)), var(--acento) 45%, color-mix(in srgb, var(--acento) 55%, var(--t-a2)));
+  box-shadow: 7px 7px 0 var(--t-tinta), 12px 12px 0 color-mix(in srgb, var(--t-a2) 75%, transparent); transform: rotate(-6deg);
+  animation: t-pop var(--dur-4) var(--ease-resorte) backwards, t-flota 5s ease-in-out 1s infinite alternate; }
+.t-forma::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: .28;
+  background: radial-gradient(circle, var(--t-tinta) 1.4px, transparent 1.7px) 0 0 / 9px 9px;
+  -webkit-mask: linear-gradient(135deg, transparent 45%, #000); mask: linear-gradient(135deg, transparent 45%, #000); }
+.t-forma-ico { font-size: clamp(3rem, 6.4vw, 5.4rem); line-height: 1; color: var(--sobre-acento); transform: rotate(6deg);
+  filter: drop-shadow(2px 2px 0 color-mix(in srgb, var(--blanco) 55%, transparent)); }
+@keyframes t-pop { from { transform: rotate(-30deg) scale(0); } }
+@keyframes t-flota { to { translate: 0 -8px; } }
+@keyframes t-sube { from { opacity: 0; transform: translateY(14px); } }
+.t-globo { position: absolute; left: 0; bottom: 2%; z-index: 2; max-width: 100%; padding: 7px 13px; border-radius: 14px; border: 2px solid var(--t-tinta);
+  background: var(--blanco); color: var(--negro); font-family: var(--mono); font-size: .84rem; font-weight: 700; box-shadow: 4px 4px 0 var(--t-tinta);
+  animation: t-sube var(--dur-3) var(--ease-resorte) .35s backwards; }
+.t-globo::after { content: ""; position: absolute; left: 26px; top: -12px; width: 18px; height: 12px; background: var(--blanco); clip-path: polygon(0 100%, 100% 100%, 30% 0); }
+.t-globo-k { color: color-mix(in srgb, var(--t-a2) 80%, var(--negro)); }
+.t-estampa { position: absolute; top: -4%; right: 0; z-index: 3; display: grid; place-items: center; width: 104px; height: 104px;
+  font-family: var(--display); font-weight: 900; font-size: .92rem; letter-spacing: .02em; color: color-mix(in srgb, var(--t-a2) 85%, var(--negro)); background: var(--blanco);
+  clip-path: polygon(50% 0, 61% 18%, 82% 8%, 80% 31%, 100% 38%, 85% 54%, 98% 72%, 76% 74%, 74% 96%, 56% 83%, 40% 100%, 34% 79%, 12% 88%, 18% 66%, 0 54%, 17% 41%, 6% 20%, 29% 22%, 33% 2%);
+  transform: rotate(-12deg) scale(0); filter: drop-shadow(4px 4px 0 var(--t-tinta)); }
+.t-estampa.pop { animation: t-estampa 2.4s var(--ease-resorte) forwards; }
+@keyframes t-estampa { 0% { transform: rotate(-30deg) scale(0); } 18%, 85% { transform: rotate(-12deg) scale(1); } 100% { transform: rotate(-4deg) scale(0); } }
+
+/* ── KPIs: paneles de cómic con cifras grandes ──────────────────────── */
+body.pag-tablero #kpis { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+body.pag-tablero .tarjeta.kpi { --c: var(--acento); border-color: var(--t-tinta); box-shadow: var(--t-dura) color-mix(in srgb, var(--c) 72%, var(--t-tinta));
+  transition: transform var(--dur-2) var(--ease-sale), box-shadow var(--dur-2) var(--ease-sale); }
+body.pag-tablero .tarjeta.kpi.verde { --c: var(--ok); }
+body.pag-tablero .tarjeta.kpi:nth-child(3) { --c: var(--carmesi-400); }
+body.pag-tablero .tarjeta.kpi:nth-child(4) { --c: var(--aviso); }
+body.pag-tablero .tarjeta.kpi:hover { transform: translate(-2px, -2px); box-shadow: 8px 8px 0 color-mix(in srgb, var(--c) 72%, var(--t-tinta)); }
+body.pag-tablero .kpi::before { top: 0; bottom: 0; width: 6px; border-radius: 0; background: var(--c); opacity: 1; }
+body.pag-tablero .kpi::after { right: 0; top: 0; width: 50%; height: 70%; border-radius: 0; opacity: .4; background: var(--t-puntos); filter: none;
+  -webkit-mask: radial-gradient(120% 120% at 100% 0, #000, transparent 70%); mask: radial-gradient(120% 120% at 100% 0, #000, transparent 70%); }
+body.pag-tablero .kpi small { position: relative; z-index: 1; font-family: var(--mono); letter-spacing: .04em; color: var(--tenue); }
+body.pag-tablero .kpi small:first-of-type::before { content: "▸ "; color: var(--c); }
+body.pag-tablero .kpi strong { position: relative; z-index: 1; margin: 6px 0 4px; font-size: clamp(2.1rem, 2.9vw, 3rem); font-weight: 800; line-height: 1.05; letter-spacing: -.02em; overflow-wrap: anywhere;
+  text-shadow: 2px 2px 0 var(--t-tinta), 4px 4px 0 color-mix(in srgb, var(--c) 55%, transparent); }
+body.pag-tablero .kpi.contando strong { text-shadow: 2px 2px 0 var(--t-tinta), 4px 4px 0 color-mix(in srgb, var(--c) 55%, transparent), 0 0 22px color-mix(in srgb, var(--c) 60%, transparent); }
+/* Esquemas claros: la tinta es del color del texto, así que la sombra dura sólo lleva el acento. */
+body.pag-tablero[data-esquema="claro"] :is(.kpi strong, .t-nombre, .t-modulos h2) { text-shadow: 3px 3px 0 color-mix(in srgb, var(--c, var(--t-a2)) 40%, transparent); }
+
+/* ── Paneles (En vivo, Así usa CoDi, 7 días) ────────────────────────── */
+body.pag-tablero :is(.t-vivo, .t-codi, .t-semana) { --c: var(--acento); border-color: var(--t-tinta); box-shadow: var(--t-dura) color-mix(in srgb, var(--c) 72%, var(--t-tinta)); }
+body.pag-tablero .t-codi { --c: var(--carmesi-400); }
+body.pag-tablero :is(.t-vivo, .t-codi, .t-semana) h2 { font-size: 1.25rem; }
+
+/* En vivo: consola */
+body.pag-tablero .t-vivo { display: flex; flex-direction: column; }
+.t-term { flex: 1; display: flex; flex-direction: column; min-height: 0; border: 2px solid var(--t-tinta); border-radius: var(--radio-chico); overflow: hidden; font-family: var(--mono);
+  background: linear-gradient(transparent 50%, color-mix(in srgb, var(--texto) 3%, transparent) 50%) 0 0 / 100% 4px, color-mix(in srgb, var(--fondo) 88%, var(--negro)); }
+.t-term-barra { display: flex; align-items: center; gap: 6px; padding: 7px 10px; font-size: .74rem; color: var(--tenue); background: var(--panel-2); border-bottom: 2px solid var(--t-tinta); }
+.t-term-barra i { width: 10px; height: 10px; border-radius: 50%; flex: none; border: 1px solid var(--t-tinta); background: var(--mal); }
+.t-term-barra i:nth-child(2) { background: var(--aviso); } .t-term-barra i:nth-child(3) { background: var(--ok); }
+.t-term-barra span { margin-left: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.t-term-cmd { margin: 0; padding: 10px 12px 4px; font-size: .84rem; color: var(--texto); }
+body.pag-tablero .t-term .bitacora { flex: 1; gap: 0; padding: 4px 8px 10px; min-height: 180px; max-height: 420px; scrollbar-width: thin; }
+body.pag-tablero .rice-mosaico.activo .t-term .bitacora, body.pag-tablero .rice-max .t-term .bitacora { max-height: none; }
+body.pag-tablero .t-term .bitacora:focus-visible { outline: 2px solid var(--foco); outline-offset: -2px; }
+body.pag-tablero .t-term .bitacora li { grid-template-columns: 14px 46px minmax(0, 1fr); gap: 8px; padding: 5px 4px; border-radius: 6px; font-size: .84rem; line-height: 1.45; color: var(--texto); }
+body.pag-tablero .t-term .bitacora li::before { content: "›"; position: static; color: var(--acento); font-weight: 800; font-size: inherit; }
+body.pag-tablero .t-term .bitacora li.t-pago { color: var(--ok); }
+body.pag-tablero .t-term .bitacora li.t-pago::before { content: "✓"; color: var(--ok); }
+body.pag-tablero .t-term .bitacora li.t-error { color: var(--mal); }
+body.pag-tablero .t-term .bitacora li.t-error::before { content: "✕"; color: var(--mal); }
+body.pag-tablero .t-term .bitacora li time { font-size: .78rem; padding-top: 1px; }
+body.pag-tablero .t-term .bitacora li span { overflow-wrap: anywhere; }
+body.pag-tablero .t-term .bitacora li.vacio { display: block; text-align: left; padding: 8px 4px; color: var(--tenue); }
+body.pag-tablero .t-term .bitacora li.vacio::before { content: "# "; }
+body.pag-tablero .t-term .bitacora li.nuevo { animation: t-linea .7s steps(26, end), t-destello 2.6s ease; }
+@keyframes t-linea { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes t-destello { from { background: color-mix(in srgb, var(--acento) 38%, transparent); box-shadow: inset 3px 0 0 var(--acento); } to { background: transparent; box-shadow: inset 3px 0 0 transparent; } }
+
+/* Así usa CoDi */
+.t-codi-ico { display: inline-grid; place-items: center; width: 38px; height: 38px; margin-right: 6px; vertical-align: middle; border-radius: 10px; border: 2px solid var(--t-tinta);
+  background: var(--acento); color: var(--sobre-acento); font-size: 1.2rem; box-shadow: 2px 2px 0 var(--t-tinta); }
+body.pag-tablero .t-codi-lema { position: relative; display: inline-block; margin: 6px 0 14px; padding: 8px 13px; border-radius: 14px; border: 2px solid var(--t-tinta);
+  background: var(--blanco); color: var(--negro); font-weight: 650; box-shadow: 3px 3px 0 var(--t-tinta); }
+.t-codi-lema::after { content: ""; position: absolute; left: 22px; top: -11px; width: 16px; height: 11px; background: var(--blanco); clip-path: polygon(0 100%, 100% 100%, 30% 0); }
+body.pag-tablero .t-codi .lista-codi { list-style: none; padding: 0; counter-reset: codi; color: var(--texto); }
+body.pag-tablero .t-codi .lista-codi li { position: relative; margin: 0; padding: 9px 0 9px 42px; counter-increment: codi; border-top: 2px dashed var(--borde); }
+body.pag-tablero .t-codi .lista-codi li::marker { content: ""; }
+body.pag-tablero .t-codi .lista-codi li:first-child { border-top: 0; }
+body.pag-tablero .t-codi .lista-codi li::before { content: counter(codi); position: absolute; left: 0; top: 8px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
+  border: 2px solid var(--t-tinta); background: var(--blanco); color: var(--negro); font-family: var(--display); font-weight: 900; font-size: .9rem; box-shadow: 2px 2px 0 var(--c); }
+
+/* Últimos 7 días: barras de cómic sobre trama de puntos */
+body.pag-tablero .t-semana .barras { --t-reserva: 48px; position: relative; height: 200px; gap: 10px; padding: 8px 6px 0;
+  background: radial-gradient(circle, color-mix(in srgb, var(--acento) 45%, transparent) 1.2px, transparent 1.5px) 0 0 / 12px 12px; }
+/* Eje: una línea de tinta entre las barras y las fechas. */
+body.pag-tablero .t-semana .barras::after { content: ""; position: absolute; left: 0; right: 0; bottom: 20px; height: 3px; border-radius: 2px; background: var(--texto); }
+body.pag-tablero .t-semana .barras div { gap: 0; line-height: 20px; font-family: var(--mono); font-size: .72rem; color: var(--tenue); min-width: 0; }
+body.pag-tablero .t-semana .barras small { font-size: .68rem; font-weight: 700; color: var(--texto); white-space: nowrap; background: var(--panel); padding: 0 3px; border-radius: 4px; }
+body.pag-tablero .t-semana .barras small { margin-bottom: 5px; line-height: 1.5; }
+body.pag-tablero .t-semana .barras span { flex: none; height: calc((100% - var(--t-reserva)) * var(--h, 0) / 100); max-width: 46px; min-height: 5px; margin-bottom: 3px; border: 2px solid var(--t-tinta); border-radius: 7px 7px 0 0;
+  background: radial-gradient(circle, color-mix(in srgb, var(--t-tinta) 30%, transparent) 1.2px, transparent 1.5px) 0 0 / 7px 7px, linear-gradient(180deg, var(--acento), color-mix(in srgb, var(--acento) 55%, var(--t-a2)));
+  box-shadow: 3px 0 0 var(--t-tinta), 5px 0 0 color-mix(in srgb, var(--t-a2) 70%, transparent); }
+body.pag-tablero .t-semana .barras div:last-child span { background: radial-gradient(circle, color-mix(in srgb, var(--t-tinta) 30%, transparent) 1.2px, transparent 1.5px) 0 0 / 7px 7px, linear-gradient(180deg, var(--carmesi-400), var(--t-a2)); }
+body.pag-tablero .t-semana .barras div:last-child { color: var(--texto); font-weight: 700; }
+body.pag-tablero .t-semana .vacio { font-family: var(--mono); font-size: .86rem; border: 2px dashed var(--borde-campo); border-radius: var(--radio-chico); padding: 30px 12px;
+  background: radial-gradient(circle, color-mix(in srgb, var(--acento) 30%, transparent) 1.2px, transparent 1.5px) 0 0 / 12px 12px; }
+
+/* ── Módulos ────────────────────────────────────────────────────────── */
+.t-kicker { font-family: var(--mono); font-size: .88rem; color: var(--carmesi-200); margin: 18px 0 4px; }
+body.pag-tablero .t-modulos h2 { font-size: clamp(1.5rem, 2.6vw, 2.1rem); margin-bottom: 18px; text-shadow: 2px 2px 0 var(--t-tinta), 4px 4px 0 color-mix(in srgb, var(--t-a2) 65%, transparent); }
+body.pag-tablero .t-modulos .giros { gap: 20px; counter-reset: mod; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+body.pag-tablero .t-modulos .giro-tarjeta { counter-increment: mod; padding: 18px 18px 14px; border: 2px solid var(--t-tinta); background: linear-gradient(180deg, var(--panel-2), var(--panel));
+  box-shadow: var(--t-dura) color-mix(in srgb, var(--c) 72%, var(--t-tinta));
+  transition: transform var(--dur-2) var(--ease-sale), box-shadow var(--dur-2) var(--ease-sale); }
+body.pag-tablero .t-modulos .giro-tarjeta:nth-child(even) { --c: var(--carmesi-400) !important; }
+body.pag-tablero .t-modulos .giro-tarjeta::before { height: 7px; background: var(--c); }
+/* Brillo que barre la tarjeta al pasar el cursor o enfocar. */
+body.pag-tablero .t-modulos .giro-tarjeta::after { inset: -20% auto -20% -70%; width: 55%; z-index: 1; opacity: 0; transform: skewX(-20deg); -webkit-mask: none; mask: none;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--blanco) 38%, transparent) 45%, color-mix(in srgb, var(--c) 45%, transparent) 60%, transparent); transition: none; }
+body.pag-tablero .t-modulos .giro-tarjeta:is(:hover, :focus-visible) { transform: translate(-3px, -3px) rotate(-.5deg); border-color: var(--t-tinta);
+  box-shadow: 9px 9px 0 color-mix(in srgb, var(--c) 72%, var(--t-tinta)), 0 0 34px color-mix(in srgb, var(--c) 40%, transparent); }
+body.pag-tablero .t-modulos .giro-tarjeta:is(:hover, :focus-visible)::after { opacity: 1; transform: skewX(-20deg); left: 130%; transition: left .75s var(--ease-sale); }
+body.pag-tablero .t-modulos .giro-tarjeta:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 color-mix(in srgb, var(--c) 72%, var(--t-tinta)); }
+body.pag-tablero .t-modulos .giro-tarjeta .ico { display: inline-grid; place-items: center; width: 46px; height: 46px; margin-bottom: 4px; border-radius: 12px; border: 2px solid var(--t-tinta);
+  background: var(--c); color: var(--negro); font-size: 1.45rem; box-shadow: 2px 2px 0 var(--t-tinta); }
+body.pag-tablero .t-modulos .giro-tarjeta strong { font-family: var(--display); font-size: 1.1rem; }
+body.pag-tablero .t-modulos .giro-tarjeta strong::before { content: counter(mod, decimal-leading-zero) " "; font-family: var(--mono); font-size: .74rem; font-weight: 700; color: var(--tenue); vertical-align: .15em; }
+.t-ir { margin-top: auto; padding-top: 8px; font-family: var(--mono); font-size: .78rem; font-weight: 700; color: var(--texto); opacity: .75; transition: opacity var(--dur-1), translate var(--dur-2) var(--ease-sale); }
+.giro-tarjeta:is(:hover, :focus-visible) .t-ir { opacity: 1; translate: 5px 0; }
+
+/* Esquemas claros: los acentos son oscuros, así que el glifo va en el tono claro del estilo. */
+body.pag-tablero[data-esquema="claro"] .t-modulos .giro-tarjeta .ico { color: var(--blanco); }
+
+/* Aparición al hacer scroll (sólo con JS; sin JS todo se ve). */
+.t-js .t-revela { opacity: 0; transform: translateY(22px); transition: opacity .6s var(--ease-sale), transform .6s var(--ease-sale); }
+.t-js .t-revela.visible, .t-js .rice-mosaico.activo .t-revela { opacity: 1; transform: none; }
+
+/* Mientras se acomodan las fichas no hay efectos que estorben al arrastre. */
+body.pag-tablero .rice-mosaico.editando :is(.kpi, .giro-tarjeta) { transition: none; transform: none; }
+body.pag-tablero .rice-mosaico.activo .t-modulos .t-kicker { margin-top: 0; }
+
+/* ── Responsivo ─────────────────────────────────────────────────────── */
+@media (max-width: 760px) {
+  .t-hero { grid-template-columns: minmax(0, 1fr); gap: 8px; margin-bottom: 20px; }
+  .t-escena { order: -1; width: min(100%, 300px); justify-self: start; aspect-ratio: 1.6; }
+  .t-forma { width: 36%; }
+  .t-estampa { width: 84px; height: 84px; font-size: .76rem; }
+  .t-nombre { text-shadow: 2px 2px 0 var(--t-tinta), 4px 4px 0 color-mix(in srgb, var(--t-a2) 70%, transparent); }
+  body.pag-tablero .t-semana .barras { --t-reserva: 100px; gap: 5px; height: 240px; }
+  body.pag-tablero .t-semana .barras small { writing-mode: vertical-rl; rotate: 180deg; padding: 3px 0; }
+  body.pag-tablero .t-semana .barras div { font-size: .64rem; }
+  body.pag-tablero .t-modulos .giros { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .t-cursor, .t-nombre, .t-orbita, .t-forma, .t-globo, .t-estampa.pop, body.pag-tablero .t-term .bitacora li.nuevo { animation: none; }
+  .t-estampa.pop { transform: rotate(-12deg) scale(1); }
+  body.pag-tablero :is(.tarjeta.kpi, .giro-tarjeta), body.pag-tablero .t-modulos .giro-tarjeta::after, .t-ir { transition: none; }
+  body.pag-tablero .t-modulos .giro-tarjeta:is(:hover, :focus-visible)::after { opacity: 0; }
+  .t-js .t-revela { opacity: 1; transform: none; transition: none; }
+}

@@ -1,20 +1,25 @@
 {% extends "publico.html" %}
 {% block titulo %}Pago recibido · {{ org }}{% endblock %}
 {% block acento %}{% set legado = {"#22C3A6": "#5CC8FF", "#F5B43C": "#E86BD0", "#FF6B5A": "#FF5A7A", "#7C5CFF": "#9A6BFF", "#38BDF8": "#4D7CFF"} %}{{ legado[color] or color }}{% endblock %}
-{% block cabeza %}<style>
-.pagado-tarjeta { animation: materializa .8s var(--ease-sale) both; }
-.pagado-forma { width: 64px; height: 64px; margin: 0 auto 14px; animation: vt-marca .9s var(--ease-resorte) both; }
-.pagado-forma svg { width: 100%; height: 100%; }
-.pagado-tarjeta .sello { animation: sello .6s var(--ease-resorte) .45s both; }
-</style>{% endblock %}
+{% block cabeza %}<link rel="stylesheet" href="/static/paginas/cobro.css?v={{ v }}">{% endblock %}
 {% block contenido %}
-<div class="centro">
-  <div class="tarjeta pagado-tarjeta" style="max-width: 460px; text-align: center">
+<div class="centro cb pagado-pagina">
+  <div class="tarjeta cb-panel pagado-tarjeta {% if estado == 'pagado' %}es-pagado{% endif %}">
+    <span class="cb-trama" aria-hidden="true"></span>
+    <p class="cb-prompt" aria-hidden="true"><span class="ps1">~/mistique</span> <span class="ps2">$</span> ./pago --estado=<b>{{ "pagado" if estado == "pagado" else "confirmando" }}</b><span class="cb-cursor"></span></p>
     <div class="pagado-forma" aria-hidden="true">{% include "_marca.svg" %}</div>
-    {% if estado == "pagado" %}<div class="sello">✓ PAGADO</div>{% else %}<div class="pulso">Confirmando con tu banco…</div>{% endif %}
-    <h1 class="mt">¡Gracias!</h1>
+    <div aria-live="polite">
+    {% if estado == "pagado" %}<div class="pagado-sello"><div class="sello"><svg class="sello-check" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="23"/><path d="M15 27l8 8 15-17"/></svg><span>¡PAGADO!</span></div></div>{% else %}<div class="pulso">Confirmando con tu banco…</div>{% endif %}
+    </div>
+    <h1>¡Gracias!</h1>
     <p>Tu pago para <strong>{{ org }}</strong> por <em>{{ concepto }}</em> {% if estado == "pagado" %}ya está confirmado.{% else %}se está confirmando con tu banco vía CoDi.{% endif %}</p>
-    <p class="tenue">Recibirás tu comprobante del negocio. Cobro procesado con CoDi · pey.</p>
+    <dl class="pagado-ticket">
+      <div><dt>Negocio</dt><dd>{{ org }}</dd></div>
+      <div><dt>Concepto</dt><dd>{{ concepto }}</dd></div>
+      <div><dt>Estado</dt><dd>{% if estado == "pagado" %}✓ Pagado{% else %}◔ Confirmando{% endif %}</dd></div>
+    </dl>
+    <p class="tenue pagado-pie">Recibirás tu comprobante del negocio. Cobro procesado con CoDi · pey.</p>
   </div>
 </div>
 {% endblock %}
+{% block scripts %}<script src="/static/paginas/cobro.js?v={{ v }}" defer></script>{% endblock %}

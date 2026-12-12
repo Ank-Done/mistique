@@ -1,15 +1,17 @@
 {% extends "publico.html" %}
 {% block titulo %}Crea tu Mistique{% endblock %}
-{% block cabeza %}<link rel="stylesheet" href="/static/asistente.css?v={{ v }}">{% endblock %}
+{% block cabeza %}<link rel="stylesheet" href="/static/paginas/herramientas.css?v={{ v }}"><link rel="stylesheet" href="/static/asistente.css?v={{ v }}">{% endblock %}
 {% block contenido %}
 <div class="asis" id="asistente">
   <header class="asis-cabeza">
-    <a class="marca" href="/entrar" title="Volver a la entrada">
+    <a class="marca" href="/entrar" title="Volver a la entrada" aria-label="Mistique: volver a la entrada">
       <span class="marca-logo" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M4 26 L10 6 L16 18 L22 6 L28 26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
       <span class="marca-texto">Mistique</span>
     </a>
-    <div class="asis-progreso" id="asis-progreso" role="progressbar" aria-label="Avance" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
+    <p class="asis-prompt" aria-hidden="true"><span class="ps1">~/mistique</span> <span class="ps2">$</span> ./tomar-forma <span id="asis-args">--giro=?</span><span class="asis-cursor"></span></p>
     <span class="asis-paso" id="asis-paso"></span>
+    <span class="asis-reloj" id="asis-reloj" aria-hidden="true"></span>
+    <div class="asis-progreso" id="asis-progreso" role="progressbar" aria-label="Avance" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
   </header>
 
   <main class="asis-escena" id="asis-escena" aria-live="polite">

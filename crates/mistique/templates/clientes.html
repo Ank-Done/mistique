@@ -1,24 +1,53 @@
 {% extends "base.html" %}
 {% block titulo %}{{ giro.clientes }}{% endblock %}
+{% block cabeza %}
+<link rel="stylesheet" href="/static/paginas/cargos.css?v={{ v }}">
+{% endblock %}
 {% block contenido %}
-<div class="rejilla-2">
-  <section class="tarjeta">
-    <div class="tarjeta-titulo"><h2>{{ giro.clientes }}</h2><span class="chip chip-acento">{{ clientes|length }} registro{{ "s" if clientes|length != 1 }}</span></div>
-    <div class="tabla-scroll"><table class="tabla">
+<div class="dir dir-entra" id="directorio">
+<section class="dir-cab">
+  <div>
+    <p class="cg-kicker cg-kicker-cab">// directorio --registros={{ clientes|length }}</p>
+    <h2 class="cg-titulo">{{ giro.clientes }} <em>a quienes cobras</em></h2>
+    <p class="cg-bajada">Cada registro guarda el celular para la notificación CoDi y el RFC para su comprobante.</p>
+  </div>
+  {% if clientes %}
+  <label class="dir-buscar">Buscar
+    <input type="search" id="dir-buscar" placeholder="Nombre{% if giro.id == 'escuela' %}, tutor o grupo{% endif %}…" autocomplete="off">
+  </label>
+  {% endif %}
+</section>
+
+<div class="rejilla-2 dir-rejilla">
+  <section class="tarjeta cg-comic">
+    <div class="tarjeta-titulo"><h2>{{ giro.clientes }}</h2><span class="chip chip-acento" id="dir-cuenta">{{ clientes|length }} registro{{ "s" if clientes|length != 1 }}</span></div>
+    <div class="tabla-scroll"><table class="tabla dir-tabla" id="dir-tabla">
       <thead><tr><th>Nombre</th>{% if giro.id == "escuela" %}<th>Tutor</th><th>Grupo</th><th>Beca</th>{% else %}<th>{{ "Aseguradora" if giro.id == "hospital" else "Plan / grupo" }}</th>{% endif %}<th>Celular</th><th>RFC</th></tr></thead>
-      <tbody class="materializa">
+      <tbody>
       {% for c in clientes %}
-        <tr style="--i: {{ loop.index0 }}"><td>{{ c.nombre }}</td>
-        {% if giro.id == "escuela" %}<td>{{ c.tutor }}</td><td>{{ c.grupo }}</td><td>{{ c.beca_pct ~ "%" if c.beca_pct else "—" }}</td>{% else %}<td>{{ c.grupo or "—" }}</td>{% endif %}
-        <td class="mono">{{ c.telefono or "—" }}</td><td class="mono">{{ c.rfc or "—" }}</td></tr>
+        <tr data-n style="--i: {{ loop.index0 }}">
+          <td class="dir-c-quien"><div class="cg-quien"><span class="cg-avatar" aria-hidden="true">{{ c.nombre|first }}</span><strong>{{ c.nombre }}</strong></div></td>
+        {% if giro.id == "escuela" %}
+          <td data-t="Tutor">{{ c.tutor or "—" }}</td>
+          <td data-t="Grupo">{{ c.grupo or "—" }}</td>
+          <td data-t="Beca" class="dir-c-beca">{% if c.beca_pct %}<span class="chip chip-pagado">{{ c.beca_pct }}%</span>{% else %}<span class="tenue">—</span>{% endif %}</td>
+        {% else %}
+          <td data-t="{{ "Aseguradora" if giro.id == "hospital" else "Plan / grupo" }}">{{ c.grupo or "—" }}</td>
+        {% endif %}
+          <td data-t="Celular" class="mono">{{ c.telefono or "—" }}</td>
+          <td data-t="RFC" class="mono">{{ c.rfc or "—" }}</td>
+        </tr>
       {% else %}<tr><td colspan="6" class="vacio">Sin registros.</td></tr>{% endfor %}
       </tbody>
     </table></div>
-    <p class="tenue" style="font-size: .85rem">Los registros de la demo son ficticios y no tienen celular: las notificaciones CoDi sólo se envían a un número que escribas tú.</p>
+    <p class="dir-sin oculto" id="dir-sin" role="status">Nadie coincide con esa búsqueda.</p>
+    <p class="dir-nota">Los registros de la demo son ficticios y no tienen celular: las notificaciones CoDi sólo se envían a un número que escribas tú.</p>
   </section>
-  <form class="tarjeta form-pila" method="post" action="/o/{{ org.id }}/clientes">
+
+  <form class="tarjeta cg-comic cg-trama form-pila dir-alta" method="post" action="/o/{{ org.id }}/clientes">
+    <p class="cg-kicker">// alta rápida</p>
     <h2>Agregar {{ giro.cliente }}</h2>
-    <label>Nombre completo <input name="nombre" required maxlength="120"></label>
+    <label>Nombre completo <input name="nombre" required maxlength="120" autocomplete="off"></label>
     {% if giro.id == "escuela" %}
     <div class="form-fila"><label>Tutor que paga <input name="tutor"></label><label>Grado y grupo <input name="grupo" placeholder="4° Primaria A"></label></div>
     <label>Beca (%) <input name="beca_pct" type="number" min="0" max="100" value="0"></label>
@@ -30,4 +59,29 @@
     <div><button class="btn btn-acento">Guardar</button></div>
   </form>
 </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Búsqueda local del directorio: filtra las filas ya pintadas, sin ir al servidor.
+document.addEventListener('DOMContentLoaded', () => {
+  const raiz = document.getElementById('directorio');
+  setTimeout(() => raiz.classList.toggle('dir-entra', false), 1800);
+  const caja = document.getElementById('dir-buscar');
+  if (!caja) return;
+  const filas = [...document.querySelectorAll('#dir-tabla tbody tr[data-n]')];
+  const plano = (t) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const textos = filas.map((tr) => plano(tr.textContent));
+  const cuenta = document.getElementById('dir-cuenta');
+  const total = cuenta.textContent;
+  caja.addEventListener('input', () => {
+    const q = plano(caja.value.trim());
+    let n = 0;
+    filas.forEach((tr, i) => { const ve = !q || textos[i].includes(q); tr.classList.toggle('oculto', !ve); if (ve) n++; });
+    cuenta.textContent = q ? `${n} de ${filas.length}` : total;
+    document.getElementById('dir-sin').classList.toggle('oculto', n > 0);
+  });
+});
+</script>
 {% endblock %}

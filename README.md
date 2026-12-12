@@ -255,6 +255,32 @@ docker compose up -d --build    # app en 127.0.0.1:8090 + túnel de Cloudflare
 
 Webhook a registrar en el portal de pey (Desarrollador → engrane de la API key): `https://<tu-dominio>/webhooks/pey`.
 
+### Modo temporal SPEI directo
+
+Mientras pey habilita CoDi en la llave (responde «API key does not have CoDi enabled»), los cobros se pueden
+completar por **transferencia SPEI** a una CLABE propia. Mistique sigue intentando pey primero; sólo si pey
+rechaza el cobro por CoDi no habilitado (o no hay llave), el cobro queda pendiente con las instrucciones:
+beneficiario, banco, CLABE, monto exacto, concepto y una **referencia numérica de 7 dígitos** única por cobro.
+En pantalla se llama «Pago por transferencia SPEI (temporal)»; no es CoDi.
+
+```bash
+# .env — encender
+SPEI_DIRECTO_CLABE=<tu CLABE de 18 dígitos>   # se valida el dígito verificador; si es inválida se ignora con un warning
+SPEI_DIRECTO_TITULAR=<nombre del beneficiario>  # opcional
+SPEI_DIRECTO_BANCO=<banco>                      # opcional; se deduce de los 3 primeros dígitos de la CLABE
+docker compose up -d                            # reinicia la app para que lea el .env
+```
+
+- **Confirmar**: en la pantalla del cobro, caja pulsa «Recibí la transferencia» (clave de rastreo opcional). Dispara lo
+  mismo que un webhook de pey: reacción del giro, comprobante y evento en vivo.
+- **CEP de Banxico**: si se indica el banco del cliente, Mistique consulta el [CEP](https://www.banxico.org.mx/cep/)
+  y, sólo si Banxico entrega el comprobante y coincide con la CLABE y el monto, marca «Verificado con CEP de Banxico».
+  Si no, queda «confirmado en caja» con el enlace al CEP para verificarlo a mano.
+- **Bitácora**: estos cobros llevan `cobros.metodo = 'spei_directo'` y sus pagos `fuente = 'spei_manual' | 'spei_cep'`
+  (los de pey: `codi` y `webhook | conciliacion`); el comprobante dice «Transferencia SPEI directa».
+- **Apagar** (después del 18 de diciembre): borra `SPEI_DIRECTO_CLABE` del `.env` y reinicia. Todo vuelve al flujo
+  normal de pey; los cobros ya pagados conservan su método.
+
 <details>
 <summary><b>Escritorio: compilar y opciones del modo local</b></summary>
 

@@ -39,6 +39,10 @@ pub struct Config {
     /// `Origin` del mismo host por el que llega la petición y limita los intentos de entrada por la
     /// IP real de la conexión.
     pub modo_local: bool,
+    /// Modo temporal «SPEI directo» (`SPEI_DIRECTO_CLABE`, `SPEI_DIRECTO_TITULAR`, `SPEI_DIRECTO_BANCO`):
+    /// si pey rechaza un cobro porque la llave no tiene CoDi habilitado, el cobro queda pendiente con
+    /// instrucciones de transferencia SPEI a esta CLABE. `None` (variable vacía o CLABE inválida) = apagado.
+    pub spei_directo: Option<crate::spei::SpeiDirecto>,
 }
 
 fn env(k: &str, default: &str) -> String {
@@ -93,6 +97,7 @@ impl Config {
             port: env("PORT", "8080").parse().unwrap_or(8080),
             cookie_secure: env("COOKIE_SECURE", "true") != "false",
             modo_local: env("MISTIQUE_MODO", "").eq_ignore_ascii_case("local"),
+            spei_directo: crate::spei::SpeiDirecto::desde(&env("SPEI_DIRECTO_CLABE", ""), &env("SPEI_DIRECTO_TITULAR", ""), &env("SPEI_DIRECTO_BANCO", "")),
         })
     }
 }

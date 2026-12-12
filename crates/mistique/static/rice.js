@@ -597,8 +597,8 @@
   const anunciar = (t) => { if (!vivo.isConnected) body.appendChild(vivo); vivo.textContent = t; };
   function acomodar(on) {
     if (!esTablero) { if (org) location.href = `/o/${org}?acomodar=1`; return; }
-    editando = on;
     if (on) { tablero(); mosaico.classList.add('activo'); }
+    editando = on;
     mosaico?.classList.toggle('editando', on);
     fichas().forEach((el) => {
       if (on) {

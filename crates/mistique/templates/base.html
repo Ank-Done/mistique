@@ -19,6 +19,7 @@
       {% if org %}data-org="{{ org.id }}"{% endif %}{% if rice %}{{ rice.attrs }} data-modulo="{{ modulo }}"{% endif %}>
 <a class="salto" href="#contenido">Saltar al contenido</a>
 <div class="niebla" aria-hidden="true"><div class="escamas"></div></div>
+<div class="grano" aria-hidden="true"></div>
 {% if rice %}{% include "estilo_barra.html" %}{% endif %}
 <aside class="lateral">
   <a class="marca" href="/" aria-label="Mistique · inicio">
@@ -28,7 +29,7 @@
   {% if org %}
   <div class="forma-actual">
     <span class="forma-icono" aria-hidden="true">{{ giro.icono }}</span>
-    <div><small>Forma actual</small><strong>{{ giro.nombre }}</strong></div>
+    <div class="forma-globo"><small>Forma actual</small><strong>{{ giro.nombre }}</strong></div>
   </div>
   <nav class="nav" aria-label="Módulos">
     {% for m in nav %}
@@ -57,8 +58,11 @@
 <main class="contenido" id="contenido" tabindex="-1">
   {% if org %}
   <header class="barra">
-    <div>
-      {% if not sesion.org %}<a class="volver" href="/">← Negocios</a>{% endif %}
+    <div class="barra-titulo">
+      <p class="prompt">
+        {% if not sesion.org %}<a class="volver" href="/">← Negocios</a>{% endif %}
+        <span aria-hidden="true"><span class="ps1">~/mistique/{{ org.id }}</span> <span class="ps2">$</span> <span class="cmd">./{{ modulo if modulo else "tablero" }} --giro={{ giro.id }}</span><span class="cursor"></span></span>
+      </p>
       <h1 class="org-nombre">{{ org.nombre }}</h1>
     </div>
     <div class="barra-acciones">

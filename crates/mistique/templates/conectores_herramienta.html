@@ -1,35 +1,13 @@
 {% extends "base.html" %}
 {% block titulo %}{{ titulo }}{% endblock %}
-{% block cabeza %}
-<style>
-  .cx-cabeza { margin-bottom: 16px; }
-  .cx-cabeza p { margin: 4px 0 0; max-width: 860px; }
-  .cx-fuentes { font-size: .78rem; color: var(--tenue); margin-top: 8px; }
-  .cx-fuentes a { color: var(--tenue); }
-  .cx-res { margin-top: 14px; }
-  .cx-res:empty { display: none; }
-  .cx-codigo { font-family: var(--mono); font-size: 1.5rem; letter-spacing: .06em; word-break: break-all; }
-  .cx-ok { color: var(--ok); font-weight: 700; }
-  .cx-mal { color: var(--mal); font-weight: 700; }
-  .cx-partes { display: grid; grid-template-columns: repeat(4, auto); gap: 4px 18px; justify-content: start; margin-top: 10px; }
-  .cx-partes span { font-family: var(--mono); font-size: 1.2rem; }
-  .cx-partes small { grid-row: 2; }
-  .cx-pasos { margin: 8px 0 0; padding-left: 20px; }
-  .cx-pasos li { margin: 4px 0; }
-  .cx-pasos code { user-select: all; }
-  .cx-nota { font-size: .85rem; color: var(--tenue); }
-  .cx-nota b { color: var(--texto); }
-  .cx-tabla td small { display: block; color: var(--tenue); }
-  .cx-tabla tr.cx-ya td { color: var(--ok); }
-  details summary { cursor: pointer; color: var(--tenue); }
-</style>
-{% endblock %}
+{% block cabeza %}<link rel="stylesheet" href="/static/paginas/herramientas.css?v={{ v }}">{% endblock %}
 
 {% block contenido %}
-<section class="cx-cabeza">
+<div class="hx">
+<section class="hx-cabeza cx-cabeza">
   <a class="volver" href="/o/{{ org.id }}/conectores">← Conectores de pago</a>
-  <h2 style="font-size:1.4rem">{{ titulo }} <span class="chip {{ ficha.chip }}">{{ ficha.estado_txt }}</span></h2>
-  <p class="tenue">{{ ficha.que_es }}</p>
+  <h2 class="hx-titulo">{{ titulo }} <span class="chip {{ ficha.chip }}">{{ ficha.estado_txt }}</span></h2>
+  <p class="hx-sub">{{ ficha.que_es }}</p>
   <div class="cx-fuentes">Fuente:
     {% for f in ficha.fuentes %}<a href="{{ f.url }}" target="_blank" rel="noopener noreferrer">{{ f.texto }}</a>{% if not loop.last %} · {% endif %}{% endfor %}
   </div>
@@ -98,7 +76,7 @@
 </div>
 
 {% elif herramienta == "rep" %}
-<div class="alerta" style="margin-bottom:16px">▤ <b>{{ marca_borrador }}.</b> El XML sigue la estructura CFDI 4.0 + Pagos 2.0 de la guía de llenado del SAT, pero no tiene sello, certificado ni timbre. Complétalo y mándalo a timbrar con tu PAC.</div>
+<div class="alerta" style="margin-bottom:26px">▤ <b>{{ marca_borrador }}.</b> El XML sigue la estructura CFDI 4.0 + Pagos 2.0 de la guía de llenado del SAT, pero no tiene sello, certificado ni timbre. Complétalo y mándalo a timbrar con tu PAC.</div>
 <div class="tarjeta">
   <div class="tarjeta-titulo"><h2>Pagos CoDi recibidos</h2><small>{{ pagos|length }} pago(s)</small></div>
   {% if pagos %}
@@ -199,6 +177,7 @@
 </div>
 <p class="cx-nota mt">Montos de ejemplo con las tarifas estándar publicadas (con IVA donde el proveedor lo indica aparte); tu contrato puede tener otras. Mistique sólo cobra con CoDi: los demás rieles requieren cuenta propia con cada proveedor.</p>
 {% endif %}
+</div>
 {% endblock %}
 
 {% block scripts %}<script src="/static/conectores.js?v={{ v }}" defer></script>{% endblock %}

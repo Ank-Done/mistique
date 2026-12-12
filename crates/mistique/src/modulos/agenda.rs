@@ -445,7 +445,7 @@ async fn agenda(State(st): State<AppState>, s: Sesion, Path(org): Path<String>, 
         Pagina::org(&o, "agenda"),
         "agenda.html",
         context! {
-            titulo, v, k, columnas, lista, horas, personal, clientes, servicios, salas, hora_sugerida, encabezado, vista,
+            titulo, voc => v, k, columnas, lista, horas, personal, clientes, servicios, salas, hora_sugerida, encabezado, vista,
             dia => dia.to_string(),
             hoy => hoy_s,
             es_hoy => dia == hoy,

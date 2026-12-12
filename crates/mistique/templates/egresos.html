@@ -1,68 +1,44 @@
 {% extends "base.html" %}
 {% block titulo %}{{ titulo }}{% endblock %}
 {% block cabeza %}
-<style>
-  .eg-cabeza { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
-  .eg-cabeza p { margin: 0; }
-  .kpi .eg-sub { display: block; margin-top: 2px; font-size: .8rem; color: var(--tenue); }
-  .kpi.rojo strong { color: var(--mal); }
-  .eg-flujo { display: grid; gap: 5px; margin-top: 10px; font-size: .75rem; color: var(--tenue); }
-  .eg-flujo div { display: grid; grid-template-columns: 62px 1fr; align-items: center; gap: 8px; }
-  .eg-flujo i { display: block; height: 7px; border-radius: 99px; min-width: 3px; }
-  .eg-flujo .ing { background: var(--ok); } .eg-flujo .egr { background: var(--mal); }
-  .eg-banca { display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: center;
-    border-color: color-mix(in srgb, var(--acento) 45%, var(--borde)); background: linear-gradient(120deg, color-mix(in srgb, var(--acento) 12%, var(--panel)), var(--panel) 60%); }
-  .eg-banca .ico { font-size: 2rem; }
-  .eg-banca p { margin: 4px 0 0; color: var(--tenue); font-size: .9rem; }
-  .eg-pasos { display: flex; gap: 6px 14px; flex-wrap: wrap; margin-top: 8px; font-size: .8rem; color: var(--tenue); }
-  .eg-pasos b { color: var(--acento); }
-  @media (max-width: 760px) { .eg-banca { grid-template-columns: 1fr; } }
-  .eg-acciones { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }
-  @media (max-width: 1000px) { .eg-acciones { grid-template-columns: 1fr; } }
-  .eg-grupo .tarjeta-titulo h2 { display: flex; gap: 8px; align-items: center; }
-  .eg-grupo .tarjeta-titulo h2 span { color: var(--acento); }
-  .eg-tabla td small { display: block; color: var(--tenue); font-size: .78rem; }
-  .eg-tabla tr.eg-pagado td { opacity: .75; }
-  .eg-tabla tfoot td { font-weight: 700; border-bottom: 0; }
-  .eg-clabe { font-family: var(--mono); font-size: .85rem; }
-  dialog .eg-pie { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
-</style>
+<link rel="stylesheet" href="/static/paginas/operacion.css?v={{ v }}">
 {% endblock %}
 
 {% block contenido %}
-<div id="egresos">
+<div id="egresos" class="op eg">
 
-<section class="eg-cabeza">
+<header class="op-cab op-entra">
   <div>
-    <h2 style="font-size:1.45rem">⇄ {{ titulo }}</h2>
-    <p class="tenue">Programa salarios, transferencias y pagos a terceros; concilia cada uno con su clave de rastreo SPEI.</p>
+    <p class="op-prompt"><span class="ps1">//</span> lo que sale · {{ nombre_mes }} · dispersión por SPEI<span class="op-cursor" aria-hidden="true"></span></p>
+    <h2 class="op-titulo"><span aria-hidden="true">⇄</span> <em>{{ titulo }}</em></h2>
+    <p class="op-sub">Programa salarios, transferencias y pagos a terceros; concilia cada uno con su clave de rastreo SPEI.</p>
   </div>
-  <form method="get" class="fila" id="eg-filtro">
+  <form method="get" class="fila eg-filtro" id="eg-filtro">
     <label>Mes<input type="month" name="mes" value="{{ mes }}"></label>
     <noscript><button class="btn">Ver</button></noscript>
   </form>
-</section>
+</header>
 
 {% if aviso %}<div class="alerta" style="margin-bottom:16px">✓ {{ aviso }}</div>{% endif %}
 
-<div class="rejilla">
-  <div class="tarjeta kpi">
-    <small>Egresos · {{ nombre_mes }}</small>
+<div class="op-kpis">
+  <div class="tarjeta kpi op-entra" style="--i:1">
+    <small><i class="op-n" aria-hidden="true">1</i>Egresos · {{ nombre_mes }}</small>
     <strong>{{ k.total|pesos }}</strong>
     <span class="eg-sub">{{ k.programado|pesos }} programado · {{ k.pagado|pesos }} pagado</span>
   </div>
-  <div class="tarjeta kpi">
-    <small>Nómina</small>
+  <div class="tarjeta kpi op-entra" style="--i:2">
+    <small><i class="op-n" aria-hidden="true">2</i>Nómina</small>
     <strong>{{ k.nomina|pesos }}</strong>
     <span class="eg-sub">{{ n_personal }} persona(s) en plantilla</span>
   </div>
-  <div class="tarjeta kpi">
-    <small>Servicios externos</small>
+  <div class="tarjeta kpi op-entra" style="--i:3">
+    <small><i class="op-n" aria-hidden="true">3</i>Servicios externos</small>
     <strong>{{ k.externos|pesos }}</strong>
     <span class="eg-sub">{{ externos_ayuda }}</span>
   </div>
-  <div class="tarjeta kpi {% if flujo < 0 %}rojo{% else %}verde{% endif %}">
-    <small>Flujo neto del mes</small>
+  <div class="tarjeta kpi {% if flujo < 0 %}rojo op-c-mal{% else %}verde op-c-ok{% endif %} op-entra" style="--i:4">
+    <small><i class="op-n" aria-hidden="true">4</i>Flujo neto del mes</small>
     <strong>{{ flujo|pesos }}</strong>
     <span class="eg-sub">Ingresos CoDi − egresos pagados</span>
     <div class="eg-flujo" aria-hidden="true">
@@ -72,21 +48,21 @@
   </div>
 </div>
 
-<div class="tarjeta mt eg-banca">
-  <span class="ico">🏦</span>
+<div class="tarjeta eg-banca op-trama op-entra" style="--i:5">
+  <span class="op-ico" aria-hidden="true">🏦</span>
   <div>
-    <h2 style="margin:0">Listo para tu banca empresarial</h2>
+    <h2>Listo para tu banca empresarial</h2>
     <p>{% if k.n_programados %}{{ k.n_programados }} pago(s) programado(s) por <strong>{{ k.programado|pesos }}</strong> en {{ nombre_mes }}, en un solo archivo con beneficiario, CLABE, monto, concepto y referencia.{% else %}No hay pagos programados en {{ nombre_mes }}.{% endif %}
       Súbelo a tu banca y tu banco hace la dispersión por SPEI; Mistique cobra con CoDi y lleva el control de lo que sale, sin tocar tu dinero.</p>
-    <div class="eg-pasos"><span><b>1</b> Programa</span><span><b>2</b> Descarga el layout</span><span><b>3</b> Súbelo a tu banca</span><span><b>4</b> Registra la clave de rastreo</span></div>
+    <ol class="eg-pasos"><li><i class="op-n" aria-hidden="true">1</i>Programa</li><li><i class="op-n" aria-hidden="true">2</i>Descarga el layout</li><li><i class="op-n" aria-hidden="true">3</i>Súbelo a tu banca</li><li><i class="op-n" aria-hidden="true">4</i>Registra la clave de rastreo</li></ol>
     {% if k.sin_clabe %}<p class="alerta" style="margin-top:10px">{{ k.sin_clabe }} pago(s) sin CLABE válida: complétala con «Agregar CLABE» antes de subir el archivo.</p>{% endif %}
   </div>
-  <a class="btn btn-acento" href="/o/{{ org.id }}/egresos/layout.csv?mes={{ mes }}" {% if not k.n_programados %}aria-disabled="true" style="opacity:.5;pointer-events:none"{% endif %} download>⤓ Exportar layout de dispersión</a>
+  <a class="btn btn-acento op-btn" href="/o/{{ org.id }}/egresos/layout.csv?mes={{ mes }}" {% if not k.n_programados %}aria-disabled="true" tabindex="-1"{% endif %} download>⤓ Exportar layout de dispersión</a>
 </div>
 
-<div class="eg-acciones mt">
+<div class="eg-acciones">
   <div class="tarjeta">
-    <h2>💼 Nómina quincenal</h2>
+    <h2 class="op-h"><i class="op-ico" aria-hidden="true">💼</i> Nómina quincenal</h2>
     <p class="tenue" style="margin-top:0">Un pago por persona activa: la mitad de su salario mensual, con su CLABE. Si ya existe esa quincena, no se duplica.</p>
     <form method="post" action="/o/{{ org.id }}/egresos/nomina" class="form-fila">
       <input type="hidden" name="mes" value="{{ mes }}">
@@ -101,7 +77,7 @@
   </div>
   <div class="tarjeta">
     <details {% if not grupos %}open{% endif %}>
-      <summary style="cursor:pointer;font-weight:600">＋ Programar transferencia, servicio externo o proveedor</summary>
+      <summary>＋ Programar transferencia, servicio externo o proveedor</summary>
       <form method="post" action="/o/{{ org.id }}/egresos" class="form-pila mt">
         <div class="form-fila">
           <label>Tipo
@@ -130,14 +106,14 @@
 </div>
 
 {% for g in grupos %}
-<div class="tarjeta mt eg-grupo">
+<div class="tarjeta eg-grupo op-scroll">
   <div class="tarjeta-titulo">
-    <h2><span>{{ g.icono }}</span> {{ g.titulo }}</h2>
-    <span class="tenue">{{ g.filas|length }} pago(s){% if g.programado_c %} · {{ g.programado_c|pesos }} por dispersar{% endif %}</span>
+    <h2><i class="op-ico" aria-hidden="true">{{ g.icono }}</i> {{ g.titulo }}</h2>
+    <span class="eg-resumen">{{ g.filas|length }} pago(s){% if g.programado_c %} · <b>{{ g.programado_c|pesos }}</b> por dispersar{% endif %}</span>
   </div>
   <div class="tabla-scroll">
   <table class="tabla eg-tabla">
-    <thead><tr><th>Beneficiario</th><th>Concepto</th><th>Fecha</th><th class="num">Monto</th><th>Estado</th><th></th></tr></thead>
+    <thead><tr><th>Beneficiario</th><th>Concepto</th><th>Fecha</th><th class="num">Monto</th><th>Estado</th><th aria-label="Acciones"></th></tr></thead>
     <tbody>
       {% for f in g.filas %}
       <tr class="{% if f.estado == 'pagado' %}eg-pagado{% endif %}">
@@ -145,16 +121,16 @@
           {% if f.clabe_ok %}<small class="eg-clabe">{{ f.banco }} · •••• {{ f.clabe[14:] }}</small>
           {% elif f.estado == 'programado' %}<small><span class="chip chip-error">Falta CLABE</span></small>{% endif %}
         </td>
-        <td>{{ f.concepto }}</td>
-        <td>{{ f.fecha|fecha }}</td>
-        <td class="num">{{ f.monto_c|pesos }}</td>
-        <td>
+        <td data-t="Concepto">{{ f.concepto }}</td>
+        <td data-t="Fecha" class="eg-fecha">{{ f.fecha|fecha }}</td>
+        <td data-t="Monto" class="num eg-monto">{{ f.monto_c|pesos }}</td>
+        <td data-t="Estado" class="eg-estado">
           {% if f.estado == 'pagado' %}<span class="chip chip-pagado">✓ Pagado</span><small class="eg-clabe" title="Clave de rastreo SPEI">{{ f.referencia }}</small>
           {% else %}<span class="chip chip-programado">Programado</span>{% endif %}
         </td>
         <td class="num">
           {% if f.estado == 'programado' %}
-          <div class="fila" style="justify-content:flex-end">
+          <div class="eg-acc">
             {% if not f.clabe_ok %}<button type="button" class="btn btn-chico" data-clabe="{{ f.id }}" data-nombre="{{ f.beneficiario }}">Agregar CLABE</button>{% endif %}
             <button type="button" class="btn btn-chico btn-acento" data-pagar="{{ f.id }}" data-nombre="{{ f.beneficiario }}" data-monto="{{ f.monto_c|pesos }}">Marcar pagado</button>
           </div>
@@ -163,13 +139,13 @@
       </tr>
       {% endfor %}
     </tbody>
-    <tfoot><tr><td colspan="3">Total {{ g.titulo|lower }}</td><td class="num">{{ g.total_c|pesos }}</td><td colspan="2"></td></tr></tfoot>
+    <tfoot><tr><td colspan="3">Total {{ g.titulo|lower }}</td><td class="num eg-monto">{{ g.total_c|pesos }}</td><td colspan="2"></td></tr></tfoot>
   </table>
   </div>
 </div>
 {% else %}
-<div class="tarjeta mt vacio">
-  <p>No hay egresos en {{ nombre_mes }}.</p>
+<div class="tarjeta mt vacio eg-vacio">
+  <p><strong>No hay egresos en {{ nombre_mes }}.</strong></p>
   <p>Genera la nómina quincenal o programa un pago para empezar.</p>
 </div>
 {% endfor %}
