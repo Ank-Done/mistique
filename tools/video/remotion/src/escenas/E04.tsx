@@ -21,9 +21,9 @@ export const E04: React.FC = () => {
       <Fondo />
       <EscenaDispositivo tipo="monitor" src={c.src} opacidad={prog(t, intro - 0.4, 0.6)}
         tramos={[
-          {desde: 0, hasta: m.agendo, srcIni: c.ini, srcFin: 4.6},
-          {desde: m.agendo, hasta: m.falta, srcIni: 4.6, srcFin: 16.6},
-          {desde: m.falta, hasta: dur, srcIni: 16.6, srcFin: c.fin},
+          {desde: 0, hasta: m.agendo, srcIni: c.ini, srcFin: c.modal},
+          {desde: m.agendo, hasta: m.falta, srcIni: c.modal, srcFin: c.apartada},
+          {desde: m.falta, hasta: dur, srcIni: c.apartada, srcFin: c.fin},
         ]}
         claves={[
           {t: 0, pos: [2.2, 3.1, 8.8], mira: [-0.8, 1.9, 0], fov: 32},

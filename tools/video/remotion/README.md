@@ -79,9 +79,10 @@ producción, sustituye ese archivo y ajusta los tramos `pago.a/b/c` en `src/toma
    o los recortes `pago.mistique` / `pago.celular` si cambia la composición).
 4. `npm run render`. Para tomas en otra carpeta: `--clips=C:/ruta`.
 
-Para el montaje de temas: graba una toma corta (o una captura PNG) por tema en una carpeta y pásala con
-`--temas=C:/ruta/temas` (orden alfabético). Sin eso, los temas se simulan con filtros CSS sobre las tomas
-actuales. Los temas de muestra son originales (sin personajes, logotipos ni nombres de terceros).
+El montaje de temas usa la toma real `06t-temas.mp4` (motor de estilo de la app); sus tramos están en `TOMAS.temas.cortes`
+(`grabar.mjs 06t` imprime las marcas «⏱» de cada paso). Para sustituirla: una toma corta (o PNG) por tema en una carpeta y
+`--temas=C:/ruta/temas` (orden alfabético). Las tomas `00-landing.mp4` (presentación) y `11-descargas.mp4` se anclan en
+`TOMAS.presentacion` / `TOMAS.descargas`.
 
 ## Qué hay en cada escena
 
@@ -89,13 +90,13 @@ actuales. Los temas de muestra son originales (sin personajes, logotipos ni nomb
 |---|---|---|
 | 01 | Gancho | La mascota se arma de pixeles; «¿Cuánto te cuesta cobrar?», «No vender: cobrar.»; tarjeta genérica 3D (CSS) y «2–4 %» gigante que estalla en esquirlas. |
 | 02 | Problema | Tres pantallas flotantes en 3D (hospital: comisiones; escuela: colegiaturas vencidas; restaurante: mesas) con tomas reales; lluvia de tickets y sello «A MANO». |
-| 03 | Crea tu Mistique | Revelación de marca (emblema + wordmark), la mascota recorre cruz → birrete → plato → camioneta; luego el asistente `/crear` en una laptop 3D con preguntas y plugins. |
+| 03 | Crea tu Mistique | Revelación de marca (emblema + wordmark), la presentación pública real con su objeto 3D que cambia de forma; luego el asistente `/crear` en una laptop 3D con preguntas y plugins. |
 | 04 | Hospital | La mascota se vuelve cruz; monitor 3D con tablero → nueva cita → «Por pagar». |
 | 05 | Pago CoDi | Toma 3D continua: monitor de recepción (Mistique real) → paquete a **pey** → **banco del cliente** → celular (simulación etiquetada) con notificación y autorización → paquete verde de vuelta como **webhook** con «HMAC-SHA256 ✓ firma verificada» y tarjeta con las cabeceras Standard Webhooks → comprobante impreso → la cita gira a «Confirmada». |
-| 06 | Escuela y restaurante | *Drop*: la mascota estalla, montaje de temas «Personaliza todo / Tu estilo» (escritorio en mosaico, barra de estado, neofetch; Medianoche, Diva Digital, Terminal verde, Gran Travesía, Neón carmesí, Nieve, Ámbar CRT, Atardecer); laptop 3D (escuela, con la metamorfosis hexagonal real de la app) → terminal punto de venta (restaurante). |
+| 06 | Escuela y restaurante | *Drop*: la mascota estalla, montaje «Personaliza todo» con el motor de estilo real (presets Diva Digital, Fósforo, Gran Travesía, Riso y Papel en `/estilo`; tablero con barra de estado y neofetch; paleta Ctrl+K; fichas arrastradas); laptop 3D (escuela, con la metamorfosis hexagonal real de la app) → terminal punto de venta (restaurante). |
 | 07 | A domicilio | La camioneta de pixeles cruza; laptop 3D con mapa, ruta y cobro en la puerta; pines de pixel. |
 | 08 | Más allá de CoDi | Monitor 3D con conectores; salen tarjetas: validador de CLABE, referencias, CEP de Banxico, complemento de pago (REP). |
-| 09 | Impacto | Tablero real en pantalla inclinada; «directo a la CLABE», «en tiempo real», «ya conciliado», «− comisiones, − filas, 0 cuentas por perseguir». |
+| 09 | Impacto | Antes de la voz, «Córrelo donde quieras» (presentación → `/descargas`: Windows, Linux, Raspberry Pi/ARM, PWA). Tablero real en pantalla inclinada; «directo a la CLABE», «en tiempo real», «ya conciliado», «− comisiones, − filas, 0 cuentas por perseguir». |
 | 10 | Cierre | Emblema + Mistique, la mascota recorre todas sus formas, «Cobra con CoDi · cobra con pey», URL. |
 
 Capas globales: grano de película, fugas de luz (más fuertes en los cortes), viñeta, aberración cromática y

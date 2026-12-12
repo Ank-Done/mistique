@@ -35,9 +35,9 @@ export const E08: React.FC = () => {
       <Fondo />
       <EscenaDispositivo tipo="monitor" src={c.src} opacidad={prog(t, 0, 0.4)}
         tramos={[
-          {desde: 0, hasta: m.clabe, srcIni: c.ini, srcFin: 12.0},
-          {desde: m.clabe, hasta: m.fuente, srcIni: 12.0, srcFin: 20.4},
-          {desde: m.fuente, hasta: dur, srcIni: 20.4, srcFin: c.fin},
+          {desde: 0, hasta: m.clabe, srcIni: c.ini, srcFin: c.clabe},
+          {desde: m.clabe, hasta: m.fuente, srcIni: c.clabe, srcFin: c.rep},
+          {desde: m.fuente, hasta: dur, srcIni: c.rep, srcFin: c.fin},
         ]}
         claves={[
           {t: 0, pos: [-3.6, 2.6, 8.6], mira: [-2.0, 1.9, 0], fov: 32},

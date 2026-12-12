@@ -3,6 +3,7 @@
 import {ThreeCanvas} from '@remotion/three';
 import React, {useMemo} from 'react';
 import {AbsoluteFill, Sequence, useCurrentFrame} from 'remotion';
+import {Clip2D} from '../comp/Clip';
 import {Fondo} from '../comp/efectos';
 import {Chispas, Mascota} from '../comp/Mascota';
 import {Chip, Kicker, Palabras} from '../comp/Texto';
@@ -22,8 +23,10 @@ export const Emblema: React.FC<{tam?: number; estilo?: React.CSSProperties}> = (
 
 const Laptop3D: React.FC<{t0: number; dur: number; m: Record<string, number>}> = ({t0, dur, m}) => {
   const lienzo = useLienzo(1920, 1080);
-  const destinos = useMemo(() => [{lienzo}], [lienzo]);
   const c = TOMAS.crear;
+  // El asistente es oscuro y su contenido va al centro: se recorta la toma para que llene la pantalla
+  // de la laptop (antes se veía casi negra a esa distancia).
+  const destinos = useMemo(() => [{lienzo, recorte: c.recorte}], [lienzo, c.recorte]);
   const a = 0;
   const pl = m.plugins - t0 - 0.5;
   const fin = dur - t0;
@@ -31,12 +34,17 @@ const Laptop3D: React.FC<{t0: number; dur: number; m: Record<string, number>}> =
     <>
       <Camara claves={[
         {t: 0, pos: [-0.6, 3.6, 9.5], mira: [-0.9, 1.0, 0], fov: 34},
-        {t: 2.6, pos: [-2.0, 2.4, 6.2], mira: [-0.75, 1.15, 0], fov: 34},
-        {t: pl, pos: [0.6, 2.1, 5.2], mira: [-0.65, 1.2, 0], fov: 34},
-        {t: fin, pos: [-0.2, 1.8, 4.6], mira: [-0.6, 1.22, 0], fov: 34},
+        {t: 2.2, pos: [-1.5, 2.0, 4.9], mira: [-0.62, 1.2, -0.3], fov: 34},
+        {t: pl, pos: [0.3, 1.9, 4.5], mira: [-0.58, 1.22, -0.3], fov: 34},
+        {t: fin, pos: [-0.2, 1.75, 4.1], mira: [-0.55, 1.24, -0.3], fov: 34},
       ]} />
       <Estudio />
-      <FuenteClip src={c.src} tramos={[{desde: a, hasta: pl, srcIni: c.ini, srcFin: 21.0}, {desde: pl, hasta: fin, srcIni: 21.0, srcFin: c.fin}]} destinos={destinos} />
+      <FuenteClip src={c.src} tramos={[
+        {desde: a, hasta: pl, srcIni: c.ini, srcFin: c.plugins},
+        {desde: pl, hasta: pl + (fin - pl) * 0.55, srcIni: c.plugins, srcFin: c.crear},
+        // se salta el fundido a negro de la revelación
+        {desde: pl + (fin - pl) * 0.55, hasta: fin, srcIni: c.listo, srcFin: c.fin},
+      ]} destinos={destinos} />
       <Laptop tex={lienzo.tex} position={[0, 0, -0.6]} apertura={prog(useCurrentFrame() / FPS, 0.1, 1.3)} />
     </>
   );
@@ -45,8 +53,13 @@ const Laptop3D: React.FC<{t0: number; dur: number; m: Record<string, number>}> =
 export const E03: React.FC = () => {
   const {t, m, dur} = useEscena('03');
   const t3d = m.preguntas - 0.6;
-  const salidaLogo = prog(t, t3d - 0.2, 0.6, forma);
   const ciclo = m.forma;
+  // «…que cambia de forma según tu negocio»: la presentación pública real (objeto 3D que cambia de forma).
+  const heroe = TOMAS.presentacion.heroe;
+  const h0 = Math.min(ciclo - 0.3, t3d - 1.6);
+  const enHeroe = prog(t, h0, 0.5, forma);
+  const fueraHeroe = prog(t, t3d + 0.4, 0.5, forma); // sale cuando la laptop 3D ya está iluminada (sin hueco oscuro)
+  const salidaLogo = enHeroe;
   const preguntas = ['¿Agendas citas?', '¿Cobras mensualidades?', '¿Vas a domicilio?'];
   const pasoP = Math.max(0.7, (m.plugins - m.preguntas) / 3.4);
   const plugins = ['Agenda', 'Mapa de solicitudes', 'Caja CoDi', 'Cuentas por cobrar', 'Comprobantes'];
@@ -69,12 +82,21 @@ export const E03: React.FC = () => {
           <div style={{position: 'absolute', left: 0, right: 0, top: 600, display: 'flex', justifyContent: 'center'}}>
             <Chip texto="CoDi · la red de pagos del Banco de México" t={t} t0={m.codi} color={C.azul400} tam={28} />
           </div>
-          <div style={{position: 'absolute', left: 0, right: 0, top: 700, textAlign: 'center', fontFamily: F.display, fontWeight: 700, fontSize: 64,
-            color: C.blanco, opacity: prog(t, ciclo, 0.4)}}>
-            que <span style={{color: C.carmesi400}}>cambia de forma</span> según tu negocio
+        </AbsoluteFill>
+      )}
+
+      {/* Presentación pública (/) con el objeto 3D que toma la forma de cada giro */}
+      {enHeroe > 0 && fueraHeroe < 1 && (
+        <AbsoluteFill style={{opacity: Math.min(enHeroe, 1 - fueraHeroe), perspective: 1800}}>
+          <div style={{position: 'absolute', left: 215, top: 34, width: 1490, height: 838, borderRadius: 18, overflow: 'hidden', background: '#05070f',
+            border: `3px solid ${C.azul400}`, boxShadow: `0 30px 90px rgba(0,0,0,.7), 0 0 80px ${C.azul400}44`,
+            transform: `rotateX(${(1 - enHeroe) * 14}deg) scale(${0.9 + 0.1 * enHeroe + fueraHeroe * 0.08})`}}>
+            <Clip2D src={TOMAS.presentacion.src} mapa={[[h0, heroe[0]], [t3d + 0.9, heroe[1]]]} />
           </div>
-          <Mascota t={t} tam={9} x={960} y={880} opacidad={prog(t, ciclo - 0.2, 0.3)}
-            claves={[{t: 0, forma: 'blob'}, {t: ciclo, forma: 'cruz'}, {t: ciclo + 0.6, forma: 'birrete'}, {t: ciclo + 1.2, forma: 'plato'}, {t: ciclo + 1.8, forma: 'camioneta'}, {t: ciclo + 2.4, forma: 'blob'}]} dur={0.45} />
+          <div style={{position: 'absolute', left: 0, right: 0, top: 884, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 16}}>
+            <div style={{padding: '5px 20px', borderRadius: 999, background: C.carmesi400, color: '#04050A', fontFamily: F.display, fontWeight: 800, fontSize: 30}}>Cambia de forma</div>
+            <div style={{fontFamily: F.mono, fontSize: 26, color: C.tenue}}>hospital · escuela · restaurante · gimnasio · a domicilio</div>
+          </div>
         </AbsoluteFill>
       )}
 
@@ -105,7 +127,7 @@ export const E03: React.FC = () => {
             ))}
           </div>
           {t > m.porque - 0.1 && (
-            <div style={{position: 'absolute', left: 96, top: 520, opacity: ventana(t, m.porque, dur, 0.4, 0.3)}}>
+            <div style={{position: 'absolute', left: 96, top: 556, opacity: ventana(t, m.porque, dur, 0.4, 0.3)}}>
               <Chip texto="…y te explica por qué" t={t} t0={m.porque} color={C.aviso} tam={28} />
             </div>
           )}

@@ -26,8 +26,13 @@ const PUERTO = 18099;
 const PEY_PUERTO = 18098;
 const BASE = `http://localhost:${PUERTO}`;
 const CONTENEDOR = 'mistique-video';
-const IMAGEN = 'mistique:latest';
-const FFMPEG = 'mistique-video-ffmpeg:1';
+// Imagen del ÁRBOL ACTUAL (no la de producción `mistique:latest`): se construye aparte con
+//   docker build --build-arg ESCRITORIO=0 -t mistique-video:actual <raíz del repo>
+// Otra imagen: VIDEO_IMAGEN=…
+const IMAGEN = process.env.VIDEO_IMAGEN || 'mistique-video:actual';
+// Binarios de escritorio ya compilados (dist/ del repo) para que /descargas los liste; sólo lectura.
+const DIST = path.resolve(RAIZ, '..', '..', 'dist');
+const FFMPEG = 'mistique-video-ffmpeg:2';
 const DEMO_CLAVE = 'video-2026';
 const TELEFONO_PRUEBA = '5512345678'; // ficticio; el doble local de pey no envía nada
 const W = 1920, H = 1080;
@@ -87,7 +92,8 @@ async function levantarInstancia() {
   }
   const secreto = secretoNuevo();
   docker(['rm', '-f', CONTENEDOR], { silencio: true });
-  docker(['run', '--rm', '-d', '--name', CONTENEDOR, '-p', `127.0.0.1:${PUERTO}:8080`,
+  const descargas = fs.existsSync(path.join(DIST, 'SHA256SUMS')) ? ['-v', `${DIST}:/app/descargas:ro`] : [];
+  docker(['run', '--rm', '-d', '--name', CONTENEDOR, '-p', `127.0.0.1:${PUERTO}:8080`, ...descargas,
     '-e', 'COOKIE_SECURE=false', '-e', `DEMO_CLAVE=${DEMO_CLAVE}`, '-e', 'ADMIN_CLAVE=video-admin-2026',
     '-e', `PEY_WEBHOOK_SECRET=${secreto}`,
     // Doble local de pey (pey-local.mjs) para que los botones «Cobrar» sigan su flujo real sin llamar a pey.
@@ -314,6 +320,41 @@ class Toma {
     await espera(ms);
   }
 
+  /** Desplazamiento con easing y duración exacta (no depende del «smooth» del navegador). */
+  async deslizar(destino, ms = 1200) {
+    await this.page.evaluate((destino, ms) => new Promise((ok) => {
+      const el = typeof destino === 'string' ? document.querySelector(destino) : null;
+      const y1 = Math.max(0, Math.min(document.documentElement.scrollHeight - innerHeight, el ? el.getBoundingClientRect().top + scrollY - 70 : destino));
+      const y0 = scrollY, t0 = performance.now();
+      const paso = (t) => {
+        const k = Math.min(1, (t - t0) / ms), e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+        scrollTo({ top: y0 + (y1 - y0) * e, behavior: 'instant' });
+        if (k < 1) requestAnimationFrame(paso); else ok();
+      };
+      requestAnimationFrame(paso);
+    }), destino, ms);
+  }
+
+  /** Arrastra con el mouse real (eventos de puntero) de un punto a otro, con el cursor visible. */
+  async arrastrar(desde, hasta, ms = 900) {
+    await this.mover(desde);
+    await espera(160);
+    await this.page.evaluate(() => window.__cur?.abajo(true)).catch(() => {});
+    await this.page.mouse.down();
+    await espera(120);
+    const pasos = Math.max(8, Math.round(ms / 30));
+    await this.page.evaluate((x, y, d) => window.__cur?.ir(x, y, d), hasta.x, hasta.y, ms).catch(() => {});
+    for (let i = 1; i <= pasos; i++) {
+      const k = i / pasos, e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      await this.page.mouse.move(desde.x + (hasta.x - desde.x) * e, desde.y + (hasta.y - desde.y) * e);
+      await espera(ms / pasos);
+    }
+    await espera(200);
+    await this.page.mouse.up();
+    await this.page.evaluate(() => window.__cur?.abajo(false)).catch(() => {});
+    this.pos = { ...hasta };
+  }
+
   async ocultarCursor(v = true) { await this.page.evaluate((v) => window.__cur?.ocultar(v), v).catch(() => {}); }
 }
 
@@ -328,6 +369,11 @@ async function nuevaPagina({ conSesion = true, interceptar = false } = {}) {
   await page.setViewport({ width: W, height: H, deviceScaleFactor: 1 });
   await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'no-preference' }, { name: 'prefers-color-scheme', value: 'dark' }]);
   await page.evaluateOnNewDocument(cursorEnPagina);
+  // La app ahora es PWA: su service worker interceptaría las navegaciones y rompe la composición /__video/
+  // (ERR_INVALID_RESPONSE). En el navegador de grabación no se registra y se ignora si ya existe.
+  const sinSW = () => { try { if (navigator.serviceWorker) navigator.serviceWorker.register = () => new Promise(() => {}); } catch { /* nada */ } };
+  await page.evaluateOnNewDocument(sinSW);
+  await (await page.createCDPSession()).send('Network.setBypassServiceWorker', { bypass: true }).catch(() => {});
   // Para que los avisos no tapen lo importante: a lo más los 2 más recientes en pantalla.
   await page.evaluateOnNewDocument(() => {
     // Chromium sin ventana a veces deja una View Transition colgada mientras se graba: si no termina en
@@ -396,6 +442,7 @@ async function nuevaPagina({ conSesion = true, interceptar = false } = {}) {
   const auxiliar = async () => {
     if (!aux) {
       aux = await ctx.newPage();
+      await aux.evaluateOnNewDocument(sinSW);
       await aux.goto(`${BASE}/o/hospital-valle-alto/config`, { waitUntil: 'domcontentloaded' });
       await page.bringToFront();
     }
@@ -515,8 +562,121 @@ async function prepararRestaurante(t) {
   estado.restaurante = true;
 }
 
+/** Historial de pagos CoDi del hospital (barras de 7 días, KPIs). Devuelve una función para crear un cobro más. */
+async function sembrarPagosHospital(t) {
+  const conceptos = [['Consulta de cardiología', 120000], ['Ultrasonido abdominal', 140000], ['Consulta de ginecología', 95000], ['Rayos X de tórax', 72000],
+    ['Consulta de medicina general', 65000], ['Química sanguínea', 48000], ['Curación y sutura', 90000], ['Consulta de pediatría', 85000]];
+  const cobro = async () => {
+    const k = estado.pagosHospitalK || 0;
+    estado.pagosHospitalK = k + 1;
+    const [concepto, monto_c] = conceptos[k % conceptos.length];
+    const r = await post(t, '/o/hospital-valle-alto/cobros', { canal: 'qr', monto_c, concepto, origen_tipo: 'caja' });
+    if (!r.ok) throw new Error(r.error);
+    return r.id;
+  };
+  if (!estado.pagosHospital) {
+    for (const [dias, n] of [[6, 2], [5, 3], [4, 2], [3, 4], [2, 3], [1, 4]]) for (let i = 0; i < n; i++) await pagarCobro(await cobro(), { diasAtras: dias });
+    for (let i = 0; i < 5; i++) await pagarCobro(await cobro());
+    estado.pagosHospital = true;
+  }
+  return cobro;
+}
+
+/** Paleta de comandos (Ctrl+K): escribe y ejecuta el primer resultado. */
+async function paleta(t, texto, { despues = 300 } = {}) {
+  await t.page.keyboard.down('Control'); await t.page.keyboard.press('KeyK'); await t.page.keyboard.up('Control');
+  await t.page.waitForSelector('dialog.rice-paleta[open] input', { timeout: 8000 });
+  await espera(450);
+  for (const ch of texto) { await t.page.keyboard.type(ch); await espera(70 + Math.random() * 50); }
+  await espera(650);
+  await t.page.keyboard.press('Enter');
+  await espera(despues);
+}
+
 // ─── Escenas ───
 const ESCENAS = {
+  // 00 · Presentación pública (/ sin sesión): objeto 3D que cambia de forma y recorrido por las secciones.
+  async '00'() {
+    await grabar('00 · Presentación', '00-landing.mp4', async (t) => {
+      await t.ir('/', { listo: '#presentacion', extra: 300 });
+      await t.page.waitForSelector('[data-escena].en-3d', { timeout: 15000 }).catch(() => log('  aviso: la escena 3D no cargó (¿sin WebGL?)'));
+      await t.pausa(1200);
+      await t.mover({ x: 1240, y: 880 }, { ms: 0 });
+      await t.ocultarCursor();
+      await t.empezar();
+      await t.pausa(9500); // el objeto recorre varias formas
+      await t.ocultarCursor(false);
+      await t.mover({ x: 1500, y: 620 }, { ms: 600 });
+      for (const [sec, ms] of [['#problema', 1900], ['#como', 1700], ['#giros', 1900], ['#hazlo-tuyo', 2400], ['#donde', 2400]]) {
+        await t.deslizar(sec, 1100);
+        await t.pausa(ms);
+      }
+      await t.mover('#donde a[href^="/descargas"]').catch(() => {});
+      await t.pausa(1200);
+    }, { conSesion: false });
+  },
+
+  // 11 · Descargas: Windows, Linux, ARM / Raspberry Pi, Android y PWA («Córrelo donde quieras»).
+  async '11'() {
+    await grabar('11 · Descargas', '11-descargas.mp4', async (t) => {
+      await t.ir('/descargas', { listo: '.plataforma', extra: 900 });
+      await t.mover({ x: 1300, y: 300 }, { ms: 0 });
+      await t.empezar();
+      await t.pausa(1400);
+      const tarjetas = await t.page.$$('.plataforma');
+      for (const el of tarjetas.slice(0, 3)) { await t.mover(el, { dy: -10 }); await t.pausa(1000); }
+      await t.deslizar('#android', 1300);
+      await t.pausa(900);
+      await t.mover('#android h2').catch(() => {});
+      await t.pausa(900);
+      await t.mover('#dispositivos h2').catch(() => {});
+      await t.pausa(1800);
+    }, { conSesion: false });
+  },
+
+  // 06t · Motor de estilo REAL: presets en /estilo, barra de estado, ficha neofetch, Ctrl+K y arrastrar una ficha.
+  // Las marcas «⏱» que imprime son los anclajes de TOMAS.temas en remotion/src/tomas.ts.
+  async '06t'() {
+    await grabar('06t · Estilo', '06t-temas.mp4', async (t) => {
+      const marca = (n) => { if (t.rec?.t0) log(`    ⏱ ${n}: ${(Date.now() / 1000 - t.rec.t0).toFixed(2)} s`); };
+      await t.ir('/o/hospital-valle-alto/estilo', { listo: '.estilo-preset', extra: 900 });
+      await t.mover({ x: 1000, y: 620 }, { ms: 0 });
+      await t.empezar();
+      await t.pausa(900);
+      for (const [id, ms] of [['diva-digital', 1700], ['fosforo', 1500], ['gran-travesia', 1700], ['riso', 1400], ['papel', 1400], ['diva-digital', 700]]) {
+        await t.clic(`.estilo-preset[data-preset="${id}"]`, { despues: 0, ms: 420, antes: 90 });
+        marca(id);
+        await t.pausa(ms);
+      }
+      await t.clic('#estilo-navegador', { despues: 500 });
+      marca('tablero');
+      await t.ir('/o/hospital-valle-alto', { listo: '#kpis', extra: 300 });
+      await t.pausa(1500);
+      await t.mover('.rice-mosaico [data-ficha="neofetch"]').catch(() => {});
+      await t.pausa(1500);
+      await t.mover('.rice-barra .rb-tema').catch(() => {});
+      await t.pausa(900);
+      marca('paleta-travesia');
+      await paleta(t, 'gran');
+      marca('travesia');
+      await t.pausa(2100);
+      marca('paleta-fosforo');
+      await paleta(t, 'fósforo');
+      marca('fosforo-tablero');
+      await t.pausa(1700);
+      marca('acomodar');
+      await paleta(t, 'acomodar', { despues: 900 });
+      const caja = async (id) => (await (await t.page.$(`.rice-mosaico [data-ficha="${id}"]`)).boundingBox());
+      const a = await caja('neofetch'), b = await caja('bitacora');
+      await t.arrastrar({ x: a.x + a.width / 2, y: a.y + 40 }, { x: b.x + b.width * .35, y: b.y + 60 }, 1100);
+      marca('soltada');
+      await t.pausa(1500);
+      const k = await caja('kpi-3');
+      await t.arrastrar({ x: k.x + k.width / 2, y: k.y + k.height / 2 }, { x: k.x + k.width / 2 - k.width * 2.1, y: k.y + k.height / 2 }, 900);
+      await t.pausa(1600);
+    }, { preparar: async (t) => { await sembrarPagosHospital(t); await espera(400); } });
+  },
+
   // 01 · Gancho: negro → logo; las escamas se reacomodan en hospital, escuela y restaurante.
   async '01'() {
     await grabar('01 · Gancho', '01-gancho.mp4', async (t) => {
@@ -611,7 +771,7 @@ const ESCENAS = {
       await t.mover({ x: 700, y: 560 }, { ms: 0 });
       await t.empezar();
       await t.pausa(1800);
-      await t.clic('nav a[href$="/agenda"]', { despues: 200 });
+      await t.clic('nav.nav a[href$="/agenda"]', { despues: 200 });
       await t.page.waitForSelector('[data-nueva]');
       await t.pausa(1000);
       await t.clic('[data-nueva]', { despues: 500 });
@@ -650,7 +810,7 @@ const ESCENAS = {
       await t.clic('a.org-tarjeta[href="/o/colegio-aurora"]', { despues: 100 });
       await t.page.waitForSelector('#kpis');
       await t.pausa(1000);
-      await t.clic('nav a[href$="/cargos"]', { despues: 200 });
+      await t.clic('nav.nav a[href$="/cargos"]', { despues: 200 });
       await t.page.waitForSelector('#cg-tabla');
       await t.pausa(900);
       for (const n of [1, 3, 5, 6]) await t.clic(`#cg-tabla tbody tr:nth-child(${n}) .cg-sel`, { despues: 160 });
@@ -708,7 +868,7 @@ const ESCENAS = {
       await t.pausa(400);
       await t.mover('a.mesa:nth-of-type(3)');
       await t.pausa(1000);
-      await t.clic('nav a[href$="/inventario"]', { despues: 200 });
+      await t.clic('nav.nav a[href$="/inventario"]', { despues: 200 });
       await t.page.waitForSelector('main table, main .tabla', { timeout: 10000 }).catch(() => {});
       await t.pausa(900);
       await t.mover('main table tbody tr:nth-child(1), main .tabla tbody tr:nth-child(1)').catch(() => {});
@@ -811,17 +971,7 @@ const ESCENAS = {
       await t.pausa(3800);
     }, {
       preparar: async (t) => {
-        const conceptos = [['Consulta de cardiología', 120000], ['Ultrasonido abdominal', 140000], ['Consulta de ginecología', 95000], ['Rayos X de tórax', 72000],
-          ['Consulta de medicina general', 65000], ['Química sanguínea', 48000], ['Curación y sutura', 90000], ['Consulta de pediatría', 85000]];
-        let k = 0;
-        const cobro = async () => {
-          const [concepto, monto_c] = conceptos[k++ % conceptos.length];
-          const r = await post(t, '/o/hospital-valle-alto/cobros', { canal: 'qr', monto_c, concepto, origen_tipo: 'caja' });
-          if (!r.ok) throw new Error(r.error);
-          return r.id;
-        };
-        for (const [dias, n] of [[6, 2], [5, 3], [4, 2], [3, 4], [2, 3], [1, 4]]) for (let i = 0; i < n; i++) await pagarCobro(await cobro(), { diasAtras: dias });
-        for (let i = 0; i < 5; i++) await pagarCobro(await cobro());
+        const cobro = await sembrarPagosHospital(t);
         pendiente = await cobro();
         await espera(500);
       },
@@ -983,7 +1133,7 @@ async function escenaPago({ archivo, variante, hora, cliente, personal, servicio
 }
 
 // ─── Principal ───
-const ORDEN = ['01', '02', '03', '04', '05', '05b', '05s', '06', '07', '08', '09', '10'];
+const ORDEN = ['00', '01', '02', '03', '04', '05', '05b', '05s', '06', '06t', '07', '08', '09', '10', '11'];
 const lista = pedidas.length ? pedidas : ORDEN;
 for (const e of lista) if (!ESCENAS[e]) { console.error(`Escena desconocida: ${e}. Opciones: ${ORDEN.join(' ')}`); process.exit(2); }
 

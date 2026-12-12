@@ -32,10 +32,10 @@ export const E07: React.FC = () => {
       <Fondo tono="azul" />
       <EscenaDispositivo tipo="laptop" src={c.src} opacidad={prog(t, t3, 0.5)}
         tramos={[
-          {desde: 0, hasta: m.ruta, srcIni: c.ini, srcFin: 8.0},
-          {desde: m.ruta, hasta: m.puerta, srcIni: 8.0, srcFin: 15.5},
-          {desde: m.puerta, hasta: m.actualiza, srcIni: 15.5, srcFin: 20.6},
-          {desde: m.actualiza, hasta: dur, srcIni: 20.6, srcFin: c.fin},
+          {desde: 0, hasta: m.ruta, srcIni: c.ini, srcFin: c.ruta},
+          {desde: m.ruta, hasta: m.puerta, srcIni: c.ruta, srcFin: c.puerta},
+          {desde: m.puerta, hasta: m.actualiza, srcIni: c.puerta, srcFin: c.pagado},
+          {desde: m.actualiza, hasta: dur, srcIni: c.pagado, srcFin: c.fin},
         ]}
         claves={[
           {t: 0, pos: [2.4, 1.2, 7.4], mira: [-0.5, 1.0, 0], fov: 34},

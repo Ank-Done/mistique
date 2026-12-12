@@ -42,7 +42,7 @@ export const E06: React.FC = () => {
   const {t, m, dur, L} = useEscena('06');
   const drop = 0.25;
   const finTemas = Math.max(drop + 2.2, m.escuela - 0.45);
-  const t3d = finTemas - 0.15;
+  const t3d = finTemas - 0.6; // la escena 3D entra por debajo del montaje antes de que éste salga
   const flash = Math.max(0, 1 - Math.abs(t - drop) / 0.18);
   return (
     <AbsoluteFill>
@@ -54,7 +54,7 @@ export const E06: React.FC = () => {
           <Chispas t={t} t0={drop} x={960} y={520} n={90} radio={1100} tam={22} dur={0.8} />
         </AbsoluteFill>
       )}
-      <MontajeTemas t={t} t0={drop} dur={finTemas - drop} tomas={L.medios?.temas ?? []} />
+      <MontajeTemas t={t} t0={drop + 0.1} dur={finTemas - drop - 0.1} tomas={L.medios?.temas ?? []} duraciones={L.medios?.duraciones} />
       <Sequence from={Math.round(t3d * FPS)} layout="none">
         <AbsoluteFill style={{opacity: prog(t, t3d, 0.35)}}>
           <ThreeCanvas width={1920} height={1080} gl={{antialias: true}} camera={{fov: 34, near: 0.1, far: 80}}>
@@ -80,7 +80,8 @@ export const E06: React.FC = () => {
             claves={[{t: 0, forma: 'birrete'}, {t: m.restaurante - 0.2, forma: 'plato'}]} />
         </>
       )}
-      {flash > 0 && <AbsoluteFill style={{background: '#fff', opacity: flash * 0.85, mixBlendMode: 'screen'}} />}
+      {/* destello del drop: azul de marca y tenue (antes era blanco y se leía como un cuadro quemado) */}
+      {flash > 0 && <AbsoluteFill style={{background: C.azul400, opacity: flash * 0.3, mixBlendMode: 'screen'}} />}
     </AbsoluteFill>
   );
 };

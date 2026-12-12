@@ -28,6 +28,7 @@ export function opciones(argv = process.argv.slice(2)) {
     voz: path.resolve(o.voz ?? process.env.VOZ ?? path.join(RAIZ, '..', '..', 'voz', 'salida')),
     clips: path.resolve(o.clips ?? process.env.CLIPS ?? path.join(RAIZ, '..', 'salida')),
     escena05Real: o.escena05Real ?? process.env.ESCENA05_REAL ?? null,
+    // Sin --temas, el montaje usa la toma real 06t-temas.mp4 con los tramos de src/tomas.ts.
     temas: o.temas ?? process.env.TEMAS ?? null,
     resto: o,
   };
@@ -35,9 +36,9 @@ export function opciones(argv = process.argv.slice(2)) {
 
 // Tomas que usa la edición (archivo en CLIPS → nombre en public/media).
 export const CLIPS = [
-  '01-gancho.mp4', '02-problema.mp4', '03-crear.mp4', '04-hospital.mp4',
-  '05b-pago-celular.mp4', '06-escuela-restaurante.mp4', '07-domicilio.mp4',
-  '08-conectores.mp4', '09-impacto.mp4', '10-cierre.mp4',
+  '00-landing.mp4', '01-gancho.mp4', '02-problema.mp4', '03-crear.mp4', '04-hospital.mp4',
+  '05b-pago-celular.mp4', '06-escuela-restaurante.mp4', '06t-temas.mp4', '07-domicilio.mp4',
+  '08-conectores.mp4', '09-impacto.mp4', '10-cierre.mp4', '11-descargas.mp4',
 ];
 
 function copiarSiCambia(de, a) {
@@ -51,6 +52,28 @@ function copiarSiCambia(de, a) {
   return true;
 }
 
+/**
+ * Copia una toma a public/media re-codificada con un cuadro clave cada 12 cuadros y sin cuadros B.
+ * Las tomas de grabar.mjs traen un GOP de 250 (≈3 cuadros clave por clip) y, con varios lectores a la vez
+ * sobre la misma toma, el compositor de Remotion falla con «No frame found at position…». Con GOP corto
+ * cualquier instante se localiza al momento. Usa el ffmpeg que trae Remotion; si no está, copia tal cual.
+ */
+function tomaParaRemotion(de, a) {
+  const ffmpeg = path.join(RAIZ, 'node_modules', '@remotion', 'compositor-win32-x64-msvc', 'ffmpeg.exe');
+  if (!fs.existsSync(ffmpeg) || !/\.mp4$/i.test(de)) return copiarSiCambia(de, a);
+  fs.mkdirSync(path.dirname(a), {recursive: true});
+  const marca = a + '.origen';
+  const s1 = fs.statSync(de);
+  const firma = `${s1.size}:${Math.round(s1.mtimeMs)}`;
+  try { if (fs.existsSync(a) && fs.readFileSync(marca, 'utf8') === firma) return false; } catch {}
+  const tmp = a + '.tmp.mp4';
+  execFileSync(ffmpeg, ['-y', '-v', 'error', '-i', de, '-an', '-c:v', 'libx264', '-preset', 'fast', '-crf', '14', '-g', '12', '-keyint_min', '12', '-bf', '0',
+    '-pix_fmt', 'yuv420p', '-color_range', 'tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-movflags', '+faststart', tmp], {stdio: ['ignore', 'inherit', 'inherit']});
+  fs.renameSync(tmp, a);
+  fs.writeFileSync(marca, firma);
+  return true;
+}
+
 export function preparar(op) {
   const tiempos = JSON.parse(fs.readFileSync(path.join(op.voz, 'tiempos.json'), 'utf8'));
   const cues = leerSrt(fs.readFileSync(path.join(op.voz, 'narracion.srt'), 'utf8'));
@@ -60,7 +83,7 @@ export function preparar(op) {
   for (const c of CLIPS) {
     const de = path.join(op.clips, c);
     if (!fs.existsSync(de)) { faltan.push(c); continue; }
-    if (copiarSiCambia(de, path.join(PUB, 'media', c))) console.log(`  media/${c}`);
+    if (tomaParaRemotion(de, path.join(PUB, 'media', c))) console.log(`  media/${c}`);
   }
   if (faltan.length) throw new Error(`Faltan tomas en ${op.clips}: ${faltan.join(', ')}`);
 
@@ -75,7 +98,7 @@ export function preparar(op) {
   if (op.temas) {
     const dir = path.resolve(op.temas);
     for (const f of fs.readdirSync(dir).filter((f) => /\.(mp4|webm|mov|png|jpe?g)$/i.test(f)).sort()) {
-      copiarSiCambia(path.join(dir, f), path.join(PUB, 'media', 'temas', f));
+      tomaParaRemotion(path.join(dir, f), path.join(PUB, 'media', 'temas', f));
       medios.temas.push(`media/temas/${f}`);
     }
     console.log(`  temas: ${medios.temas.length} tomas de ${dir}`);

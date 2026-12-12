@@ -20,10 +20,10 @@ const PLAN = {
   '03': {lead: 0.2, extra: 1.6},
   '04': {lead: 0.0, extra: 0.6},
   '05': {lead: 0.5, extra: 5.0},
-  '06': {lead: 1.8, extra: 1.4},
+  '06': {lead: 11.5, extra: 1.4}, // lead largo: montaje REAL del motor de estilo antes de «Con un clic…»
   '07': {lead: 0.0, extra: 0.8},
   '08': {lead: 0.0, extra: 1.4},
-  '09': {lead: 0.0, extra: 0.6},
+  '09': {lead: 5.2, extra: 0.6}, // lead: «Córrelo donde quieras» (presentación → /descargas)
   '10': {lead: 0.3, extra: 3.2},
 };
 

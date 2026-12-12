@@ -23,7 +23,7 @@ export const RemotionRoot: React.FC = () => (
     <Composition id="Mistique" component={Principal} durationInFrames={5370} fps={FPS} width={1920} height={1080}
       defaultProps={{linea: null, subtitulos: true, audio: true}} calculateMetadata={conLinea} />
     {/* Sección del montaje de temas, suelta (para alimentarla con tomas nuevas y revisarla aparte). */}
-    <Composition id="Temas" component={Temas} durationInFrames={Math.round(4.5 * FPS)} fps={FPS} width={1920} height={1080}
-      defaultProps={{tomas: [], dur: 4.5}} calculateMetadata={temasConLinea} />
+    <Composition id="Temas" component={Temas} durationInFrames={Math.round(11 * FPS)} fps={FPS} width={1920} height={1080}
+      defaultProps={{tomas: [], dur: 11}} calculateMetadata={temasConLinea} />
   </>
 );

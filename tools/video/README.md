@@ -10,11 +10,13 @@ poco más que su ventana en `tools/voz/guion_base.md` para poder recortarlo a la
 
 ## Requisitos
 
-- Docker Desktop con la imagen `mistique:latest` construida.
+- Docker Desktop con la imagen **del árbol actual** construida aparte de producción (no se usa ni se retoca `mistique:latest`):
+  `docker build --build-arg ESCRITORIO=0 -t mistique-video:actual ../..` (otra imagen: `VIDEO_IMAGEN=…`). Si existe `dist/` con los
+  binarios de escritorio, se monta de sólo lectura para que `/descargas` los liste.
 - Node.js 20 o más nuevo. Una vez: `npm install` dentro de `tools/video/` (sólo instala `puppeteer-core`, sin navegador).
 - Un Chrome o Chromium ya instalado. El script busca, en orden: `CHROME=…`, Google Chrome, los Chromium de
   Playwright en `%LOCALAPPDATA%\ms-playwright` y Microsoft Edge. No descarga nada.
-- La imagen de ffmpeg (≈200 MB, Alpine): `docker build -t mistique-video-ffmpeg:1 ffmpeg/`.
+- La imagen de ffmpeg (≈200 MB, Alpine): `docker build -t mistique-video-ffmpeg:2 ffmpeg/`.
 
 ## Uso
 
@@ -26,10 +28,11 @@ node grabar.mjs 01 --mantener  # deja la instancia local corriendo al terminar�
 node grabar.mjs 02 --reusar    # …y la reutiliza en la siguiente corrida
 ```
 
-Escenas: `01` `02` `03` `04` `05` `05b` `05s` `06` `07` `08` `09` `10`. Salen en `salida/`:
+Escenas: `00` `01` `02` `03` `04` `05` `05b` `05s` `06` `06t` `07` `08` `09` `10` `11`. Salen en `salida/`:
 
 | Archivo | Escena del guion |
 |---|---|
+| `00-landing.mp4` | presentación pública (`/` sin sesión): objeto 3D que cambia de forma y recorrido por las secciones |
 | `01-gancho.mp4` | 01 · negro → logo; las escamas se reacomodan en hospital, escuela y restaurante |
 | `02-problema.mp4` | 02 · colegiaturas vencidas + recargos, comisión de tarjeta (comparador), mesas ocupadas |
 | `03-crear.mp4` | 03 · asistente `/crear` para un negocio de servicios a domicilio, recomendación y revelación |
@@ -38,10 +41,12 @@ Escenas: `01` `02` `03` `04` `05` `05b` `05s` `06` `07` `08` `09` `10`. Salen en
 | `05b-pago-celular.mp4` | 05 · igual, pero el cobro va por notificación CoDi al celular (encaja con «le llega una notificación de su banco») |
 | `05-pago-sin-telefono.mp4` | 05 · sólo Mistique a pantalla completa (para montar encima la toma real del celular) |
 | `06-escuela-restaurante.mp4` | 06 · cambio de forma a escuela, cobro masivo; mesa → comanda → QR → pago → mesa libre → inventario |
+| `06t-temas.mp4` | motor de estilo real: presets en `/o/{org}/estilo` (Diva Digital, Fósforo, Gran Travesía, Riso, Papel), tablero con barra de estado y ficha neofetch, paleta Ctrl+K y fichas arrastradas. Imprime marcas «⏱» para `remotion/src/tomas.ts` |
 | `07-domicilio.mp4` | 07 · mapa, filtro por técnico, ruta del día, cobro CoDi en la puerta, el pin brinca al pagarse |
 | `08-conectores.mp4` | 08 · catálogo de conectores, validador de CLABE, borrador REP 2.0, comparador de costos |
 | `09-impacto.mp4` | 09 · tablero con pagos del día, ahorro contra tarjeta y barras de 7 días |
 | `10-cierre.mp4` | 10 · tarjeta de cierre (`cierre.html`) |
+| `11-descargas.mp4` | `/descargas`: Windows, Linux, Raspberry Pi/ARM, Android y PWA («Córrelo donde quieras») |
 
 Las escenas también se pueden grabar sueltas: cada una prepara sus propios datos. Para encadenar 04 → 05 con
 la misma cita de Valentina (10:00), grábalas en la misma corrida (`node grabar.mjs 04 05`). Si una escena se
