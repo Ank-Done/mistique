@@ -25,6 +25,7 @@ pub fn config() -> Config {
         limite_cobros_hora: 1000,
         port: 0,
         cookie_secure: false,
+        modo_local: false,
     }
 }
 

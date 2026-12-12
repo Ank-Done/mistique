@@ -31,6 +31,7 @@ body[data-rice] .tarjeta {
 }
 body[data-rice][data-vidrio="si"] .tarjeta { -webkit-backdrop-filter: blur(var(--rice-blur)); backdrop-filter: blur(var(--rice-blur)); }
 body[data-rice] .tarjeta + .tarjeta { margin-top: var(--rice-hueco); }
+body[data-rice] :is(.rejilla, .rejilla-2) > .tarjeta + .tarjeta { margin-top: 0; } /* en rejilla el hueco ya es `gap` */
 body[data-rice] :is(.rejilla, .rejilla-2, .giros) { gap: var(--rice-hueco); }
 body[data-rice] .mt { margin-top: var(--rice-hueco); }
 body[data-rice] :is(.giro-tarjeta, .forma-actual, .canal, dialog, .chip, .btn, input, select, textarea) { border-width: var(--rice-borde); }

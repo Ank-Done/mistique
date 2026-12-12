@@ -131,6 +131,7 @@ async fn principal() -> anyhow::Result<()> {
     tracing::info!("Mistique escuchando en http://{addr}");
     let listener = tokio::net::TcpListener::bind(addr).await?;
     escritorio::anunciar(&st).await; // modo local: URL, accesos, QR y navegador
-    axum::serve(listener, app(st)).await?;
+    // Con `ConnectInfo`: en modo local el límite de intentos de entrada va por la IP de la conexión.
+    axum::serve(listener, app(st).into_make_service_with_connect_info::<std::net::SocketAddr>()).await?;
     Ok(())
 }

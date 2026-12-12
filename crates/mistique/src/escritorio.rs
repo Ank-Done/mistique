@@ -168,8 +168,31 @@ fn privado(p: &Path) {
     use std::os::unix::fs::PermissionsExt;
     let _ = std::fs::set_permissions(p, std::fs::Permissions::from_mode(0o600));
 }
+
+/// Escribe un archivo con secretos. En Unix nace con permisos 0600 (no se crea legible para otros
+/// usuarios y luego se cierra); en Windows la carpeta de datos del usuario ya es privada.
+fn escribir_privado(p: &Path, contenido: &str) -> std::io::Result<()> {
+    #[cfg(unix)]
+    {
+        use std::io::Write;
+        use std::os::unix::fs::OpenOptionsExt;
+        let mut f = std::fs::OpenOptions::new().write(true).create(true).truncate(true).mode(0o600).open(p)?;
+        f.write_all(contenido.as_bytes())?;
+        privado(p); // por si ya existía con permisos más abiertos
+        Ok(())
+    }
+    #[cfg(not(unix))]
+    std::fs::write(p, contenido)
+}
+
+/// Carpeta de datos recién creada: sólo para su dueño (la base guarda accesos de los negocios).
+#[cfg(unix)]
+fn carpeta_privada(p: &Path) {
+    use std::os::unix::fs::PermissionsExt;
+    let _ = std::fs::set_permissions(p, std::fs::Permissions::from_mode(0o700));
+}
 #[cfg(not(unix))]
-fn privado(_: &Path) {}
+fn carpeta_privada(_: &Path) {}
 
 /// Lee (o crea) `secretos.env` en la carpeta de datos: clave de `admin` y llave de sesiones.
 /// Devuelve las parejas y si la clave de admin se acaba de generar.
@@ -193,8 +216,7 @@ fn secretos(datos: &Path) -> anyhow::Result<(Vec<(String, String)>, bool)> {
         for (k, v) in &pares {
             t.push_str(&format!("{k}={v}\n"));
         }
-        std::fs::write(&ruta, t)?;
-        privado(&ruta);
+        escribir_privado(&ruta, &t)?;
     }
     Ok((pares, admin_nueva))
 }
@@ -241,7 +263,11 @@ pub fn preparar() -> anyhow::Result<()> {
     }
 
     let datos = a.datos.clone().or_else(|| std::env::var_os("DATA_DIR").filter(|v| !v.is_empty()).map(PathBuf::from)).unwrap_or_else(carpeta_datos);
+    let carpeta_nueva = !datos.exists();
     std::fs::create_dir_all(&datos).map_err(|e| anyhow::anyhow!("no se pudo crear la carpeta de datos {}: {e}", datos.display()))?;
+    if carpeta_nueva {
+        carpeta_privada(&datos);
+    }
     let datos = datos.canonicalize().unwrap_or(datos);
     let datos = PathBuf::from(datos.to_string_lossy().trim_start_matches(r"\\?\"));
 
@@ -354,8 +380,7 @@ pub async fn anunciar(st: &crate::state::AppState) {
     archivo.push_str(
         "\nNotas\n  - Los pagos CoDi se confirman consultando a pey cada pocos segundos (conciliación activa):\n    los webhooks no pueden llegar a un equipo local.\n  - Para entrar desde otro dispositivo de la misma red: ejecuta «mistique --red».\n  - Para empezar de cero: cierra Mistique y borra esta carpeta.\n",
     );
-    if std::fs::write(&ruta, archivo.replace('\n', if cfg!(windows) { "\r\n" } else { "\n" })).is_ok() {
-        privado(&ruta);
+    if escribir_privado(&ruta, &archivo.replace('\n', if cfg!(windows) { "\r\n" } else { "\n" })).is_ok() {
         t.push_str(&format!("\n  (guardado en {})\n", ruta.display()));
     }
     if l.admin_nueva {
@@ -453,6 +478,19 @@ mod tests {
         let admin = &p1.iter().find(|(k, _)| k == "ADMIN_CLAVE").unwrap().1;
         assert_eq!(admin.len(), 14);
         assert!(p1.iter().find(|(k, _)| k == "SESSION_SECRET").unwrap().1.len() >= 32);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let modo = |p: &Path| std::fs::metadata(p).unwrap().permissions().mode() & 0o777;
+            assert_eq!(modo(&d.join("secretos.env")), 0o600, "los secretos nacen privados");
+            // Un archivo que ya existía legible para todos se cierra al reescribirlo.
+            let c = d.join("credenciales.txt");
+            std::fs::write(&c, "viejo").unwrap();
+            std::fs::set_permissions(&c, std::fs::Permissions::from_mode(0o644)).unwrap();
+            escribir_privado(&c, "nuevo").unwrap();
+            assert_eq!(modo(&c), 0o600);
+            assert_eq!(std::fs::read_to_string(&c).unwrap(), "nuevo");
+        }
         std::fs::remove_dir_all(&d).unwrap();
     }
 

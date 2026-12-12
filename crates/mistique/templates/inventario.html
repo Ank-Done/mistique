@@ -13,7 +13,7 @@
   .stock-txt { font-variant-numeric: tabular-nums; font-weight: 600; }
   tr.fila-bajo td:first-child { box-shadow: inset 3px 0 0 var(--mal); }
   .formas { display: grid; gap: 16px; grid-template-columns: 1fr 1fr; }
-  @media (max-width: 900px) { .formas { grid-template-columns: 1fr; } }
+  @media (max-width: 900px) { .formas { grid-template-columns: minmax(0, 1fr); } }
   .formas .tarjeta { margin-top: 0; }
   .formas h3 { font-size: 1rem; margin-bottom: 10px; }
   .tipo-salida { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }

@@ -35,6 +35,10 @@ pub struct Config {
     pub port: u16,
     /// `COOKIE_SECURE=false` sólo para pruebas locales por http.
     pub cookie_secure: bool,
+    /// Modo local/escritorio (`MISTIQUE_MODO=local`, lo fija `escritorio::preparar`): acepta el
+    /// `Origin` del mismo host por el que llega la petición y limita los intentos de entrada por la
+    /// IP real de la conexión.
+    pub modo_local: bool,
 }
 
 fn env(k: &str, default: &str) -> String {
@@ -88,6 +92,7 @@ impl Config {
             limite_cobros_hora: env("LIMITE_COBROS_HORA", "40").parse().unwrap_or(40),
             port: env("PORT", "8080").parse().unwrap_or(8080),
             cookie_secure: env("COOKIE_SECURE", "true") != "false",
+            modo_local: env("MISTIQUE_MODO", "").eq_ignore_ascii_case("local"),
         })
     }
 }

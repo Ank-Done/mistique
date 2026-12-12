@@ -13,7 +13,7 @@
 .formas li span { color: var(--c); }
 .entrada form { animation: materializa .7s var(--ease-sale) .15s backwards; }
 .entrada form::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; border-radius: var(--radio) var(--radio) 0 0; background: var(--grad-marca-h); }
-@media (max-width: 820px) { .entrada { grid-template-columns: 1fr; } }
+@media (max-width: 820px) { .entrada { grid-template-columns: minmax(0, 1fr); } }
 </style>{% endblock %}
 {% block contenido %}
 <div class="centro">

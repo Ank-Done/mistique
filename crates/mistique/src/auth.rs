@@ -74,6 +74,32 @@ pub fn leer(secreto: &[u8], valor: &str, ahora: i64) -> Option<Sesion> {
     Some(Sesion { rol, sid, csrf, org })
 }
 
+/// ¿Se acepta este `Origin` en una petición que modifica? (Además del token anti-CSRF.)
+/// - Siempre: `PUBLIC_URL` y el propio equipo (`http://localhost`, `127.0.0.1`, `[::1]`, con o sin puerto;
+///   comparación exacta del host: `http://localhost.malo.example` no cuenta).
+/// - Modo local (`mismo_host`): también cuando el origen es el mismo host por el que llegó la
+///   petición (`Origin` == `Host`). Con `--red`, `PUBLIC_URL` es una sola IP detectada y un celular
+///   puede entrar por otra IP o por el nombre del equipo. Es seguro: una página ajena nunca tiene
+///   como origen el host de Mistique, y la cookie de sesión no viaja a otros hosts (re-enlace de DNS).
+pub fn origen_permitido(origen: &str, public_url: &str, host: Option<&str>, mismo_host: bool) -> bool {
+    if origen == public_url {
+        return true;
+    }
+    let Some((esquema, autoridad)) = origen.split_once("://") else { return false };
+    if autoridad.is_empty() || autoridad.contains(['/', '@', '?', '#', '\\']) {
+        return false;
+    }
+    let autoridad = autoridad.to_ascii_lowercase();
+    let nombre = match autoridad.strip_prefix('[') {
+        Some(r) => r.split(']').next().unwrap_or(""),
+        None => autoridad.split(':').next().unwrap_or(""),
+    };
+    if esquema == "http" && matches!(nombre, "localhost" | "127.0.0.1" | "::1") {
+        return true;
+    }
+    mismo_host && matches!(esquema, "http" | "https") && host.is_some_and(|h| h.eq_ignore_ascii_case(&autoridad))
+}
+
 fn cookie(parts: &Parts) -> Option<String> {
     parts.headers.get_all(COOKIE).iter().filter_map(|v| v.to_str().ok()).flat_map(|v| v.split(';')).find_map(|c| {
         let (k, v) = c.trim().split_once('=')?;
@@ -100,11 +126,12 @@ impl FromRequestParts<AppState> for Sesion {
             if modifica {
                 let cab = parts.headers.get("x-csrf").and_then(|v| v.to_str().ok()).unwrap_or("");
                 let query_ok = parts.uri.query().is_some_and(|q| q.split('&').any(|kv| kv == format!("csrf={}", s.csrf)));
+                let host = parts.headers.get(axum::http::header::HOST).and_then(|v| v.to_str().ok());
                 let origen_ok = parts
                     .headers
                     .get("origin")
                     .and_then(|v| v.to_str().ok())
-                    .is_none_or(|o| o == st.cfg.public_url || o.starts_with("http://localhost") || o.starts_with("http://127.0.0.1"));
+                    .is_none_or(|o| origen_permitido(o, &st.cfg.public_url, host, st.cfg.modo_local));
                 if !(cab == s.csrf || query_ok) || !origen_ok {
                     return Err((axum::http::StatusCode::FORBIDDEN, "Solicitud rechazada (CSRF)").into_response());
                 }
@@ -155,8 +182,22 @@ fn igual(a: &str, b: &str) -> bool {
     !b.is_empty() && a.len() == b.len() && bool::from(a.as_bytes().ct_eq(b.as_bytes()))
 }
 
-pub async fn entrar(State(st): State<AppState>, headers: axum::http::HeaderMap, Form(f): Form<Entrar>) -> Response {
-    let ip = headers.get("cf-connecting-ip").and_then(|v| v.to_str().ok()).unwrap_or("local").to_string();
+/// Llave del límite de intentos de entrada. En servidor (detrás del túnel de Cloudflare) es
+/// `CF-Connecting-IP`; en modo local esa cabecera la puede inventar cualquiera de la red, así que
+/// se usa la dirección real de la conexión.
+fn ip_cliente(parts: &Parts, modo_local: bool) -> String {
+    if modo_local {
+        return parts
+            .extensions
+            .get::<axum::extract::ConnectInfo<std::net::SocketAddr>>()
+            .map(|c| c.0.ip().to_string())
+            .unwrap_or_else(|| "local".into());
+    }
+    parts.headers.get("cf-connecting-ip").and_then(|v| v.to_str().ok()).unwrap_or("local").to_string()
+}
+
+pub async fn entrar(State(st): State<AppState>, parts: Parts, Form(f): Form<Entrar>) -> Response {
+    let ip = ip_cliente(&parts, st.cfg.modo_local);
     if !st.permitir(&format!("login:{ip}"), 12, 600) {
         return Redirect::to("/entrar?error=1").into_response();
     }
@@ -240,5 +281,99 @@ mod tests {
         assert_eq!(leer(k, &c, 1001).unwrap().org.as_deref(), Some("colegio-aurora"));
         let h = hash_clave("secreta");
         assert!(verificar_clave("secreta", &h) && !verificar_clave("otra", &h));
+    }
+
+    #[test]
+    fn origen_exacto_y_mismo_host_en_local() {
+        let pu = "https://mistique.example";
+        // Servidor: sólo PUBLIC_URL y el propio equipo, con comparación exacta.
+        assert!(origen_permitido(pu, pu, Some("mistique.example"), false));
+        assert!(origen_permitido("http://localhost:8080", pu, None, false));
+        assert!(origen_permitido("http://127.0.0.1", pu, None, false));
+        assert!(origen_permitido("http://[::1]:8080", pu, None, false));
+        for malo in [
+            "http://localhost.malo.example",
+            "http://127.0.0.1.malo.example:8080",
+            "http://localhost@malo.example",
+            "https://malo.example",
+            "http://192.168.1.50:8080",
+            "null",
+            "",
+        ] {
+            assert!(!origen_permitido(malo, pu, Some("192.168.1.50:8080"), false), "{malo}");
+        }
+        // Modo local: además, el mismo host por el que llegó la petición (otra IP o nombre del equipo).
+        let pu = "http://192.168.1.50:8080";
+        assert!(origen_permitido("http://10.0.0.7:8080", pu, Some("10.0.0.7:8080"), true));
+        assert!(origen_permitido("http://MiPC.local:8080", pu, Some("mipc.local:8080"), true));
+        assert!(!origen_permitido("http://malo.example", pu, Some("10.0.0.7:8080"), true), "otro sitio");
+        assert!(!origen_permitido("http://10.0.0.7:9999", pu, Some("10.0.0.7:8080"), true), "otro puerto");
+        assert!(!origen_permitido("http://10.0.0.7:8080", pu, None, true), "sin Host no se adivina");
+        assert!(!origen_permitido("file://10.0.0.7:8080", pu, Some("10.0.0.7:8080"), true));
+    }
+
+    #[tokio::test]
+    async fn post_desde_otra_ip_de_la_red_solo_en_modo_local() {
+        use axum::body::Body;
+        use axum::http::{Request, StatusCode};
+        use tower::ServiceExt;
+        let mut st = crate::pruebas::estado().await;
+        let (cookie, csrf) = crate::pruebas::cookie(&st, "admin");
+        let pedir = |st: &AppState, origen: &'static str, csrf: String| {
+            let st = st.clone();
+            let cookie = cookie.clone();
+            async move {
+                let r = Request::post("/o/pulso-estudio/estilo/restablecer")
+                    .header("cookie", cookie)
+                    .header("x-csrf", csrf)
+                    .header("host", "10.0.0.7:8080")
+                    .header("origin", origen)
+                    .body(Body::empty())
+                    .unwrap();
+                crate::app(st).oneshot(r).await.unwrap().status()
+            }
+        };
+        // Servidor: un origen que no es PUBLIC_URL se rechaza aunque coincida con Host.
+        assert_eq!(pedir(&st, "http://10.0.0.7:8080", csrf.clone()).await, StatusCode::FORBIDDEN);
+        let mut cfg = (*st.cfg).clone();
+        cfg.modo_local = true;
+        st.cfg = std::sync::Arc::new(cfg);
+        assert_eq!(pedir(&st, "http://10.0.0.7:8080", csrf.clone()).await, StatusCode::OK);
+        assert_eq!(pedir(&st, "http://malo.example", csrf.clone()).await, StatusCode::FORBIDDEN);
+        assert_eq!(pedir(&st, "http://10.0.0.7:8080", "token-falso".into()).await, StatusCode::FORBIDDEN, "el token sigue siendo obligatorio");
+    }
+
+    #[tokio::test]
+    async fn limite_de_entrada_en_local_usa_la_ip_de_la_conexion() {
+        use axum::body::Body;
+        use axum::extract::ConnectInfo;
+        use axum::http::Request;
+        use std::net::SocketAddr;
+        use tower::ServiceExt;
+        let mut st = crate::pruebas::estado().await;
+        let mut cfg = (*st.cfg).clone();
+        cfg.modo_local = true;
+        st.cfg = std::sync::Arc::new(cfg);
+        let entrar = |st: &AppState, ip: &'static str, falsa: String, clave: &'static str| {
+            let st = st.clone();
+            async move {
+                let mut r = Request::post("/entrar")
+                    .header("content-type", "application/x-www-form-urlencoded")
+                    .header("cf-connecting-ip", falsa)
+                    .body(Body::from(format!("usuario=admin&clave={clave}")))
+                    .unwrap();
+                r.extensions_mut().insert(ConnectInfo(ip.parse::<SocketAddr>().unwrap()));
+                let r = crate::app(st).oneshot(r).await.unwrap();
+                r.headers().get("location").unwrap().to_str().unwrap().to_string()
+            }
+        };
+        // 12 intentos fallidos desde un equipo de la red, cambiando la cabecera en cada uno.
+        for i in 0..12 {
+            assert!(entrar(&st, "192.168.1.66:5000", format!("9.9.9.{i}"), "mala").await.starts_with("/entrar?error=1"));
+        }
+        // Ese equipo queda bloqueado aunque ahora acierte e invente otra cabecera…
+        assert!(entrar(&st, "192.168.1.66:5001", "8.8.8.8".into(), "clave-admin").await.starts_with("/entrar?error=1"));
+        // …pero el dueño, desde su equipo, entra sin problema.
+        assert_eq!(entrar(&st, "127.0.0.1:4000", "9.9.9.1".into(), "clave-admin").await, "/");
     }
 }

@@ -1215,6 +1215,15 @@ pub fn svg_seguro(t: &str) -> bool {
     if l.contains("href") || l.contains("url(") {
         return false;
     }
+    // Elementos activos por nombre local: en XML un prefijo de espacio de nombres (`<svg:script>`,
+    // `<x:foreignObject xmlns:x="…">`) nombra el mismo elemento y la búsqueda de texto no lo ve.
+    const ACTIVOS: &[&str] = &["script", "foreignobject", "iframe", "embed", "object", "use", "a", "image", "link", "style", "handler", "listener", "meta", "base"];
+    for trozo in l.split('<').skip(1) {
+        let nombre: &str = trozo.trim_start_matches('/').split(|c: char| c.is_whitespace() || c == '>' || c == '/').next().unwrap_or("");
+        if nombre.contains(':') && ACTIVOS.contains(&nombre.rsplit(':').next().unwrap_or("")) {
+            return false;
+        }
+    }
     // Atributos on*= (onload, onclick…).
     let b = l.as_bytes();
     for i in 1..b.len().saturating_sub(3) {
@@ -1411,6 +1420,11 @@ mod tests {
         assert_eq!(olfatear(b"<svg><script>alert(1)</script></svg>"), None);
         assert_eq!(olfatear(b"<svg onload=\"alert(1)\"></svg>"), None);
         assert_eq!(olfatear(b"<svg><a href=\"javascript:alert(1)\"/></svg>"), None);
+        // Con prefijo de espacio de nombres siguen siendo <script> / <foreignObject> para el navegador.
+        assert_eq!(olfatear(b"<svg xmlns='http://www.w3.org/2000/svg' xmlns:s='http://www.w3.org/2000/svg'><s:script>alert(1)</s:script></svg>"), None);
+        assert_eq!(olfatear(b"<svg xmlns='http://www.w3.org/2000/svg' xmlns:h='http://www.w3.org/1999/xhtml'><h:script>alert(1)</h:script></svg>"), None);
+        assert_eq!(olfatear(b"<svg:svg xmlns:svg='http://www.w3.org/2000/svg'><svg:foreignObject><p>x</p></svg:foreignObject></svg:svg>"), None);
+        assert_eq!(olfatear(b"<svg xmlns='http://www.w3.org/2000/svg' xmlns:x='http://www.w3.org/2000/svg'><x:rect width='4' height='4'/><desc>a:script no es una etiqueta</desc></svg>"), Some("image/svg+xml"));
         assert_eq!(olfatear(b"<html><body>hola</body></html>"), None);
         assert_eq!(olfatear(b"MZ\x90\x00 ejecutable"), None);
     }
@@ -1513,6 +1527,7 @@ mod tests {
         assert_eq!(r.status(), StatusCode::OK);
         assert_eq!(r.headers()[header::CONTENT_TYPE], "image/png");
         assert!(r.headers()[header::CONTENT_SECURITY_POLICY].to_str().unwrap().contains("sandbox"));
+        assert_eq!(r.headers()[header::X_CONTENT_TYPE_OPTIONS], "nosniff");
         // Otra empresa no la ve.
         let (ajeno, _) = cookie_dueno(&st, "colegio-aurora");
         let r = crate::app(st.clone()).oneshot(Req::get(&url).header("cookie", &ajeno).body(Body::empty()).unwrap()).await.unwrap();

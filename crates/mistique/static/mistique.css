@@ -463,3 +463,21 @@ html.metamorfosis body::after { content: ""; position: fixed; inset: 0; z-index:
 
 /* Chips dentro de un recibo claro: variantes oscuras para mantener ≥4.5:1 sobre blanco. */
 .recibo .chip-pagado { color: #0E6E43; border-color: #0E6E43; background: #E3F7EE; }
+
+/* ── Pantallas angostas: nada se desborda a lo ancho ───────────────────────
+   Una columna `1fr` de grid mide como mínimo su contenido más ancho (un botón largo, una tabla,
+   un <select>), y eso empujaba la página más allá del celular. `minmax(0, 1fr)` deja que la
+   columna se encoja; las tablas se desplazan dentro de su tarjeta y los botones largos se parten. */
+@media (max-width: 1000px) { .rejilla-2 { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 860px) {
+  .rejilla-2 > *, .rejilla > *, .form-fila > *, .form-pila > * { min-width: 0; }
+  .btn { white-space: normal; text-align: center; max-width: 100%; }
+  .tarjeta-titulo { flex-wrap: wrap; }
+  /* Tablas sueltas (sin .tabla-scroll): se desplazan ellas, no la página. */
+  .tarjeta > .tabla, .form-pila > .tabla { display: block; overflow-x: auto; max-width: 100%; }
+  .tabla .mono, code { overflow-wrap: anywhere; }
+  input, select, textarea { max-width: 100%; min-width: 0; }
+}
+/* Tarjetas hermanas dentro de una rejilla: el hueco ya lo pone `gap`. Sin esto, `.tarjeta + .tarjeta`
+   bajaba 16 px todas menos la primera (KPI desalineados) y duplicaba el espacio en una columna. */
+.rejilla > .tarjeta + .tarjeta, .rejilla-2 > .tarjeta + .tarjeta { margin-top: 0; }
