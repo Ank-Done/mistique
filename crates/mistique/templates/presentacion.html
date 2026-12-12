@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mistique · Cobros CoDi que toman la forma de tu negocio</title>
+<meta name="description" content="Mistique es una plataforma de cobro CoDi que cambia de forma según el giro: hospital, escuela, restaurante, gimnasio o servicios. Cobra con QR o notificación al celular, con conciliación y comprobante automáticos.">
+<meta property="og:title" content="Mistique · Cobros CoDi que toman la forma de tu negocio">
+<meta property="og:description" content="Un solo motor de cobro CoDi (vía pey) que se transforma en hospital, escuela, restaurante, gimnasio o servicios.">
+<meta property="og:image" content="/static/iconos/icono-512.png">
+<meta property="og:locale" content="es_MX">
+<link rel="icon" href="/static/favicon.svg?v={{ v }}" type="image/svg+xml">
+<meta name="theme-color" content="#04050A">
+{% include "_pwa_cabeza.html" %}
+<link rel="stylesheet" href="/static/mistique.css?v={{ v }}">
+<link rel="stylesheet" href="/static/landing/landing.css?v={{ v }}">
+<script src="/static/landing/landing.js?v={{ v }}" defer></script>
+</head>
+<body class="landing" id="presentacion">
+<a class="salto" href="#contenido">Saltar al contenido</a>
+<div class="grano" aria-hidden="true"></div>
+
+<header class="barra-estado" role="banner">
+  <a class="be-marca" href="/" aria-label="Mistique · inicio">
+    <span class="marca-logo" aria-hidden="true">{% include "_marca.svg" %}</span><span>mistique</span>
+  </a>
+  <nav class="be-espacios" aria-label="Secciones">
+    <a href="#problema"><b>1</b> problema</a>
+    <a href="#como"><b>2</b> cómo</a>
+    <a href="#giros"><b>3</b> giros</a>
+    <a href="#hazlo-tuyo"><b>4</b> hazlo tuyo</a>
+    <a href="#donde"><b>5</b> dónde</a>
+    <a href="#conectores"><b>6</b> conectores</a>
+  </nav>
+  <div class="be-derecha">
+    <span class="be-modulo" aria-hidden="true"><i class="punto"></i> CoDi · SPEI 24/7</span>
+    <span class="be-modulo be-reloj" aria-hidden="true" data-reloj>--:--</span>
+    <button class="btn btn-chico" type="button" data-instalar hidden>⤓ Instalar app</button>
+    <a class="btn btn-chico btn-acento" href="/entrar">Entrar</a>
+  </div>
+</header>
+
+<main id="contenido" tabindex="-1">
+
+<!-- ═════════════ Hero ═════════════ -->
+<section class="hero" aria-labelledby="hero-titulo">
+  <div class="hero-texto">
+    <p class="prompt" aria-hidden="true"><span class="ps1">~/mistique</span> <span class="ps2">$</span> <span data-comando>./tomar-forma --giro=hospital</span><span class="cursor"></span></p>
+    <h1 id="hero-titulo">Cobra con CoDi.<br><em>Mistique toma la forma</em> de tu negocio.</h1>
+    <p class="hero-sub">Un solo motor de cobro sobre la API CoDi de <strong>pey</strong> que se vuelve agenda para tu clínica, colegiaturas para tu escuela, mesas e inventario para tu restaurante o membresías para tu gimnasio. QR o notificación al celular, conciliación y comprobante automáticos.</p>
+    <div class="hero-cta">
+      <a class="btn btn-grande btn-acento" href="/crear">✨ Crea tu Mistique</a>
+      <a class="btn btn-grande" href="/entrar">Entrar</a>
+      <a class="btn btn-grande btn-carmesi" href="/descargas">⤓ Descargar</a>
+    </div>
+    <ul class="hero-datos">
+      <li><b>0 %</b> de comisión de tarjeta por venta</li>
+      <li><b>24/7</b> el dinero llega por SPEI a tu CLABE</li>
+      <li><b>1</b> binario en Rust · web, PWA y escritorio</li>
+    </ul>
+  </div>
+  <figure class="hero-escena" data-escena>
+    <img class="hero-estatico" src="/static/landing/formas.svg?v={{ v }}" width="560" height="560"
+         alt="El hexágono de Mistique rodeado de cinco formas: cruz de hospital, birrete de escuela, campana de restaurante, mancuerna de gimnasio y casa de servicios a domicilio.">
+    <div class="hero-lienzo" data-lienzo aria-hidden="true"></div>
+    <span class="estampa" aria-hidden="true">¡PAGADO!</span>
+    <figcaption class="globo"><span class="globo-k">forma:</span> <span data-forma-nombre>{{ giros[0].nombre }}</span></figcaption>
+  </figure>
+</section>
+
+<!-- ═════════════ Problema ═════════════ -->
+<section class="seccion" id="problema" aria-labelledby="problema-titulo">
+  <p class="kicker">// 01 · el problema</p>
+  <h2 id="problema-titulo" class="titulo-comic">Cobrar no debería costarte un pedazo de cada venta.</h2>
+  <div class="paneles">
+    <article class="panel panel-tarjeta revela">
+      <header><span class="panel-ico" aria-hidden="true">▭</span><h3>Terminal de tarjeta</h3></header>
+      <p>Por cada venta, el procesador se queda con un porcentaje más una cuota fija, más IVA. En México eso suele ir de <strong>2 % a 4 %</strong> por venta.</p>
+      <dl class="cuenta">
+        <div><dt>Venta</dt><dd>{{ ejemplo.venta_c|pesos }}</dd></div>
+        <div class="resta"><dt>Comisión estimada</dt><dd>− {{ ejemplo.comision_c|pesos }}</dd></div>
+      </dl>
+      <p class="nota">Estimación con una tarifa pública típica: {{ ejemplo.pct_base }} % + {{ ejemplo.fijo_c|pesos }} + IVA ≈ {{ ejemplo.pct_efectivo }} % de esta venta. Cada procesador tiene la suya.</p>
+    </article>
+    <article class="panel panel-codi revela">
+      <header><span class="panel-ico" aria-hidden="true">⌁</span><h3>CoDi con Mistique</h3></header>
+      <p>El cliente paga desde la app de su banco. CoDi es el cobro digital de Banco de México: el dinero viaja por <strong>SPEI</strong>, de cuenta a cuenta, directo a la CLABE de tu negocio, en segundos y a cualquier hora.</p>
+      <dl class="cuenta">
+        <div><dt>Venta</dt><dd>{{ ejemplo.venta_c|pesos }}</dd></div>
+        <div class="suma"><dt>Comisión de tarjeta</dt><dd>$0.00</dd></div>
+      </dl>
+      <p class="nota">Banxico no cobra comisión por usar CoDi y no hay porcentaje de tarjeta. Tu banco o tu integrador (aquí, pey) pueden tener tarifas propias: revísalas antes de operar.</p>
+    </article>
+    <article class="panel panel-giros revela">
+      <header><span class="panel-ico" aria-hidden="true">⧉</span><h3>Y cada giro cobra distinto</h3></header>
+      <p>Un hospital confirma citas y salda cuentas de pacientes. Una escuela persigue colegiaturas. Un restaurante cobra mesa por mesa. Hoy eso es un sistema distinto por giro, y casi ninguno habla CoDi.</p>
+      <p><strong>Mistique es uno solo que cambia de forma.</strong></p>
+    </article>
+  </div>
+</section>
+
+<!-- ═════════════ Cómo funciona ═════════════ -->
+<section class="seccion" id="como" aria-labelledby="como-titulo">
+  <p class="kicker">// 02 · cómo funciona</p>
+  <h2 id="como-titulo" class="titulo-comic">Del cobro al comprobante, sin tocar nada.</h2>
+  <ol class="flujo revela" data-flujo>
+    <li style="--i: 0"><span class="paso-n">01</span><h3>Mistique crea el cobro con pey</h3><p>Concepto, monto y referencia; la API CoDi de pey lo emite.</p><code>POST /codi/qr · /codi/pn</code></li>
+    <li style="--i: 1"><span class="paso-n">02</span><h3>QR o notificación al celular</h3><p>El QR aparece en la caja, la mesa o la pantalla; o la solicitud llega al celular del cliente.</p><code>QR · notificación · enlace</code></li>
+    <li style="--i: 2"><span class="paso-n">03</span><h3>El cliente autoriza en su banco</h3><p>Desde la app de su banco, sin tarjeta ni datos que capturar.</p><code>CoDi · SPEI</code></li>
+    <li style="--i: 3"><span class="paso-n">04</span><h3>Webhook firmado</h3><p>pey avisa del pago; Mistique verifica la firma, la hora y que no sea repetido.</p><code>HMAC-SHA256 · Standard Webhooks</code></li>
+    <li style="--i: 4"><span class="paso-n">05</span><h3>Comprobante y conciliación</h3><p>El cobro se marca pagado, el giro reacciona (cita confirmada, mesa libre, colegiatura saldada) y sale el comprobante.</p><code>PDF CFDI-ready · tablero en vivo</code></li>
+  </ol>
+  <p class="nota centro-txt">Si un webhook tarda, Mistique consulta a pey por su cuenta: la conciliación activa es el respaldo.</p>
+</section>
+
+<!-- ═════════════ Giros ═════════════ -->
+<section class="seccion" id="giros" aria-labelledby="giros-titulo">
+  <p class="kicker">// 03 · formas</p>
+  <h2 id="giros-titulo" class="titulo-comic">Una forma por giro. Plugins para todo lo demás.</h2>
+  <div class="giros-rejilla">
+    {% for g in giros %}
+    <article class="giro-carta revela giro-{{ g.id }}" style="--c: {{ g.color }}; --i: {{ loop.index0 }}">
+      <header><span class="giro-ico" aria-hidden="true">{{ g.icono }}</span><h3>{{ g.nombre }}</h3></header>
+      <p class="giro-lema">{{ g.lema }}</p>
+      <ul class="giro-codi">{% for t in g.codi_aqui[:2] %}<li>{{ t }}</li>{% endfor %}</ul>
+      <ul class="giro-mods" aria-label="Módulos de {{ g.nombre }}">{% for m in g.modulos %}<li><span aria-hidden="true">{{ m.icono }}</span> {{ m.titulo }}</li>{% endfor %}</ul>
+    </article>
+    {% endfor %}
+    <article class="giro-carta giro-otro revela" style="--c: #F5F7FF; --i: {{ giros|length }}">
+      <header><span class="giro-ico" aria-hidden="true">⌖</span><h3>¿Servicios a domicilio? ¿Otro giro?</h3></header>
+      <p class="giro-lema">Combina plugins a tu medida: un consultorio con visitas a domicilio en el mapa, una cafetería con agenda, un taller con cuentas por cobrar.</p>
+      <p><a class="btn btn-acento" href="/crear">Arma el tuyo en /crear →</a></p>
+    </article>
+  </div>
+  <h3 class="sub-titulo">Plugins disponibles</h3>
+  <ul class="plugins">
+    {% for p in plugins %}<li class="revela" style="--i: {{ loop.index0 }}"><span class="plugin-ico" aria-hidden="true">{{ p.icono }}</span><span><strong>{{ p.titulo }}</strong> <small>{{ p.categoria }}</small><br><span class="tenue">{{ p.descripcion }}</span></span></li>{% endfor %}
+  </ul>
+</section>
+
+<!-- ═════════════ Hazlo tuyo ═════════════ -->
+<section class="seccion hazlo" id="hazlo-tuyo" aria-labelledby="hazlo-titulo">
+  <div class="hazlo-texto">
+    <p class="kicker">// 04 · hazlo tuyo</p>
+    <h2 id="hazlo-titulo" class="titulo-comic">Personaliza todo. Tu panel, tu piel.</h2>
+    <p>Colores, tipografía, bordes, fondos y sprites: el editor de estilo cambia cómo se ve tu Mistique sin tocar el motor de cobro. Como un escritorio bien configurado, cada quien deja el suyo a su gusto.</p>
+    <fieldset class="probador" data-probador>
+      <legend>Pruébalo aquí (vista previa)</legend>
+      <div class="probador-fila" role="group" aria-label="Color de acento">
+        <span>Acento</span>
+        <button type="button" class="muestra" style="--m: #4D7CFF" data-acento="#4D7CFF" aria-pressed="true" aria-label="Azul"></button>
+        <button type="button" class="muestra" style="--m: #FF4D6A" data-acento="#FF4D6A" aria-pressed="false" aria-label="Carmesí"></button>
+        <button type="button" class="muestra" style="--m: #F5F7FF" data-acento="#F5F7FF" aria-pressed="false" aria-label="Blanco"></button>
+        <button type="button" class="muestra" style="--m: #2EDB8F" data-acento="#2EDB8F" aria-pressed="false" aria-label="Esmeralda"></button>
+      </div>
+      <div class="probador-fila">
+        <span>Bordes</span>
+        <button type="button" class="btn btn-chico" data-bordes="0" aria-pressed="false">Rectos</button>
+        <button type="button" class="btn btn-chico" data-bordes="12px" aria-pressed="true">Redondos</button>
+      </div>
+      <div class="probador-fila">
+        <span>Letra</span>
+        <button type="button" class="btn btn-chico" data-fuente="sans" aria-pressed="true">Sans</button>
+        <button type="button" class="btn btn-chico" data-fuente="mono" aria-pressed="false">Mono</button>
+      </div>
+    </fieldset>
+    <p><a class="btn btn-acento" href="/o/pulso-estudio/estilo">Abrir el editor de estilo (demo) →</a></p>
+    <p class="nota">En tu negocio vive en <code>/o/&lt;tu-negocio&gt;/estilo</code>.</p>
+  </div>
+  <div class="escritorio revela" data-escritorio aria-hidden="true">
+    <div class="esc-barra"><span class="esc-ws"><b class="activo">1</b><b>2</b><b>3</b></span><span>tablero — Pulso Estudio</span><span class="esc-der"><i class="punto"></i> pey · <span data-reloj>--:--</span></span></div>
+    <div class="esc-mosaico">
+      <div class="ventana v-grande">
+        <div class="v-titulo">◎ tablero</div>
+        <div class="v-cuerpo">
+          <div class="kpis"><div><small>cobrado hoy</small><b>$690.00</b></div><div><small>pagos</small><b>1</b></div><div><small>pendientes</small><b>0</b></div></div>
+          <div class="barras"><i style="--h: 40%"></i><i style="--h: 65%"></i><i style="--h: 52%"></i><i style="--h: 80%"></i><i style="--h: 58%"></i><i style="--h: 92%"></i><i style="--h: 70%"></i></div>
+        </div>
+      </div>
+      <div class="ventana v-term">
+        <div class="v-titulo">▤ bitácora</div>
+        <div class="v-cuerpo mono">
+          <p><span class="t-hora">09:41</span> cobro CoDi creado · QR</p>
+          <p><span class="t-hora">09:42</span> <span class="t-ok">✓</span> webhook firmado verificado</p>
+          <p><span class="t-hora">09:42</span> <span class="t-ok">✓</span> pago recibido · $690.00</p>
+          <p><span class="t-hora">09:42</span> comprobante emitido</p>
+          <p class="t-prompt">$ <span class="cursor"></span></p>
+        </div>
+      </div>
+      <div class="ventana v-qr">
+        <div class="v-titulo">⌁ caja</div>
+        <div class="v-cuerpo"><div class="qr-falso"></div><small>Membresía · $690.00</small></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═════════════ Dónde ═════════════ -->
+<section class="seccion" id="donde" aria-labelledby="donde-titulo">
+  <p class="kicker">// 05 · córrelo donde quieras</p>
+  <h2 id="donde-titulo" class="titulo-comic">En la nube, en tu PC o en una Raspberry Pi.</h2>
+  <ul class="donde">
+    <li class="revela" style="--i:0"><span class="donde-ico" aria-hidden="true">◍</span><h3>Web</h3><p>Desde cualquier navegador, en <a href="/">este mismo sitio</a>.</p></li>
+    <li class="revela" style="--i:1"><span class="donde-ico" aria-hidden="true">▯</span><h3>Teléfono y tablet</h3><p>Instálala como app (PWA) desde el navegador; funciona a pantalla completa.</p>
+      <button class="btn btn-chico btn-acento" type="button" data-instalar hidden>⤓ Instalar app</button>
+      <p class="nota" data-instalar-ios hidden>En iPhone/iPad: Compartir → «Agregar a inicio».</p></li>
+    <li class="revela" style="--i:2"><span class="donde-ico" aria-hidden="true">⊞</span><h3>Windows</h3><p>Un <code>.exe</code> que se abre con doble clic y levanta Mistique en tu equipo.</p><a href="/descargas#windows">Descargar →</a></li>
+    <li class="revela" style="--i:3"><span class="donde-ico" aria-hidden="true">🐧</span><h3>Linux</h3><p>Un solo binario x86_64: <code>chmod +x</code> y listo.</p><a href="/descargas#linux">Descargar →</a></li>
+    <li class="revela" style="--i:4"><span class="donde-ico" aria-hidden="true">◫</span><h3>Raspberry Pi / ARM</h3><p>Binario arm64 para una caja en el mostrador que da servicio a toda la red local.</p><a href="/descargas#arm">Descargar →</a></li>
+    <li class="revela" style="--i:5"><span class="donde-ico" aria-hidden="true">◧</span><h3>Android con Termux</h3><p>El binario arm64 corre en Termux; ábrelo en el navegador del mismo teléfono.</p><a href="/descargas#android">Instrucciones →</a></li>
+  </ul>
+</section>
+
+<!-- ═════════════ Conectores ═════════════ -->
+<section class="seccion" id="conectores" aria-labelledby="conectores-titulo">
+  <p class="kicker">// 06 · conectores y herramientas</p>
+  <h2 id="conectores-titulo" class="titulo-comic">Lo que rodea al cobro, también resuelto.</h2>
+  <p class="intro">{{ total_conectores }} conectores y guías documentados con su fuente oficial. Algunos:</p>
+  <div class="conectores">
+    {% for c in conectores %}
+    <article class="conector revela" style="--i: {{ loop.index0 }}">
+      <h3>{{ c.nombre }}</h3>
+      <p>{{ c.que_es }}</p>
+      {% if c.fuente %}<p class="nota">Fuente: <a href="{{ c.fuente[1] }}" rel="noopener" target="_blank">{{ c.fuente[0] }}</a></p>{% endif %}
+    </article>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- ═════════════ Cierre ═════════════ -->
+<section class="seccion cierre" aria-labelledby="cierre-titulo">
+  <h2 id="cierre-titulo" class="titulo-comic">¿Qué forma toma tu negocio?</h2>
+  <p>Responde unas preguntas y Mistique se arma solo: giro, plugins y canales de cobro. Sin cuenta, en un minuto.</p>
+  <div class="hero-cta">
+    <a class="btn btn-grande btn-acento" href="/crear">✨ Crea tu Mistique</a>
+    <a class="btn btn-grande" href="/entrar">Entrar a la demo</a>
+    <a class="btn btn-grande btn-carmesi" href="/descargas">⤓ Descargar</a>
+  </div>
+</section>
+</main>
+
+<footer class="pie">
+  <div class="pie-marca">{% set mq = "-pie" %}<span class="marca-logo" aria-hidden="true">{% include "_marca.svg" %}</span><strong>Mistique</strong></div>
+  <p>Los cobros CoDi se procesan con la API de <a href="https://pey.mx" rel="noopener">pey</a> (<a href="https://docs.pey.mx" rel="noopener">documentación</a>). CoDi® (Cobro Digital) es la plataforma de cobros de <a href="https://www.banxico.org.mx/sistemas-de-pago/codi-cobro-digital-banco-me.html" rel="noopener">Banco de México</a> y opera sobre SPEI.</p>
+  <p>Mistique es un proyecto independiente del Hackatón México 2026; no está afiliado a Banco de México. Hecho en Rust (axum, SQLite) con <a href="https://threejs.org" rel="noopener">three.js</a> (MIT).</p>
+  <p class="pie-enlaces"><a href="/crear">Crear</a> · <a href="/entrar">Entrar</a> · <a href="/descargas">Descargas</a></p>
+</footer>
+</body>
+</html>

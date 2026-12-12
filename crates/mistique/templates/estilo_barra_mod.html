@@ -1,0 +1,17 @@
+{%- if id == "espacios" -%}
+<ol class="rb-mod rb-espacios" data-mod="espacios" aria-label="Espacios de trabajo">{% if org %}{% for m in nav %}<li><a href="/o/{{ org.id }}{% if m.ruta %}/{{ m.ruta }}{% endif %}" class="{% if modulo == m.id %}activo{% endif %}" title="{{ m.titulo }}" {% if modulo == m.id %}aria-current="page"{% endif %}><b>{{ loop.index }}</b><span>{{ m.titulo }}</span></a></li>{% endfor %}<li><a href="/o/{{ org.id }}/estilo" class="{% if modulo == 'estilo' %}activo{% endif %}" title="Estilo" {% if modulo == 'estilo' %}aria-current="page"{% endif %}><b>✦</b><span>Estilo</span></a></li>{% else %}<li><a href="/" class="activo" aria-current="page"><b>1</b><span>Mis negocios</span></a></li>{% endif %}</ol>
+{%- elif id == "reloj" -%}
+<time class="rb-mod rb-reloj" data-mod="reloj" aria-label="Hora en Ciudad de México">--:--</time>
+{%- elif id == "negocio" -%}
+<span class="rb-mod rb-negocio" data-mod="negocio" title="{{ org.nombre if org else 'Mistique' }}"><i aria-hidden="true">⌂</i> {{ org.nombre if org else "Mistique" }}</span>
+{%- elif id == "pey" -%}
+<span class="rb-mod rb-pey {{ 'ok' if pey_listo else 'mal' }}" data-mod="pey" title="{{ 'API CoDi de pey conectada' if pey_listo else 'Falta la llave de pey' }}"><i aria-hidden="true">●</i> CoDi·pey <span class="sr">{{ "conectado" if pey_listo else "sin llave" }}</span></span>
+{%- elif id == "vivo" -%}
+<span class="rb-mod rb-vivo" data-mod="vivo" data-estado="{{ 'espera' if org else 'off' }}" title="Eventos en vivo (SSE)"><i aria-hidden="true"></i> <span class="rb-vivo-txt">{{ "en vivo" if org else "sin negocio" }}</span></span>
+{%- elif id == "ecualizador" -%}
+<span class="rb-mod rb-eq" data-mod="ecualizador" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+{%- elif id == "mascota" -%}
+<span class="rb-mod rb-mini" data-mod="mascota" aria-hidden="true"><svg viewBox="0 0 16 16"><use href="#sp-mimi-0"></use></svg></span>
+{%- elif id == "tema" -%}
+<button type="button" class="rb-mod rb-tema" data-mod="tema" aria-haspopup="dialog" title="Cambiar estilo (Ctrl+K)"><span aria-hidden="true">✦</span> <span class="rb-tema-nombre">{{ rice.nombre }}</span></button>
+{%- endif -%}

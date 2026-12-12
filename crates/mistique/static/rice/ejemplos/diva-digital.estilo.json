@@ -1,0 +1,124 @@
+{
+  "estilo": 1,
+  "nombre": "Diva Digital",
+  "base": "diva-digital",
+  "colores": {
+    "fondo": "#0A0F24",
+    "fondo2": "#0D1430",
+    "panel": "#101A3A",
+    "panel2": "#16224A",
+    "borde": "#24376B",
+    "campo": "#4A79AE",
+    "texto": "#EAFBFA",
+    "tenue": "#A9D8D6",
+    "acento": "#39C5BB",
+    "acento2": "#FF4FA3",
+    "acento3": "#86CECB",
+    "ok": "#5CF2B0",
+    "aviso": "#FFD166",
+    "mal": "#FF7A7A",
+    "acento_giro": false
+  },
+  "tipografia": {
+    "texto": "grotesk",
+    "titulos": "grotesk",
+    "mono": "jetbrains",
+    "escala": 1.0
+  },
+  "forma": {
+    "radio": 14,
+    "borde": 1,
+    "borde_estilo": "solido",
+    "sombra": "suave"
+  },
+  "distribucion": {
+    "lateral": "izquierda",
+    "ancho_lateral": 250,
+    "barra": "arriba",
+    "barra_izq": [
+      "mascota",
+      "espacios"
+    ],
+    "barra_centro": [
+      "ecualizador",
+      "reloj"
+    ],
+    "barra_der": [
+      "vivo",
+      "pey",
+      "negocio",
+      "tema"
+    ],
+    "decoracion": "titulo",
+    "hueco": 16,
+    "relleno": 20,
+    "densidad": "normal"
+  },
+  "efectos": {
+    "grano": 0.06,
+    "lineas": 0.0,
+    "vineta": 0.35,
+    "jitter": 0.0,
+    "cinta": false,
+    "opacidad": 0.86,
+    "desenfoque": 10,
+    "glitch": true,
+    "niebla": true,
+    "movimiento": "normal"
+  },
+  "fondo": {
+    "patron": "escenario",
+    "opacidad": 0.55,
+    "imagen": "",
+    "tinta": "acento"
+  },
+  "sprites": {
+    "mascota": "pasea",
+    "figura": "onda",
+    "esquina": "abajo-derecha",
+    "cursor": "sistema",
+    "colocados": [
+      {
+        "s": "nota",
+        "x": 97.5,
+        "y": 22,
+        "t": 36,
+        "r": 8,
+        "capa": "pantalla",
+        "anim": "flota"
+      },
+      {
+        "s": "nota2",
+        "x": 97,
+        "y": 52,
+        "t": 30,
+        "r": -6,
+        "capa": "pantalla",
+        "anim": "flota"
+      },
+      {
+        "s": "sinte",
+        "x": 96,
+        "y": 80,
+        "t": 44,
+        "r": 0,
+        "capa": "pantalla",
+        "anim": "no"
+      },
+      {
+        "s": "chispa",
+        "x": 22,
+        "y": 6,
+        "t": 22,
+        "r": 0,
+        "capa": "pantalla",
+        "anim": "gira"
+      }
+    ]
+  },
+  "tablero": {
+    "mosaico": true,
+    "neofetch": true,
+    "fichas": {}
+  }
+}

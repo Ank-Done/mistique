@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+{% block titulo %}Estilo{% endblock %}
+{% block contenido %}
+{% macro rango(ruta, etiqueta, min, max, paso, sufijo="") %}<label class="estilo-rango">{{ etiqueta }} <output data-salida="{{ ruta }}">—</output><input type="range" data-ruta="{{ ruta }}" min="{{ min }}" max="{{ max }}" step="{{ paso }}" data-sufijo="{{ sufijo }}"></label>{% endmacro %}
+{% macro opciones(ruta, etiqueta, ops) %}<label>{{ etiqueta }}<select data-ruta="{{ ruta }}">{% for o in ops %}<option value="{{ o[0] }}">{{ o[1] }}</option>{% endfor %}</select></label>{% endmacro %}
+{% macro casilla(ruta, etiqueta) %}<label class="check"><input type="checkbox" data-ruta="{{ ruta }}"> {{ etiqueta }}</label>{% endmacro %}
+{% macro sim(id, oid) %}{% if id[:2] == "u:" %}<img src="/o/{{ oid }}/estilo/img/{{ id[2:] }}" alt="">{% else %}<svg viewBox="0 0 16 16" aria-hidden="true"><use href="#sp-{{ id }}{% if id in ['mimi', 'onda', 'gaviota'] %}-0{% endif %}"></use></svg>{% endif %}{% endmacro %}
+<div class="entre" style="margin-bottom: 14px">
+  <div>
+    <h2 style="font-size: 1.4rem; margin: 0">✦ Tu escritorio</h2>
+    <p class="tenue" style="margin: 4px 0 0">Personaliza Mistique como un escritorio tuneado: paleta, tipografía, barra de estado, ventanas, efectos, fondo y sprites. Todo cambia al instante.</p>
+  </div>
+  <p class="estilo-ayuda">Prueba <kbd>Ctrl</kbd>+<kbd>K</kbd> en cualquier página para cambiar de estilo.</p>
+</div>
+
+<div class="estilo-rejilla">
+  <div>
+    <section class="tarjeta" aria-labelledby="t-presets">
+      <div class="tarjeta-titulo"><h2 id="t-presets">Estilos listos</h2><span class="chip chip-acento" id="estilo-base">base: —</span></div>
+      <div class="estilo-presets" role="group" aria-label="Estilos predefinidos">
+        {% for p in presets_lista %}
+        <button type="button" class="estilo-preset" data-preset="{{ p.id }}" aria-pressed="false">
+          <span class="muestra" aria-hidden="true">{% for c in p.muestra %}<i style="background: {{ c }}"></i>{% endfor %}</span>
+          <strong>{{ p.nombre }}</strong>
+          {% if p.vitrina %}<span class="vitrina">vitrina</span>{% endif %}
+          <small class="tenue">{{ p.descripcion }}</small>
+        </button>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="tarjeta" aria-label="Editor de estilo">
+      <div class="estilo-pestanas" role="tablist" aria-label="Secciones del estilo">
+        {% for t in [("colores", "Colores"), ("tipografia", "Tipografía"), ("distribucion", "Distribución"), ("efectos", "Efectos"), ("fondo", "Fondo"), ("sprites", "Sprites")] %}
+        <button type="button" role="tab" id="pest-{{ t[0] }}" aria-controls="panel-{{ t[0] }}" aria-selected="{{ 'true' if loop.first else 'false' }}" tabindex="{{ 0 if loop.first else -1 }}">{{ t[1] }}</button>
+        {% endfor %}
+      </div>
+
+      <div class="estilo-panel" role="tabpanel" id="panel-colores" aria-labelledby="pest-colores">
+        <div class="estilo-colores">
+          {% for c in [("fondo", "Fondo"), ("fondo2", "Fondo 2"), ("panel", "Panel"), ("panel2", "Panel 2"), ("borde", "Borde"), ("campo", "Borde de campos"), ("texto", "Texto"), ("tenue", "Texto tenue"), ("acento", "Acento 1"), ("acento2", "Acento 2"), ("acento3", "Acento 3"), ("ok", "Éxito"), ("aviso", "Aviso"), ("mal", "Error")] %}
+          <label class="estilo-color"><input type="color" data-ruta="colores.{{ c[0] }}" aria-label="{{ c[1] }}"><span>{{ c[1] }}</span><input type="text" data-hex="colores.{{ c[0] }}" maxlength="7" spellcheck="false" aria-label="{{ c[1] }} en hexadecimal"></label>
+          {% endfor %}
+        </div>
+        {{ casilla("colores.acento_giro", "Usar el color del giro del negocio como acento (la «forma»)") }}
+      </div>
+
+      <div class="estilo-panel" role="tabpanel" id="panel-tipografia" aria-labelledby="pest-tipografia" hidden>
+        <div class="estilo-campos">
+          {{ opciones("tipografia.texto", "Texto", fuentes) }}
+          {{ opciones("tipografia.titulos", "Títulos", fuentes) }}
+          {{ opciones("tipografia.mono", "Monoespaciada (terminal)", fuentes) }}
+          {{ rango("tipografia.escala", "Escala", 0.85, 1.25, 0.05, "×") }}
+        </div>
+        <div class="tarjeta" style="margin: 0">
+          <h3 style="font-family: var(--display); font-size: 1.3rem; text-transform: none; letter-spacing: 0; color: var(--texto)">Cobra con CoDi en segundos</h3>
+          <p style="margin: 6px 0">El tablero se transforma según tu negocio. Ñandú, acción, ¿qué? ¡Sí! 0123456789</p>
+          <code>$ mistique cobrar --canal qr --monto 690.00</code>
+        </div>
+        <p class="estilo-ayuda">Fuentes libres (SIL OFL) incluidas: JetBrains Mono, IBM Plex Mono y Space Grotesk.</p>
+      </div>
+
+      <div class="estilo-panel" role="tabpanel" id="panel-distribucion" aria-labelledby="pest-distribucion" hidden>
+        <h3>Ventanas y lateral</h3>
+        <div class="estilo-campos">
+          {{ opciones("distribucion.lateral", "Menú de módulos", [("izquierda", "Lateral izquierdo"), ("derecha", "Lateral derecho"), ("arriba", "Barra superior"), ("abajo", "Dock abajo"), ("oculta", "Oculto con lanzador")]) }}
+          {{ rango("distribucion.ancho_lateral", "Ancho del lateral", 200, 340, 10, "px") }}
+          {{ opciones("distribucion.decoracion", "Decoración de ventanas", [("ninguna", "Ninguna (limpio)"), ("titulo", "Barra de título tipo tiling"), ("ascii", "Marco ASCII"), ("cartel", "Cartel de «Se busca»")]) }}
+          {{ opciones("distribucion.densidad", "Densidad", [("compacta", "Compacta"), ("normal", "Normal"), ("amplia", "Amplia")]) }}
+          {{ rango("distribucion.hueco", "Huecos (gaps)", 0, 40, 1, "px") }}
+          {{ rango("distribucion.relleno", "Relleno de ventanas", 8, 36, 1, "px") }}
+          {{ rango("forma.radio", "Redondeo", 0, 28, 1, "px") }}
+          {{ rango("forma.borde", "Grosor de borde", 0, 4, 1, "px") }}
+          {{ opciones("forma.borde_estilo", "Estilo de borde", [("solido", "Sólido"), ("discontinuo", "Discontinuo"), ("punteado", "Punteado"), ("ascii", "ASCII (+-–|)")]) }}
+          {{ opciones("forma.sombra", "Sombra", [("suave", "Suave"), ("dura", "Dura (desplazada)"), ("ninguna", "Ninguna")]) }}
+        </div>
+        <h3>Barra de estado</h3>
+        <div class="estilo-campos">
+          {{ opciones("distribucion.barra", "Posición", [("no", "Sin barra"), ("arriba", "Arriba"), ("abajo", "Abajo")]) }}
+        </div>
+        <div class="estilo-barra-mods">
+          {% for m in modulos_barra_cat %}
+          <label>{{ m.nombre }}<select data-barra-mod="{{ m.id }}"><option value="izq">Izquierda</option><option value="centro">Centro</option><option value="der">Derecha</option><option value="no">Oculto</option></select></label>
+          {% endfor %}
+        </div>
+        <h3>Tablero en mosaico</h3>
+        <div class="estilo-campos">
+          {{ casilla("tablero.mosaico", "Fichas del tablero en mosaico (tiling)") }}
+          {{ casilla("tablero.neofetch", "Ficha «neofetch» en el tablero") }}
+        </div>
+        <div class="fila">
+          <a class="btn btn-chico" href="/o/{{ org.id }}?acomodar=1" id="estilo-acomodar">✥ Acomodar fichas del tablero</a>
+          <button type="button" class="btn btn-chico" id="estilo-fichas-reset">Reiniciar posiciones</button>
+        </div>
+        <p class="estilo-ayuda">En el tablero: arrastra las fichas o usa <kbd>Alt</kbd>+<kbd>flechas</kbd> para moverlas y <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>flechas</kbd> para cambiar su tamaño.</p>
+      </div>
+
+      <div class="estilo-panel" role="tabpanel" id="panel-efectos" aria-labelledby="pest-efectos" hidden>
+        <div class="estilo-campos">
+          {{ rango("efectos.grano", "Grano de película", 0, 1, 0.01) }}
+          {{ rango("efectos.lineas", "Scanlines (CRT)", 0, 1, 0.01) }}
+          {{ rango("efectos.vineta", "Viñeta", 0, 1, 0.01) }}
+          {{ rango("efectos.jitter", "Fichas chuecas", 0, 3, 0.1, "°") }}
+          {{ rango("efectos.opacidad", "Opacidad de ventanas", 0.3, 1, 0.01) }}
+          {{ rango("efectos.desenfoque", "Desenfoque del fondo (blur)", 0, 30, 1, "px") }}
+          {{ opciones("efectos.movimiento", "Movimiento", [("normal", "Normal"), ("reducido", "Reducido")]) }}
+        </div>
+        <div class="estilo-campos">
+          {{ casilla("efectos.cinta", "Cinta adhesiva en las ventanas") }}
+          {{ casilla("efectos.glitch", "Glitch al cambiar de forma") }}
+          {{ casilla("efectos.niebla", "Niebla de color animada") }}
+        </div>
+        <p class="estilo-ayuda">Si tu sistema pide «reducir movimiento», las animaciones se apagan siempre.</p>
+      </div>
+
+      <div class="estilo-panel" role="tabpanel" id="panel-fondo" aria-labelledby="pest-fondo" hidden>
+        <div class="estilo-campos">
+          {{ opciones("fondo.patron", "Fondo de pantalla", [("escamas", "Escamas del giro (Mistique)"), ("ninguno", "Liso"), ("puntos", "Puntos"), ("rejilla", "Rejilla"), ("topo", "Curvas de nivel"), ("trama", "Trama de historieta"), ("escenario", "Luces de escenario"), ("mapa", "Mapa del tesoro"), ("imagen", "Imagen propia")]) }}
+          {{ rango("fondo.opacidad", "Intensidad", 0, 1, 0.01) }}
+          {{ opciones("fondo.tinta", "Color del patrón", [("acento", "Acento 1"), ("acento2", "Acento 2"), ("acento3", "Acento 3"), ("texto", "Texto"), ("tenue", "Texto tenue")]) }}
+        </div>
+        <h3>Imagen de fondo</h3>
+        <div class="fila">
+          <select id="estilo-fondo-imagen" aria-label="Imagen de fondo"><option value="">— ninguna —</option>{% for i in imagenes %}<option value="/o/{{ org.id }}/estilo/img/{{ i.id }}">{{ i.nombre }}</option>{% endfor %}</select>
+          <label class="btn btn-chico" style="flex-direction: row">Subir imagen…<input type="file" class="sr" data-subir="fondo" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml"></label>
+        </div>
+        <p class="estilo-ayuda">Sube solo imágenes que tengas derecho a usar. PNG, JPG, GIF, WebP o SVG sin scripts, hasta 1.5 MB.</p>
+      </div>
+
+      <div class="estilo-panel" role="tabpanel" id="panel-sprites" aria-labelledby="pest-sprites" hidden>
+        <h3>Mascota</h3>
+        <div class="estilo-campos">
+          {{ opciones("sprites.mascota", "Mascota", [("no", "Sin mascota"), ("quieta", "Quieta en una esquina"), ("pasea", "Pasea por la pantalla")]) }}
+          <label>Figura<select data-ruta="sprites.figura" id="estilo-figura">{% for m in mascotas %}<option value="{{ m.id }}">{{ m.nombre }}</option>{% endfor %}{% for i in imagenes %}<option value="u:{{ i.id }}">Propia: {{ i.nombre }}</option>{% endfor %}</select></label>
+          {{ opciones("sprites.esquina", "Esquina", [("abajo-derecha", "Abajo a la derecha"), ("abajo-izquierda", "Abajo a la izquierda"), ("arriba-derecha", "Arriba a la derecha"), ("arriba-izquierda", "Arriba a la izquierda")]) }}
+          {{ opciones("sprites.cursor", "Cursor", [("sistema", "Del sistema"), ("pixel", "Flecha pixel"), ("timon", "Timón")]) }}
+        </div>
+        <h3>Stickers</h3>
+        <p class="estilo-ayuda">Toca un sprite para pegarlo. Después arrástralo por la pantalla (o enfócalo y usa las flechas; <kbd>+</kbd>/<kbd>−</kbd> tamaño, <kbd>R</kbd> girar, <kbd>Supr</kbd> quitar).</p>
+        <div class="estilo-sprites" id="estilo-paquete" role="group" aria-label="Paquete de sprites">
+          {% for s in stickers %}<button type="button" class="estilo-sprite" data-agregar="{{ s.id }}" title="{{ s.nombre }}" aria-label="Pegar {{ s.nombre }}">{{ sim(s.id, org.id) }}</button>{% endfor %}
+          {% for i in imagenes %}<button type="button" class="estilo-sprite" data-agregar="u:{{ i.id }}" title="{{ i.nombre }}" aria-label="Pegar {{ i.nombre }}">{{ sim("u:" ~ i.id, org.id) }}</button>{% endfor %}
+        </div>
+        <div class="fila">
+          <label class="check"><input type="checkbox" id="estilo-mover"> Mover stickers con el ratón</label>
+          <button type="button" class="btn btn-chico" id="estilo-quitar-stickers">Quitar todos</button>
+        </div>
+        <ul class="estilo-colocados" id="estilo-colocados" aria-label="Stickers colocados"></ul>
+        <h3>Tu paquete de sprites</h3>
+        <p class="estilo-ayuda"><strong>Sube solo imágenes que tengas derecho a usar.</strong> Se guardan en tu negocio y se sirven desde este mismo sitio. PNG, GIF, JPG, WebP o SVG sin scripts, hasta 1.5 MB cada una.</p>
+        <div class="fila">
+          <label class="btn btn-chico" style="flex-direction: row">Subir sprite…<input type="file" class="sr" data-subir="sprite" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml" multiple></label>
+          <span class="tenue estilo-estado" id="estilo-subida" role="status"></span>
+        </div>
+        <ul class="estilo-colocados" id="estilo-imagenes" aria-label="Imágenes subidas">
+          {% for i in imagenes %}<li data-img="{{ i.id }}">{{ sim("u:" ~ i.id, org.id) }}<span>{{ i.nombre }} <small class="tenue">· {{ (i.tam / 1024)|round|int }} KB</small></span>{% if puede_guardar %}<button type="button" class="btn btn-chico btn-peligro" data-borrar-img="{{ i.id }}" aria-label="Borrar {{ i.nombre }}">Borrar</button>{% endif %}</li>{% endfor %}
+        </ul>
+      </div>
+    </section>
+  </div>
+
+  <aside class="estilo-lateral" aria-label="Aplicar y revisar">
+    <section class="tarjeta">
+      <div class="tarjeta-titulo"><h2>Aplicar</h2><span class="chip" id="estilo-sucio" hidden>sin guardar</span></div>
+      <label>Nombre del estilo <input type="text" data-ruta="nombre" maxlength="40"></label>
+      <div class="estilo-acciones mt">
+        {% if puede_guardar %}<button type="button" class="btn btn-acento" id="estilo-negocio">Aplicar a todo el negocio</button>{% endif %}
+        <button type="button" class="btn" id="estilo-navegador">Solo en este navegador</button>
+      </div>
+      <div class="estilo-acciones mt">
+        <button type="button" class="btn btn-chico" id="estilo-descartar">Descartar cambios</button>
+        <button type="button" class="btn btn-chico" id="estilo-quitar-local">Quitar el de este navegador</button>
+        {% if puede_guardar %}<button type="button" class="btn btn-chico btn-peligro" id="estilo-fabrica">Restablecer de fábrica</button>{% endif %}
+      </div>
+      <p class="estilo-estado tenue" id="estilo-estado" role="status">{% if tiene_propio %}Este negocio tiene un estilo propio.{% else %}Este negocio usa el estilo de fábrica.{% endif %}</p>
+    </section>
+
+    <section class="tarjeta" aria-labelledby="t-contraste">
+      <h2 id="t-contraste">Contraste</h2>
+      <ul class="estilo-contraste" id="estilo-contraste" aria-live="polite"></ul>
+      <p class="estilo-ayuda">WCAG AA pide al menos 4.5:1 para texto normal.</p>
+    </section>
+
+    {% include "estilo_neofetch.html" %}
+
+    <section class="tarjeta estilo-muestra" aria-label="Muestra de componentes">
+      <h2>Muestra</h2>
+      <div class="fila"><a class="btn btn-acento" href="#" onclick="return false">Cobrar con CoDi</a><button type="button" class="btn">Secundario</button><button type="button" class="btn btn-peligro btn-chico">Cancelar</button></div>
+      <div class="fila"><span class="chip chip-pagado">Pagado</span><span class="chip chip-pendiente">Pendiente</span><span class="chip chip-error">Error</span><span class="chip chip-acento">Acento</span></div>
+      <label>Campo de texto <input placeholder="Concepto del cobro"></label>
+      <table class="tabla"><thead><tr><th>Concepto</th><th class="num">Monto</th></tr></thead><tbody><tr><td>Consulta general</td><td class="num">$650.00</td></tr><tr><td>Colegiatura diciembre</td><td class="num">$3,200.00</td></tr></tbody></table>
+    </section>
+
+    <section class="tarjeta" aria-labelledby="t-json">
+      <h2 id="t-json">Importar / exportar</h2>
+      <p class="estilo-ayuda">Tu estilo es un archivo JSON (un «dotfile»): compártelo o guárdalo como respaldo.</p>
+      <div class="estilo-acciones">
+        <button type="button" class="btn btn-chico" id="estilo-exportar" title="Descarga mistique.estilo.json">Descargar mistique.estilo.json</button>
+        <label class="btn btn-chico" style="flex-direction: row">Abrir archivo…<input type="file" class="sr" id="estilo-archivo" accept=".json,application/json"></label>
+        <a class="btn btn-chico" href="/static/rice/ejemplos/diva-digital.estilo.json?v={{ v }}" download>Ejemplo: Diva Digital</a>
+        <a class="btn btn-chico" href="/static/rice/ejemplos/gran-travesia.estilo.json?v={{ v }}" download>Ejemplo: Gran Travesía</a>
+      </div>
+      <label class="mt">O pega el JSON aquí<textarea class="estilo-json" id="estilo-pegar" spellcheck="false" placeholder='{"base": "fosforo", "colores": {"acento": "#33FF66"}}'></textarea></label>
+      <div class="estilo-acciones mt"><button type="button" class="btn btn-chico" id="estilo-importar">Importar</button></div>
+      <ul class="estilo-avisos" id="estilo-avisos" aria-live="polite"></ul>
+    </section>
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}
+<script type="application/json" id="estilo-datos">{"tema": {{ tema_org }}, "presets": {{ presets }}, "puede": {{ puede_guardar|tojson }}, "org": {{ org.id|tojson }}, "propio": {{ tiene_propio|tojson }}}</script>
+<script src="/static/rice-editor.js?v={{ v }}" defer></script>
+{% endblock %}

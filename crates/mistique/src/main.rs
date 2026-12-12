@@ -1,15 +1,19 @@
 //! Mistique — la plataforma de cobro CoDi que cambia de forma según el negocio.
 //! Rust + axum + SQLite. Integración con la API CoDi de pey (QR, notificación, enlace, webhooks).
 
+mod activos;
 mod asistente;
 mod auth;
 mod cobros;
 mod config;
 mod demo;
+mod escritorio;
+mod estilos;
 mod facturas;
 mod giros;
 mod modulos;
 mod pey;
+mod presentacion;
 mod rutas;
 mod state;
 mod util;
@@ -21,7 +25,6 @@ mod webhook;
 mod pruebas;
 
 use std::collections::HashMap;
-use std::net::SocketAddr;
 use std::sync::{Arc, Mutex};
 
 use axum::Router;
@@ -29,7 +32,6 @@ use axum::extract::DefaultBodyLimit;
 use axum::http::{HeaderValue, header};
 use axum::routing::{get, post};
 use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions};
-use tower_http::services::ServeDir;
 use tower_http::set_header::SetResponseHeaderLayer;
 
 use crate::state::AppState;
@@ -48,9 +50,8 @@ pub async fn conectar(url: &str) -> anyhow::Result<sqlx::SqlitePool> {
 }
 
 pub fn app(st: AppState) -> Router {
-    let static_dir = st.cfg.assets_dir.join("static");
     Router::new()
-        .route("/", get(rutas::inicio))
+        .route("/", get(presentacion::raiz))
         .route("/salud", get(rutas::salud))
         .route("/entrar", get(auth::pagina).post(auth::entrar))
         .route("/salir", get(auth::salir))
@@ -75,7 +76,11 @@ pub fn app(st: AppState) -> Router {
         .merge(modulos::rutas())
         .merge(voz::rutas())
         .merge(asistente::rutas())
-        .nest_service("/static", ServeDir::new(static_dir))
+        .merge(presentacion::rutas())
+        .merge(estilos::rutas())
+        // Estilo del negocio («Tu escritorio») disponible para web::render durante la petición.
+        .layer(axum::middleware::from_fn_with_state(st.clone(), estilos::capa))
+        .nest_service("/static", activos::estaticos(&st.cfg.assets_dir))
         .layer(DefaultBodyLimit::max(25 * 1024 * 1024))
         .layer(SetResponseHeaderLayer::overriding(header::X_CONTENT_TYPE_OPTIONS, HeaderValue::from_static("nosniff")))
         .layer(SetResponseHeaderLayer::overriding(header::REFERRER_POLICY, HeaderValue::from_static("same-origin")))
@@ -83,8 +88,15 @@ pub fn app(st: AppState) -> Router {
         .with_state(st)
 }
 
-#[tokio::main]
-async fn main() -> anyhow::Result<()> {
+fn main() -> anyhow::Result<()> {
+    // Modo local/escritorio: prepara el entorno antes de crear hilos (ver `escritorio`).
+    escritorio::preparar()?;
+    let r = tokio::runtime::Builder::new_multi_thread().enable_all().build()?.block_on(principal());
+    escritorio::al_terminar(&r);
+    r
+}
+
+async fn principal() -> anyhow::Result<()> {
     tracing_subscriber::fmt()
         .with_env_filter(tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info,sqlx=warn".into()))
         .init();
@@ -115,9 +127,10 @@ async fn main() -> anyhow::Result<()> {
         limites: Arc::new(Mutex::new(HashMap::new())),
     };
     tokio::spawn(cobros::conciliador(st.clone()));
-    let addr = SocketAddr::from(([0, 0, 0, 0], st.cfg.port));
+    let addr = escritorio::direccion(st.cfg.port);
     tracing::info!("Mistique escuchando en http://{addr}");
     let listener = tokio::net::TcpListener::bind(addr).await?;
+    escritorio::anunciar(&st).await; // modo local: URL, accesos, QR y navegador
     axum::serve(listener, app(st)).await?;
     Ok(())
 }

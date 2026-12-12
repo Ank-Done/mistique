@@ -1,0 +1,9 @@
+Tipografías libres (SIL Open Font License 1.1) usadas por el motor de estilos de Mistique.
+Se sirven tal cual, sin modificar; cada licencia va junto a su fuente.
+
+- JetBrains Mono 2.304 — JetBrainsMono-Regular.woff2, JetBrainsMono-Bold.woff2
+  https://github.com/JetBrains/JetBrainsMono/releases/tag/v2.304 — OFL-JetBrainsMono.txt
+- IBM Plex Mono 2.5.0 (subconjunto Latin1) — IBMPlexMono-Regular-Latin1.woff2, IBMPlexMono-Bold-Latin1.woff2
+  https://github.com/IBM/plex/releases/tag/%40ibm%2Fplex-mono%402.5.0 — OFL-IBMPlexMono.txt
+- Space Grotesk 2.0.0 (variable, wght) — SpaceGrotesk-wght.woff2
+  https://github.com/floriankarsten/space-grotesk/releases/tag/2.0.0 — OFL-SpaceGrotesk.txt

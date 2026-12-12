@@ -1,0 +1,28 @@
+{
+  "name": "Mistique",
+  "short_name": "Mistique",
+  "description": "Cobros CoDi que toman la forma de tu negocio: hospital, escuela, restaurante, gimnasio o servicios.",
+  "lang": "es-MX",
+  "dir": "ltr",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#04050A",
+  "theme_color": "#04050A",
+  "categories": ["business", "finance", "productivity"],
+  "icons": [
+    { "src": "/static/iconos/icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/static/iconos/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/static/iconos/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/static/iconos/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/static/iconos/mistique.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "Crea tu Mistique", "short_name": "Crear", "url": "/crear", "icons": [{ "src": "/static/iconos/icono-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Entrar", "url": "/entrar", "icons": [{ "src": "/static/iconos/icono-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Descargas", "url": "/descargas", "icons": [{ "src": "/static/iconos/icono-192.png", "sizes": "192x192", "type": "image/png" }] }
+  ]
+}

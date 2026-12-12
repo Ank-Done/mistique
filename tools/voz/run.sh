@@ -8,6 +8,8 @@
 #   ./run.sh referencias            elige los mejores tramos de tu voz → salida/referencias/
 #   ./run.sh construir-xtts         imagen con XTTS-v2 en CPU (~3 GB en total)
 #   ./run.sh clonar --acepto-cpml [...]  narración con tu voz → salida/narracion.wav + escenas/
+#   ./run.sh construir-vc           imagen «vc»: Piper es_MX + OpenVoice V2 / kNN-VC (≈ +0.3 GB sobre xtts)
+#   ./run.sh convertir [...]        narración con ACENTO MEXICANO y tu timbre (convertir_voz.py) → mismas salidas
 #   ./run.sh elevenlabs [...]       alternativa en la nube (requiere ELEVENLABS_API_KEY)
 #   ./run.sh traer                  copia data/voz desde el contenedor de la app (opcional: si no hay
 #                                   ../../data/voz se monta directo el volumen de la app, sólo lectura)
@@ -26,7 +28,7 @@ OLLAMA_URL="${OLLAMA_URL:-http://host.docker.internal:11434}"
 export MSYS_NO_PATHCONV=1                            # que Git Bash no reescriba /app, /voz...
 
 abs() { (cd "$1" && (pwd -W 2>/dev/null || pwd)); }
-hay_imagen() { docker image inspect "$IMAGEN:$1" >/dev/null 2>&1 || { echo "Falta la imagen $IMAGEN:$1. Corre: ./run.sh construir$([ "$1" = xtts ] && echo -xtts)"; exit 1; }; }
+hay_imagen() { docker image inspect "$IMAGEN:$1" >/dev/null 2>&1 || { echo "Falta la imagen $IMAGEN:$1. Corre: ./run.sh construir$([ "$1" != analisis ] && echo "-$1")"; exit 1; }; }
 
 correr() {  # correr <etapa> <script.py> [args...]
   local etapa=$1; shift
@@ -55,6 +57,7 @@ cmd="${1:-ayuda}"; shift || true
 case "$cmd" in
   construir)       docker build --target analisis -t "$IMAGEN:analisis" . ;;
   construir-xtts)  docker build --target xtts -t "$IMAGEN:xtts" . ;;
+  construir-vc)    docker build --target vc -t "$IMAGEN:vc" . ;;
   analizar)        correr analisis analizar_estilo.py --voz /datos/voz --salida /salida --modelo "${1:-small}" "${@:2}" ;;
   guion)           correr analisis escribir_guion.py --estilo /salida/estilo.json --base /app/guion_base.md \
                      --salida /salida/guion.md --ollama "$OLLAMA_URL" "$@" ;;
@@ -68,6 +71,7 @@ case "$cmd" in
     fi
     export COQUI_TOS_AGREED
     correr xtts clonar_voz.py --voz /datos/voz --salida /salida "${args[@]+"${args[@]}"}" ;;
+  convertir)       correr vc convertir_voz.py --voz /datos/voz --salida /salida "$@" ;;
   elevenlabs)      correr analisis nube_elevenlabs.py --salida /salida "$@" ;;
   verificar)       correr analisis verificar_narracion.py --salida /salida "$@" ;;
   traer)
@@ -86,5 +90,5 @@ case "$cmd" in
   todo)  # todo menos la síntesis, que exige aceptar la licencia de XTTS a mano
     "$0" construir && "$0" analizar "${1:-small}" && "$0" guion && "$0" referencias && "$0" construir-xtts
     echo "Revisa salida/estilo.md y salida/guion.md; luego: ./run.sh clonar --acepto-cpml" ;;
-  *) sed -n '2,16p' "$0" ;;
+  *) sed -n '2,18p' "$0" ;;
 esac

@@ -1,0 +1,14 @@
+{# Motor de estilos («Tu escritorio»): datos del estilo, capas de fondo/efectos y barra de estado
+   tipo polybar. Se incluye desde base.html sólo en páginas con sesión. #}
+<script type="application/json" id="rice-datos">{{ rice.json }}</script>
+<script src="/static/rice.js?v={{ v }}"></script>
+<div class="rice-fondo" aria-hidden="true"></div>
+<div class="rice-efectos" aria-hidden="true"><i class="rice-grano"></i><i class="rice-lineas"></i><i class="rice-vineta"></i></div>
+<nav class="rice-barra" aria-label="Barra de estado">
+  {% for zona, mods in [("izq", rice.izq), ("centro", rice.centro), ("der", rice.der)] %}
+  <div class="rb-zona rb-{{ zona }}" data-zona="{{ zona }}">{% for id in mods %}{% include "estilo_barra_mod.html" %}{% endfor %}</div>
+  {% endfor %}
+</nav>
+<div class="rb-reserva" hidden>{% for id in rice.modulos_barra %}{% if id not in rice.izq and id not in rice.centro and id not in rice.der %}{% include "estilo_barra_mod.html" %}{% endif %}{% endfor %}</div>
+<button class="rice-lanzador" type="button" aria-label="Abrir el menú de módulos" aria-expanded="false" title="Menú (lanzador)"><span aria-hidden="true">✦</span></button>
+{% if org %}<template id="rice-neofetch">{% include "estilo_neofetch.html" %}</template>{% endif %}

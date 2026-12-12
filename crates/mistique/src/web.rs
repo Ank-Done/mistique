@@ -114,7 +114,7 @@ impl<'a> Pagina<'a> {
 
 pub fn entorno(assets: &std::path::Path) -> Environment<'static> {
     let mut env = Environment::new();
-    env.set_loader(minijinja::path_loader(assets.join("templates")));
+    crate::activos::cargar_plantillas(&mut env, assets); // disco, o el binario con `embebido`
     // Versión de los archivos estáticos: cambia en cada arranque, así un despliegue nunca queda
     // atorado con CSS/JS viejos en la caché de Cloudflare o del navegador.
     env.add_global("v", format!("{:x}", chrono::Utc::now().timestamp()));
@@ -148,6 +148,7 @@ pub fn render(st: &AppState, s: &Sesion, p: Pagina<'_>, plantilla: &str, ctx: Va
         pey_listo => st.pey.configurado(),
         webhook_listo => !st.cfg.pey_webhook_secret.is_empty(),
         tope_demo => st.cfg.tope_demo_c,
+        rice => crate::estilos::contexto(),
     };
     let html = tpl.render(context! { ..base, ..ctx })?;
     Ok(Html(html).into_response())

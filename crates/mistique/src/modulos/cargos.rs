@@ -766,6 +766,8 @@ mod tests {
     async fn recargos_una_sola_vez() {
         let st = crate::pruebas::estado().await;
         let org = "colegio-aurora";
+        // Los datos demo se siembran relativos a hoy: fija el resto en el futuro para que la prueba no dependa de la fecha.
+        sqlx::query("UPDATE cargos SET vence = '2099-12-31' WHERE org_id = ?").bind(org).execute(&st.db).await.unwrap();
         sqlx::query("UPDATE cargos SET vence = '2020-01-10' WHERE org_id = ? AND id IN (SELECT id FROM cargos WHERE org_id = ? ORDER BY id LIMIT 2)")
             .bind(org)
             .bind(org)

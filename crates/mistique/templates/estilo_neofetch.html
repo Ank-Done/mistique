@@ -1,0 +1,23 @@
+<section class="tarjeta rice-neofetch" data-ficha="neofetch" aria-label="Ficha del sistema (estilo neofetch)">
+  <div class="neo">
+<pre class="neo-logo" aria-hidden="true">      ______
+     / ____ \
+    / /\  /\ \
+   / /  \/  \ \
+   \ \      / /
+    \ \____/ /
+     \______/</pre>
+    <dl class="neo-datos">
+      <div class="neo-titulo"><b>{{ sesion.rol }}</b>@<b>{{ org.id }}</b></div>
+      <div class="neo-sep" aria-hidden="true">──────────────────────</div>
+      <div><dt>SO</dt><dd>Mistique · CoDi (Rust + axum)</dd></div>
+      <div><dt>Giro</dt><dd>{{ giro.icono }} {{ giro.nombre }}</dd></div>
+      <div><dt>Plugins</dt><dd>{{ nav|map(attribute="titulo")|join(", ") }}</dd></div>
+      <div><dt>Cobros hoy</dt><dd data-neo="hoy">{% if neo %}{{ neo.cobros_hoy|pesos }} · {{ neo.pagos_hoy }} pago{{ "s" if neo.pagos_hoy != 1 }}{% else %}—{% endif %}</dd></div>
+      <div><dt>CoDi</dt><dd>pey · {{ "en producción" if pey_listo else "sin llave" }}</dd></div>
+      <div><dt>Estilo</dt><dd data-neo="tema">{{ rice.nombre }}</dd></div>
+      <div><dt>Shell</dt><dd>navegador · sesión {{ sesion.rol }}</dd></div>
+      <div class="neo-paleta" aria-hidden="true"><i style="background: var(--fondo)"></i><i style="background: var(--panel-2)"></i><i style="background: var(--azul-400)"></i><i style="background: var(--carmesi)"></i><i style="background: var(--azul)"></i><i style="background: var(--ok)"></i><i style="background: var(--aviso)"></i><i style="background: var(--mal)"></i><i style="background: var(--tenue)"></i><i style="background: var(--texto)"></i></div>
+    </dl>
+  </div>
+</section>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4D7CFF"/><stop offset=".5" stop-color="#2346E8"/><stop offset="1" stop-color="#D4163C"/></linearGradient><radialGradient id="bg" cx=".3" cy=".2" r="1"><stop offset="0" stop-color="#151D3A"/><stop offset="1" stop-color="#04050A"/></radialGradient><pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="2" fill="#4D7CFF" fill-opacity=".16"/></pattern></defs><rect width="512" height="512" rx="112" fill="url(#bg)"/><rect width="512" height="512" rx="112" fill="url(#dots)"/>
+<g transform="translate(256 256) scale(9) translate(-20.8 -20.8)">
+  <path d="M20 1.5 36 10.75v18.5L20 38.5 4 29.25v-18.5z" fill="#D4163C" transform="translate(1.6 1.6)"/>
+  <path d="M20 1.5 36 10.75v18.5L20 38.5 4 29.25v-18.5z" fill="#04050A" stroke="#04050A" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M20 3.5 34.3 11.75v16.5L20 36.5 5.7 28.25v-16.5z" fill="url(#g)"/>
+  <path d="M20 3.5 34.3 11.75 20 20 5.7 11.75z" fill="#fff" fill-opacity=".14"/>
+  <path d="M5.7 20 20 28.25 34.3 20" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="1.2"/>
+  <path d="M12 28V13l8 9 8-9v15" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</svg>

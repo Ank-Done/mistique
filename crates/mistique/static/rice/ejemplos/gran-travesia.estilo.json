@@ -1,0 +1,114 @@
+{
+  "estilo": 1,
+  "nombre": "Gran Travesía",
+  "base": "gran-travesia",
+  "colores": {
+    "fondo": "#E6D3A3",
+    "fondo2": "#DCC48E",
+    "panel": "#F5E9CC",
+    "panel2": "#EEDDB5",
+    "borde": "#7A5A2E",
+    "campo": "#6E5230",
+    "texto": "#2A1B0C",
+    "tenue": "#5E4527",
+    "acento": "#12355B",
+    "acento2": "#A6321F",
+    "acento3": "#C99A2E",
+    "ok": "#2E6B3A",
+    "aviso": "#8A5A00",
+    "mal": "#A6321F",
+    "acento_giro": false
+  },
+  "tipografia": {
+    "texto": "serif",
+    "titulos": "losa",
+    "mono": "plex",
+    "escala": 1.0
+  },
+  "forma": {
+    "radio": 3,
+    "borde": 2,
+    "borde_estilo": "solido",
+    "sombra": "dura"
+  },
+  "distribucion": {
+    "lateral": "izquierda",
+    "ancho_lateral": 260,
+    "barra": "abajo",
+    "barra_izq": [
+      "espacios"
+    ],
+    "barra_centro": [
+      "reloj"
+    ],
+    "barra_der": [
+      "mascota",
+      "vivo",
+      "pey",
+      "negocio",
+      "tema"
+    ],
+    "decoracion": "cartel",
+    "hueco": 22,
+    "relleno": 22,
+    "densidad": "normal"
+  },
+  "efectos": {
+    "grano": 0.35,
+    "lineas": 0.0,
+    "vineta": 0.45,
+    "jitter": 0.8,
+    "cinta": false,
+    "opacidad": 1.0,
+    "desenfoque": 0,
+    "glitch": false,
+    "niebla": false,
+    "movimiento": "normal"
+  },
+  "fondo": {
+    "patron": "mapa",
+    "opacidad": 0.3,
+    "imagen": "",
+    "tinta": "texto"
+  },
+  "sprites": {
+    "mascota": "pasea",
+    "figura": "gaviota",
+    "esquina": "abajo-derecha",
+    "cursor": "timon",
+    "colocados": [
+      {
+        "s": "bandera",
+        "x": 97,
+        "y": 30,
+        "t": 48,
+        "r": 0,
+        "capa": "pantalla",
+        "anim": "no"
+      },
+      {
+        "s": "brujula",
+        "x": 97,
+        "y": 58,
+        "t": 36,
+        "r": -10,
+        "capa": "pantalla",
+        "anim": "gira"
+      },
+      {
+        "s": "cofre",
+        "x": 96,
+        "y": 82,
+        "t": 40,
+        "r": 4,
+        "capa": "pantalla",
+        "anim": "no"
+      }
+    ]
+  },
+  "tablero": {
+    "mosaico": true,
+    "neofetch": true,
+    "fichas": {}
+  }
+}

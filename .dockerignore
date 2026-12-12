@@ -6,3 +6,9 @@ data
 voz
 tools/voz/salida
 *.wav
+dist
+tools/video/node_modules
+tools/video/salida
+**/node_modules
+tools/video
+tools/voz

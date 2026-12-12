@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round">
+<!-- Mapa del tesoro genérico (arte original). Máscara: el tema decide la tinta. -->
+<g stroke-width="1" opacity=".55">
+  <path d="M0 160H1200M0 320H1200M0 480H1200M0 640H1200M200 0V800M400 0V800M600 0V800M800 0V800M1000 0V800"/>
+</g>
+<g stroke-width="3">
+  <path d="M120 120c40-30 90-20 130 10s80 10 120-20 100-20 130 20 10 90-30 120-90 20-120 60-10 100-60 120-120-10-150-60-60-60-60-110 20-110 40-140z"/>
+  <path d="M760 420c30-40 100-50 150-30s90 60 140 50 80 30 70 80-60 80-110 90-80 50-130 40-90-40-110-90-40-100-10-140z"/>
+  <path d="M880 110c20-20 60-20 80 0s10 50-20 60-70-30-60-60z"/>
+  <path d="M300 620c30-10 60 10 60 30s-30 40-60 30-30-50 0-60z"/>
+</g>
+<g stroke-width="1.6">
+  <path d="M110 130c40-24 84-16 120 10M150 380c-20-30-40-50-40-90M800 450c40-30 100-30 140-10M820 560c40 20 100 20 140-10"/>
+  <path d="M470 250q12-8 24 0t24 0M520 300q12-8 24 0t24 0M640 200q12-8 24 0t24 0M560 560q12-8 24 0t24 0M640 640q12-8 24 0t24 0M150 700q12-8 24 0t24 0M1040 260q12-8 24 0t24 0M980 700q12-8 24 0t24 0"/>
+</g>
+<path d="M330 330C430 360 470 300 560 340S700 470 780 470 870 520 900 560" stroke-width="4" stroke-dasharray="14 12"/>
+<path d="M890 545l30 30M920 545l-30 30" stroke-width="7"/>
+<g transform="translate(1040 140)" stroke-width="2.5">
+  <circle r="70"/><circle r="56" stroke-width="1.2"/>
+  <path d="M0-92L12-12 0 0-12-12zM0 92L12 12 0 0-12 12zM-92 0L-12-12 0 0-12 12zM92 0L12-12 0 0 12 12z"/>
+  <path d="M-40-40L-6 0-40 40M40-40L6 0 40 40" stroke-width="1.2"/>
+  <path d="M-6-110v-14l12 14v-14" stroke-width="2.5"/>
+</g>
+<g transform="translate(150 560)" stroke-width="2">
+  <path d="M0 0c20-30 50-30 70 0M10-6c-4-20 4-36 20-40M60-6c4-20-4-36-20-40M35 -46v-14"/>
+</g>
+</svg>

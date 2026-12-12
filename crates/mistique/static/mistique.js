@@ -67,6 +67,10 @@
       else if (!document.body.classList.contains('silencio')) aviso(ev.mensaje, ev.tipo, 4500);
     };
     ['cobro', 'pago', 'agenda', 'cargo', 'mesa', 'inventario', 'factura', 'egreso', 'sistema', 'mapa'].forEach((t) => es.addEventListener(t, manejar));
+    // Estado de la conexión en vivo (lo muestra la barra de estado del motor de estilos).
+    const sse = (estado) => document.dispatchEvent(new CustomEvent('mistique:sse', { detail: estado }));
+    es.addEventListener('open', () => sse('abierto'));
+    es.addEventListener('error', () => sse(es.readyState === 2 ? 'cerrado' : 'reconectando'));
   }
 
   window.Mistique = { post, cobrar, aviso, csrf, org,

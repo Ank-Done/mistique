@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Descargas · Mistique</title>
+<meta name="description" content="Descarga Mistique para Windows, Linux, Raspberry Pi o Android (Termux), o instálalo como app en tu celular.">
+<link rel="icon" href="/static/favicon.svg?v={{ v }}" type="image/svg+xml">
+<meta name="theme-color" content="#04050A">
+{% include "_pwa_cabeza.html" %}
+<link rel="stylesheet" href="/static/mistique.css?v={{ v }}">
+<link rel="stylesheet" href="/static/landing/landing.css?v={{ v }}">
+<style>
+.desc-cabeza { max-width: 1240px; margin: 0 auto; padding: 56px 28px 10px; }
+.desc-cabeza h1 { font-size: clamp(2.2rem, 5vw, 3.6rem); line-height: 1; margin-bottom: 16px; text-shadow: 3px 3px 0 #000, 6px 6px 0 color-mix(in srgb, var(--carmesi) 70%, transparent); }
+.desc-cabeza p { max-width: 75ch; }
+.plataformas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: 26px; }
+.plataforma { --c: var(--azul-400); position: relative; padding: 20px; border: 2px solid #000; border-radius: 14px; background: linear-gradient(180deg, var(--panel-2), var(--panel));
+  box-shadow: 6px 6px 0 color-mix(in srgb, var(--c) 72%, #000); scroll-margin-top: 60px; display: flex; flex-direction: column; gap: 10px; }
+.plataforma:nth-child(even) { --c: var(--carmesi-400); }
+.plataforma.sugerida { outline: 3px solid var(--blanco); outline-offset: 4px; }
+.plataforma header { display: flex; align-items: center; gap: 12px; }
+.plataforma h2 { margin: 0; font-size: 1.35rem; }
+.plataforma header small { display: block; color: var(--tenue); }
+.sugerencia { position: absolute; top: -14px; right: 14px; padding: 2px 10px; border-radius: 999px; border: 2px solid #000; background: var(--blanco); color: var(--negro); font-size: .78rem; font-weight: 700; }
+.archivo { font-family: var(--mono); font-size: .82rem; border: 2px dashed var(--borde-campo); border-radius: 10px; padding: 10px 12px; display: grid; gap: 4px; }
+.archivo dt { color: var(--tenue); font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; }
+.archivo dd { margin: 0 0 4px; overflow-wrap: anywhere; }
+.proximamente { font-family: var(--mono); color: var(--aviso); border: 2px dashed color-mix(in srgb, var(--aviso) 55%, transparent); border-radius: 10px; padding: 10px 12px; }
+.pasos { margin: 0; padding-left: 22px; display: grid; gap: 6px; font-size: .94rem; }
+.pasos code, .terminal code { overflow-wrap: anywhere; }
+.terminal { margin: 0; font-family: var(--mono); font-size: .82rem; background: #02030A; border: 1px solid var(--borde); border-radius: 10px; padding: 10px 12px; overflow-x: auto; white-space: pre; color: var(--texto); }
+.terminal .ps { color: var(--carmesi-200); user-select: none; }
+.qr-caja { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+.qr-caja .qr { width: 150px; height: 150px; padding: 8px; background: #fff; border-radius: 10px; border: 2px solid #000; flex: none; }
+.qr-caja .qr svg { width: 100%; height: 100%; display: block; }
+.desc-acciones { display: flex; gap: 10px; flex-wrap: wrap; margin-top: auto; }
+.verificar summary { cursor: pointer; color: var(--azul-200); font-size: .9rem; }
+</style>
+</head>
+<body class="landing">
+<a class="salto" href="#contenido">Saltar al contenido</a>
+<div class="grano" aria-hidden="true"></div>
+<header class="barra-estado">
+  <a class="be-marca" href="/" aria-label="Mistique · inicio"><span class="marca-logo" aria-hidden="true">{% include "_marca.svg" %}</span><span>mistique</span></a>
+  <nav class="be-espacios" aria-label="Plataformas">
+    <a href="#windows"><b>1</b> windows</a><a href="#linux"><b>2</b> linux</a><a href="#arm"><b>3</b> arm</a><a href="#android"><b>4</b> android</a><a href="#dispositivos"><b>5</b> celular</a>
+  </nav>
+  <div class="be-derecha">
+    <button class="btn btn-chico" type="button" data-instalar hidden>⤓ Instalar app</button>
+    <a class="btn btn-chico btn-acento" href="/entrar">Entrar</a>
+  </div>
+</header>
+
+<main id="contenido" tabindex="-1">
+<section class="desc-cabeza" aria-labelledby="desc-titulo">
+  <p class="kicker">// descargas</p>
+  <h1 id="desc-titulo">Llévate Mistique a tu equipo.</h1>
+  <p>Un solo ejecutable con todo adentro: plantillas, estilos y base de datos SQLite local. Lo abres y Mistique queda servido en <code>http://127.0.0.1:8080</code>; el navegador se abre solo con tus accesos (también se guardan en <code>credenciales.txt</code>, en tu carpeta de datos).</p>
+  <p class="nota">Sin llave de pey funciona en modo demo. Para cobrar de verdad, crea <code>mistique.env</code> junto al ejecutable con <code>PEY_API_KEY=…</code>. En un equipo local los webhooks de pey no pueden llegar: los pagos se confirman con la conciliación activa (Mistique consulta a pey cada pocos segundos).</p>
+</section>
+
+<section class="seccion" aria-label="Plataformas" style="padding-top: 30px">
+  <div class="plataformas">
+  {% for p in plataformas %}
+    <article class="plataforma" id="{{ p.id }}" data-plataforma="{{ p.id }}">
+      <header><span class="donde-ico" aria-hidden="true">{{ p.icono }}</span><div><h2>{{ p.nombre }}</h2><small>{{ p.detalle }}</small></div></header>
+      {% if p.archivo_info %}
+      <dl class="archivo">
+        <dt>Archivo</dt><dd>{{ p.archivo_info.nombre }}</dd>
+        <dt>Tamaño</dt><dd>{{ p.archivo_info.tam }}</dd>
+        <dt>SHA-256</dt><dd>{{ p.archivo_info.sha256 }}</dd>
+      </dl>
+      {% else %}
+      <p class="proximamente">◔ Próximamente: <code>{{ p.archivo }}</code> aún no está publicado en este servidor.</p>
+      {% endif %}
+      {% if p.id == "windows" %}
+      <ol class="pasos">
+        <li>Descarga <code>{{ p.archivo }}</code> y ábrelo con doble clic.</li>
+        <li>Como el ejecutable todavía no está firmado, Windows SmartScreen puede avisar: elige <strong>«Más información» → «Ejecutar de todas formas»</strong>.</li>
+        <li>Se abre la consola con tus accesos y el navegador en Mistique. Para cerrar, cierra esa consola.</li>
+        <li>Para que celulares de tu Wi-Fi entren, ejecútalo con <code>--red</code> (p. ej. desde PowerShell: <code>.\{{ p.archivo }} --red</code>).</li>
+      </ol>
+      {% elif p.id == "linux" %}
+      <pre class="terminal"><span class="ps">$ </span>chmod +x {{ p.archivo }}
+<span class="ps">$ </span>./{{ p.archivo }}</pre>
+      <p class="nota">Abre el navegador solo. Agrega <code>--red</code> para entrar desde tu Wi-Fi. Binario estático (musl): no necesita instalar nada. Datos en <code>~/.local/share/mistique</code>.</p>
+      {% else %}
+      <p>Para una Raspberry Pi 4/5 con Raspberry Pi OS de 64 bits (<code>uname -m</code> debe decir <code>aarch64</code>) u otra placa ARM64. Ideal como caja del mostrador que atiende a toda la red local.</p>
+      <pre class="terminal"><span class="ps">$ </span>chmod +x {{ p.archivo }}
+<span class="ps">$ </span>./{{ p.archivo }} --red --sin-navegador</pre>
+      <p class="nota">La consola muestra la dirección y un QR para abrirlo desde cualquier celular o tableta conectados a la misma red.</p>
+      {% endif %}
+      <div class="desc-acciones">
+        {% if p.archivo_info %}<a class="btn btn-grande btn-acento" href="/descargas/{{ p.archivo }}" download>⤓ Descargar ({{ p.archivo_info.tam }})</a>
+        {% else %}<span class="btn btn-grande" aria-disabled="true" style="opacity:.6">Próximamente</span>{% endif %}
+      </div>
+    </article>
+  {% endfor %}
+
+    {% set arm = plataformas[2] %}
+    <article class="plataforma" id="android" data-plataforma="android">
+      <header><span class="donde-ico" aria-hidden="true">◧</span><div><h2>Android con Termux</h2><small>Teléfonos y tabletas ARM64 · usa el binario {{ arm.archivo }}</small></div></header>
+      {% if not arm.archivo_info %}<p class="proximamente">◔ Próximamente: el binario arm64 aún no está publicado en este servidor.</p>{% endif %}
+      <ol class="pasos">
+        <li>Instala <strong>Termux</strong> (recomendado desde F-Droid) y ábrelo.</li>
+        <li>Descarga y ejecuta Mistique:</li>
+      </ol>
+      <pre class="terminal"><span class="ps">$ </span>pkg update && pkg install curl
+<span class="ps">$ </span>curl -LO {{ public_url }}/descargas/{{ arm.archivo }}
+<span class="ps">$ </span>chmod +x {{ arm.archivo }}
+<span class="ps">$ </span>./{{ arm.archivo }} --sin-navegador</pre>
+      <p>Abre <code>http://127.0.0.1:8080</code> en el navegador del mismo teléfono. Con <code>--red</code>, otros dispositivos de tu Wi-Fi también pueden entrar.</p>
+    </article>
+
+    <article class="plataforma" id="dispositivos" data-plataforma="movil">
+      <header><span class="donde-ico" aria-hidden="true">▯</span><div><h2>Celular, tableta o cualquier dispositivo</h2><small>Sin descargar nada: como app (PWA)</small></div></header>
+      <p>Abre Mistique en el navegador e instálalo como app: <strong>«Instalar app»</strong> en Chrome, Edge o Android; en iPhone/iPad, <strong>Compartir → «Agregar a inicio»</strong>.</p>
+      <p><button class="btn btn-grande btn-acento" type="button" data-instalar hidden>⤓ Instalar app</button></p>
+      <p class="nota" data-instalar-ios hidden>En iPhone/iPad: toca Compartir y luego «Agregar a inicio».</p>
+      {% if direccion %}
+      <div class="qr-caja">
+        <div class="qr" role="img" aria-label="Código QR para abrir {{ direccion }}">{{ qr }}</div>
+        <p>Escanéalo con la cámara para abrir<br><code>{{ direccion }}</code></p>
+      </div>
+      {% elif modo_local %}
+      <p class="proximamente">Este Mistique sólo escucha en este equipo. Reinícialo con <code>--red</code> para entrar desde celulares y tabletas de la misma red Wi-Fi.</p>
+      {% endif %}
+    </article>
+  </div>
+
+  {% if otros %}
+  <h2 class="sub-titulo">Otros archivos</h2>
+  <ul class="plugins">
+    {% for a in otros %}<li><span class="plugin-ico" aria-hidden="true">▤</span><span><a href="/descargas/{{ a.nombre }}" download><strong>{{ a.nombre }}</strong></a> <small>{{ a.tam }}</small><br><code style="font-size:.72rem; overflow-wrap:anywhere">{{ a.sha256 }}</code></span></li>{% endfor %}
+  </ul>
+  {% endif %}
+
+  <details class="verificar" style="margin-top: 34px">
+    <summary>¿Cómo verifico el SHA-256 de lo que descargué?</summary>
+    <pre class="terminal" style="margin-top:10px"><span class="ps"># Windows (PowerShell)</span>
+Get-FileHash .\mistique-windows-x64.exe -Algorithm SHA256
+<span class="ps"># Linux, Raspberry Pi o Termux</span>
+sha256sum mistique-linux-*</pre>
+    <p class="nota">El resultado debe ser idéntico al que aparece en esta página.</p>
+  </details>
+</section>
+</main>
+<footer class="pie">
+  <p>Mistique · cobros CoDi con la API de <a href="https://pey.mx" rel="noopener">pey</a>. <a href="/">Inicio</a> · <a href="/crear">Crear</a> · <a href="/entrar">Entrar</a></p>
+</footer>
+<script>
+(function () {
+  var ua = navigator.userAgent, p = null;
+  if (/android/i.test(ua)) p = 'android';
+  else if (/iphone|ipad|ipod/i.test(ua)) p = 'movil';
+  else if (/windows/i.test(ua)) p = 'windows';
+  else if (/aarch64|arm64|armv8/i.test(ua)) p = 'arm';
+  else if (/linux|x11/i.test(ua)) p = 'linux';
+  var el = p && document.querySelector('[data-plataforma="' + p + '"]');
+  if (!el) return;
+  el.classList.add('sugerida');
+  var s = document.createElement('span');
+  s.className = 'sugerencia';
+  s.textContent = 'Para tu equipo';
+  el.appendChild(s);
+})();
+</script>
+</body>
+</html>

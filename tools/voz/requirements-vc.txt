@@ -1,0 +1,10 @@
+# Imagen «vc» (= xtts + esto): acento mexicano + tu timbre.
+# - piper-tts: motor TTS (GPL-3.0 el código; sólo se ejecuta, no se distribuye). Las voces es_MX se bajan
+#   de rhasspy/piper-voices (HF) al volumen de modelos: ald-medium (dataset Unlicense) y claude-high (Apache-2.0).
+# - OpenVoice V2 (MIT, myshell-ai) se instala aparte con --no-deps en el Dockerfile (commit fijo): sólo
+#   usamos el ToneColorConverter; sus pesos (MIT) se bajan de myshell-ai/OpenVoiceV2 (HF).
+# - pyloudnorm: −16 LUFS integrados. speechbrain: similitud de hablante (ECAPA, Apache-2.0) para elegir.
+# torch/torchaudio/numpy/librosa ya vienen de la etapa xtts (torch 2.5.1+cpu).
+piper-tts==1.9.1
+pyloudnorm==0.1.1
+speechbrain==1.0.3

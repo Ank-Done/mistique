@@ -21,10 +21,25 @@ from pathlib import Path
 import comun
 
 
+# Whisper escribe cifras («2 y 4%», «a las 10») y deletrea a su modo las marcas que se leen
+# respeladas (mis-TIK, KO-di, KLA-be): son la misma palabra dicha, no un error de la voz.
+NUMEROS = {"2": "dos", "4": "cuatro", "10": "diez"}
+HOMOFONOS = {
+    r"\b(?:mystique|mistic|mistik|mistyk|mistiq|mistique)\b": "mistique",
+    r"\b(?:cody|kodi|kody|codie)\b": "codi",
+    r"\bclave\b": "clabe",
+    r"\b(?:banjico|bansjico|banxico)\b": "banxico",
+}
+
+
 def normal(t: str) -> list[str]:
     t = unicodedata.normalize("NFKD", t.lower())
     t = "".join(c for c in t if not unicodedata.combining(c))
     t = t.replace("cu erre", "qr").replace("pei", "pey").replace("uebjuk", "webhook")
+    t = t.replace("%", " por ciento")
+    t = re.sub(r"\b\d+\b", lambda m: NUMEROS.get(m.group(0), m.group(0)), t)
+    for patron, rep in HOMOFONOS.items():
+        t = re.sub(patron, rep, t)
     return re.findall(r"[a-z0-9ñ]+", t)
 
 

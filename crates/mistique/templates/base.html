@@ -6,16 +6,20 @@
 <title>{% block titulo %}Mistique{% endblock %}{% if org %} · {{ org.nombre }}{% endif %}</title>
 <link rel="icon" href="/static/favicon.svg?v={{ v }}" type="image/svg+xml">
 <link rel="stylesheet" href="/static/mistique.css?v={{ v }}">
+{% if rice %}<link rel="stylesheet" href="/static/rice.css?v={{ v }}">
+<style id="rice">{{ rice.css }}</style>{% endif %}
 <meta name="theme-color" content="#04050A">
+{% include "_pwa_cabeza.html" %}
 <script src="/static/transformacion.js?v={{ v }}"></script>
 <meta name="csrf" content="{{ sesion.csrf }}">
 {% block cabeza %}{% endblock %}
 </head>
 <body class="{% if org %}con-org giro-{{ giro.id }}{% endif %} {% block clase_body %}{% endblock %}"
       style="--acento: {{ (giro.color if giro else org.color) if org else '#4D7CFF' }};"
-      {% if org %}data-org="{{ org.id }}"{% endif %}>
+      {% if org %}data-org="{{ org.id }}"{% endif %}{% if rice %}{{ rice.attrs }} data-modulo="{{ modulo }}"{% endif %}>
 <a class="salto" href="#contenido">Saltar al contenido</a>
 <div class="niebla" aria-hidden="true"><div class="escamas"></div></div>
+{% if rice %}{% include "estilo_barra.html" %}{% endif %}
 <aside class="lateral">
   <a class="marca" href="/" aria-label="Mistique · inicio">
     <span class="marca-logo" aria-hidden="true">{% include "_marca.svg" %}</span>
@@ -33,6 +37,7 @@
     </a>
     {% endfor %}
     <a href="/o/{{ org.id }}/config" class="{% if modulo == 'config' %}activo{% endif %}"><span class="nav-ico" aria-hidden="true">⚙</span><span>Configuración</span></a>
+    <a href="/o/{{ org.id }}/estilo" class="{% if modulo == 'estilo' %}activo{% endif %}" {% if modulo == 'estilo' %}aria-current="page"{% endif %} title="Personaliza tu escritorio: colores, tipografía, barra, sprites"><span class="nav-ico" aria-hidden="true">✦</span><span>Estilo</span></a>
   </nav>
   {% else %}
   <nav class="nav" aria-label="Módulos">

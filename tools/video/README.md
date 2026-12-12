@@ -1,5 +1,9 @@
 # Tomas de pantalla del video demo
 
+> **Edición final (v2):** `remotion/` monta estas tomas en dispositivos 3D, con el flujo CoDi en 3D,
+> mascota en pixel art, música y SFX originales y subtítulos animados: `cd remotion && npm run render`
+> → `salida/mistique-v2.mp4`. Ver `remotion/README.md`. `montar.py` (abajo) queda como respaldo.
+
 Graba, escena por escena, las tomas de pantalla del video de Mistique (1920×1080, 30 fps, H.264,
 sin audio). La narración se produce aparte (`tools/voz/`) y todo se monta al final. Cada clip dura un
 poco más que su ventana en `tools/voz/guion_base.md` para poder recortarlo a la voz.

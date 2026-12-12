@@ -10,7 +10,13 @@ publish.workspace = true
 name = "mistique"
 path = "src/main.rs"
 
+[features]
+# Escritorio: plantillas y estáticos dentro del binario (un solo archivo descargable). Ver src/activos.rs.
+embebido = ["dep:include_dir", "dep:mime_guess"]
+
 [dependencies]
+include_dir = { version = "0.7", optional = true }
+mime_guess = { version = "2", optional = true }
 mistique-facturacion = { workspace = true }
 anyhow = { workspace = true }
 async-stream = { workspace = true }

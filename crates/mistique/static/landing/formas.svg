@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 560" width="560" height="560">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4D7CFF"/><stop offset=".5" stop-color="#2346E8"/><stop offset="1" stop-color="#D4163C"/></linearGradient>
+    <radialGradient id="halo" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#2346E8" stop-opacity=".45"/><stop offset=".6" stop-color="#D4163C" stop-opacity=".12"/><stop offset="1" stop-color="#04050A" stop-opacity="0"/></radialGradient>
+    <pattern id="puntos" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.6" fill="#A9BDFF" fill-opacity=".22"/></pattern>
+    <mask id="m-puntos"><rect width="560" height="560" fill="url(#halo-m)"/></mask>
+    <radialGradient id="halo-m" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient>
+  </defs>
+  <circle cx="280" cy="280" r="270" fill="url(#halo)"/>
+  <rect width="560" height="560" fill="url(#puntos)" mask="url(#m-puntos)"/>
+  <circle cx="280" cy="280" r="208" fill="none" stroke="#56679E" stroke-width="2" stroke-dasharray="4 10"/>
+
+  <!-- Hexágono de Mistique -->
+  <g transform="translate(280 280) scale(5.6) translate(-20.8 -20.8)">
+    <path d="M20 1.5 36 10.75v18.5L20 38.5 4 29.25v-18.5z" fill="#D4163C" transform="translate(1.6 1.6)"/>
+    <path d="M20 1.5 36 10.75v18.5L20 38.5 4 29.25v-18.5z" fill="#04050A" stroke="#04050A" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M20 3.5 34.3 11.75v16.5L20 36.5 5.7 28.25v-16.5z" fill="url(#g)"/>
+    <path d="M20 3.5 34.3 11.75 20 20 5.7 11.75z" fill="#fff" fill-opacity=".14"/>
+    <path d="M12 28V13l8 9 8-9v15" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <g stroke="#04050A" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Hospital -->
+    <g transform="translate(280 72)">
+      <circle r="50" fill="#04050A" transform="translate(6 6)"/><circle r="50" fill="#5CC8FF"/>
+      <path d="M-9-24h18v15h15v18h-15v15h-18v-15h-15v-18h15z" fill="#F5F7FF"/>
+    </g>
+    <!-- Escuela -->
+    <g transform="translate(478 216)">
+      <circle r="50" fill="#04050A" transform="translate(6 6)"/><circle r="50" fill="#E86BD0"/>
+      <path d="M-14 0v12c0 7 28 7 28 0V0" fill="#F5F7FF"/>
+      <path d="M0-18 27-6 0 6-27-6z" fill="#F5F7FF"/>
+      <path d="M20-3v16" fill="none"/><circle cx="20" cy="16" r="3" fill="#FFC24B"/>
+    </g>
+    <!-- Restaurante -->
+    <g transform="translate(402 450)">
+      <circle r="50" fill="#04050A" transform="translate(6 6)"/><circle r="50" fill="#FF5A7A"/>
+      <path d="M-23 10a23 22 0 0 1 46 0z" fill="#F5F7FF"/>
+      <rect x="-28" y="10" width="56" height="7" rx="3" fill="#F5F7FF"/>
+      <circle cy="-15" r="4.5" fill="#F5F7FF"/>
+    </g>
+    <!-- Gimnasio -->
+    <g transform="translate(158 450)">
+      <circle r="50" fill="#04050A" transform="translate(6 6)"/><circle r="50" fill="#9A6BFF"/>
+      <rect x="-18" y="-3" width="36" height="6" fill="#F5F7FF"/>
+      <rect x="-30" y="-16" width="11" height="32" rx="3" fill="#F5F7FF"/>
+      <rect x="19" y="-16" width="11" height="32" rx="3" fill="#F5F7FF"/>
+    </g>
+    <!-- Servicios a domicilio -->
+    <g transform="translate(82 216)">
+      <circle r="50" fill="#04050A" transform="translate(6 6)"/><circle r="50" fill="#4D7CFF"/>
+      <rect x="10" y="-20" width="7" height="14" fill="#F5F7FF"/>
+      <path d="M-22 0 0-20 22 0v22h-44z" fill="#F5F7FF"/>
+      <rect x="-6" y="8" width="12" height="14" fill="#2346E8"/>
+    </g>
+  </g>
+</svg>

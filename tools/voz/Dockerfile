@@ -25,3 +25,14 @@ COPY requirements-xtts.txt /tmp/
 # El índice CPU de PyTorch va como extra: sus ruedas «+cpu» ganan a las de PyPI (CUDA).
 RUN pip install --extra-index-url https://download.pytorch.org/whl/cpu -r /tmp/requirements-xtts.txt \
  && python -c "import torch, sys; sys.exit('se instaló torch con CUDA (pesa de más)') if torch.version.cuda else print('torch', torch.__version__, 'CPU ✓')"
+
+# Etapa «vc» (= xtts + ~0.3 GB): voz base con acento MEXICANO (Piper es_MX) + conversión de timbre a tu
+# voz (OpenVoice V2 ToneColorConverter, MIT; alternativa kNN-VC, MIT). Ver convertir_voz.py.
+#   docker build --target vc -t mistique-voz:vc .
+FROM xtts AS vc
+ENV TORCH_HOME=/modelos/torch
+COPY requirements-vc.txt /tmp/
+RUN pip install --extra-index-url https://download.pytorch.org/whl/cpu -r /tmp/requirements-vc.txt \
+ && pip install --no-deps "https://github.com/myshell-ai/OpenVoice/archive/74a1d147b17a8c3092dd5430504bd83ef6c7eb23.zip" \
+ && python -c "import torch, sys; sys.exit('torch con CUDA') if torch.version.cuda else print('torch', torch.__version__, 'CPU ✓')" \
+ && python -c "from openvoice.models import SynthesizerTrn; from openvoice.mel_processing import spectrogram_torch; import piper_tts; print('openvoice + piper ✓')"

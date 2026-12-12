@@ -1,0 +1,6 @@
+# Contexto mínimo para compilar los binarios de escritorio (BuildKit usa este archivo con tools/escritorio/Dockerfile).
+*
+!Cargo.toml
+!Cargo.lock
+!crates
+crates/**/target

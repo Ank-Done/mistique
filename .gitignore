@@ -17,3 +17,6 @@ tools/voz/*.log
 # Video demo (tools/video)
 tools/video/node_modules/
 tools/video/salida/
+
+# Binarios de escritorio (tools/escritorio/construir.sh)
+dist/

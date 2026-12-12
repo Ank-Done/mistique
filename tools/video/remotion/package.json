@@ -1,0 +1,33 @@
+{
+  "name": "mistique-video-remotion",
+  "private": true,
+  "type": "module",
+  "description": "Edición final del video de Mistique (Remotion + three.js): dispositivos 3D, flujo CoDi, mascota, tipografía cinética, música y SFX originales.",
+  "scripts": {
+    "preparar": "node scripts/preparar.mjs",
+    "musica": "python audio/componer.py",
+    "estudio": "remotion studio src/index.ts",
+    "render": "node scripts/render.mjs",
+    "preview": "node scripts/render.mjs --preview",
+    "escena05": "node scripts/render.mjs --solo=05",
+    "temas": "remotion render src/index.ts Temas ../salida/mistique-v2-temas.mp4 --gl=angle",
+    "hoja": "node scripts/hoja.mjs",
+    "hoja:tomas": "node scripts/hoja.mjs --tomas"
+  },
+  "dependencies": {
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
+    "@remotion/cli": "4.0.549",
+    "@remotion/media": "4.0.549",
+    "@remotion/three": "4.0.549",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "4.0.549",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/three": "^0.187.0",
+    "typescript": "^7.0.2"
+  }
+}

@@ -70,6 +70,36 @@ Qué hace `clonar_voz.py`:
 - **Salidas:** `salida/narracion.wav`, `salida/escenas/NN-titulo.wav` (para el editor), `salida/narracion.srt` (subtítulos por párrafo) y `salida/tiempos.json` (inicio/fin real de cada escena vs. lo planeado).
 - Útiles: `--escenas 05` (rehacer sólo una), `--semilla 99` (otra «toma»), `--temperatura 0.55` (más estable), `--pronunciacion mis.json` (`{"\\bMistique\\b": "Mistík"}`). Por omisión «pey» se lee «pei», «QR» «cu erre», «webhook» «uebjuk».
 
+## Paso 4b · Acento mexicano: voz base es_MX + tu timbre (recomendado)
+
+XTTS-v2 en «es» suena a español de España. `convertir_voz.py` usa una voz **mexicana nativa** (Piper
+`es_MX-ald-medium`) y le cambia el **timbre** a tu voz con un convertidor zero-shot (OpenVoice V2
+ToneColorConverter, o kNN-VC con tus ~11 min de grabaciones). La conversión conserva la pronunciación y la
+prosodia de la fuente, así que el acento se queda mexicano. Mismas salidas que `clonar` (el montaje no cambia).
+
+```bash
+./run.sh construir-vc                     # imagen mistique-voz:vc (= xtts + ~0.3 GB), 1–2 min
+./run.sh convertir                        # ald + knnvc a 175 ppm → salida/narracion.wav, escenas/, srt, tiempos.json
+./run.sh convertir --vc knnvc             # otro convertidor (baja WavLM-Large 1.2 GB la primera vez)
+./run.sh convertir --escenas 05 --prueba /salida/ab/prueba --similitud   # A/B sin tocar la narración
+./run.sh convertir --fonemas --escenas 05 # ver cómo pronuncia (espeak-ng es-419)
+./run.sh verificar                        # Whisper vs. guion, por escena
+```
+
+Opciones útiles: `--ppm 175`, `--pausa-oracion 0.3 --pausa-parrafo 0.4 --pausa-escena 0.6 --cola-final 0.8`,
+`--base claude` (otra voz es_MX), `--tau 0.3` (OpenVoice), `--topk 4` (kNN-VC), `--pronunciacion mis.json`.
+Master: pasa-altos 70 Hz, de-esser suave, **−16 LUFS** integrados y limitador a −1.5 dBFS.
+Las marcas se reescriben sólo para la síntesis: Mistique→«Mistík», pey→«péi», CoDi→«Códi», CLABE→«clábe»,
+SAT→«sat», Banxico→«Bansjíco», webhook→«uébjuk», QR→«cu erre», plugins→«plóguins».
+
+Licencias (modelos bajados de sus fuentes oficiales, revisión fija en el código):
+- Piper `piper-tts==1.9.1` (código GPL-3.0; sólo se ejecuta). Voces de `rhasspy/piper-voices` (repo MIT):
+  `es_MX-ald-medium` (dataset «Ald Mexican Spanish», Unlicense; afinado del modelo base rdh, CC0) y
+  `es_MX-claude-high` (dataset HirCoir, Apache-2.0).
+- OpenVoice V2 (código y pesos `myshell-ai/OpenVoiceV2`: MIT). Se usa sin marca de agua (wavmark no se instala).
+- kNN-VC (`bshall/knn-vc`, MIT; WavLM-Large de Microsoft y HiFi-GAN de sus releases).
+- ECAPA (`speechbrain/spkrec-ecapa-voxceleb`, Apache-2.0) sólo para medir parecido con `--similitud`.
+
 ### Licencia de XTTS-v2 (léela)
 
 XTTS-v2 se publica bajo la **Coqui Public Model License (CPML)**: **sólo uso no comercial**. Un video para un hackatón suele entrar ahí, pero si Mistique se vuelve un producto o el video es publicidad comercial, usa la ruta de ElevenLabs (según su plan) o un modelo con licencia comercial. `run.sh` exige `--acepto-cpml` (pone `COQUI_TOS_AGREED=1`). Usamos el fork mantenido `coqui-tts` (idiap); el código es MPL-2.0, los pesos siguen bajo CPML.
