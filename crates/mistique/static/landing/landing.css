@@ -254,3 +254,7 @@ body.landing { display: block; overflow-x: hidden; background:
   .js-revela .revela, .js-revela .flujo.revela li { opacity: 1; transform: none; transition: none; }
   .btn-grande, .giro-carta { transition: none; }
 }
+.pie-autor { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-family: var(--mono, ui-monospace, monospace); font-size: .9rem; }
+.pie-autor a { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 2px solid var(--tinta); border-radius: 999px; box-shadow: 3px 3px 0 var(--carmesi); text-decoration: none; font-weight: 700; }
+.pie-autor a:hover, .pie-autor a:focus-visible { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--carmesi); }
+.pie-ico { width: 16px; height: 16px; flex: none; }

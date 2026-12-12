@@ -532,7 +532,7 @@ async function ocuparMesa(t, nombreMesa, platillos) {
   return a.evaluate(async (nombre, platillos) => {
     const org = 'la-frontera-cocina';
     const plano = new DOMParser().parseFromString(await fetch(`/o/${org}/mesas`).then((r) => r.text()), 'text/html');
-    const enlace = [...plano.querySelectorAll('a.mesa')].find((x) => x.textContent.trim().startsWith(nombre + ' ') || x.querySelector('h3,strong,b')?.textContent.trim() === nombre);
+    const enlace = [...plano.querySelectorAll('.mesa[data-id]')].find((x) => x.dataset.nombre === nombre)?.querySelector('a.mesa-enlace');
     if (!enlace) return { ok: false, error: 'mesa ' + nombre };
     const url = enlace.getAttribute('href');
     let doc = new DOMParser().parseFromString(await fetch(url).then((r) => r.text()), 'text/html');
@@ -718,9 +718,9 @@ const ESCENAS = {
       await t.mover('#cx-costos tbody tr:nth-child(2) td.num');
       await t.pausa(2300);
       // Restaurante con las mesas llenas.
-      await t.ir('/o/la-frontera-cocina/mesas', { listo: 'a.mesa', extra: 200 });
+      await t.ir('/o/la-frontera-cocina/mesas', { listo: '.mesa[data-id]', extra: 200 });
       await t.pausa(900);
-      await t.mover('a.mesa[class*="mesa-"]:nth-of-type(4)').catch(() => {});
+      await t.mover('.mesa[data-id]:nth-of-type(4) .mesa-tablero').catch(() => {});
       await t.pausa(2400);
     }, { preparar: prepararRestaurante });
   },
@@ -734,8 +734,15 @@ const ESCENAS = {
       await t.clic('.asis-portada .btn-grande', { despues: 600 });
       await t.teclear('.asis-texto input', 'Climas y Plomería Cumbres', { ritmo: .6 });
       await t.clic('.asis-texto button', { despues: 700 });
+      // Tras un «Sí» la viñeta se queda ~0.8 s (estallido «¡ZAS!»): esperamos a que cambie la pregunta.
+      let previa = '';
       const opcion = async (texto, despues = 220) => {
-        await t.page.waitForFunction((tx) => [...document.querySelectorAll('.asis-pantalla:not(.sale) .asis-op strong')].some((s) => s.textContent.trim() === tx), { timeout: 8000 }, texto);
+        await t.page.waitForFunction((tx, prev) => {
+          const p = [...document.querySelectorAll('.asis-pantalla:not(.sale)')].pop();
+          if (!p || p.querySelector('.asis-estallido') || (p.querySelector('h1')?.textContent || '') === prev) return false;
+          return [...p.querySelectorAll('.asis-op strong')].some((s) => s.textContent.trim() === tx);
+        }, { timeout: 8000 }, texto, previa);
+        previa = await t.page.evaluate(() => [...document.querySelectorAll('.asis-pantalla:not(.sale)')].pop()?.querySelector('h1')?.textContent || '');
         const el = await t.page.evaluateHandle((tx) => [...document.querySelectorAll('.asis-pantalla:not(.sale) .asis-op')].find((b) => b.querySelector('strong')?.textContent.trim() === tx), texto);
         await espera(60);
         await t.clic(el.asElement(), { despues, ms: 400, antes: 80 });
@@ -836,13 +843,14 @@ const ESCENAS = {
 
       // Restaurante: mesa → comanda → cuenta con QR → pago → mesa liberada → inventario.
       await t.page.evaluate(() => window.Transformacion.metamorfosis({ modo: 'cubre', dur: 650, origen: { x: .5, y: .45 } }));
-      await t.ir('/o/la-frontera-cocina/mesas?nuevo=1', { listo: 'a.mesa' });
+      await t.ir('/o/la-frontera-cocina/mesas?nuevo=1', { listo: '.mesa[data-id]' });
       await t.pausa(1000);
-      await t.clic('a.mesa[href$="/mesas/3"], a.mesa:nth-of-type(3)', { despues: 200 });
-      await t.page.waitForSelector('.meseros button, .platillo');
-      await t.pausa(500);
-      if (await t.page.$('.meseros button')) {
-        await t.clic('.meseros button', { despues: 200 });
+      // Mesa libre: el plano abre un diálogo «¿Quién atiende?»; al elegir mesero se abre la comanda.
+      await t.clic('.mesa[data-id]:nth-of-type(3) .mesa-tablero', { despues: 200 });
+      await t.page.waitForSelector('#dlg-abrir[open] .meseros button, .platillo');
+      await t.pausa(700);
+      if (await t.page.$('#dlg-abrir[open] .meseros button')) {
+        await t.clic('#dlg-abrir[open] .meseros button', { despues: 200 });
         await t.page.waitForSelector('.platillo');
       }
       await t.page.evaluate(() => { window.open = (u) => { if (u) window.__abierta = u; return null; }; });
@@ -864,9 +872,9 @@ const ESCENAS = {
       if (process.env.VIDEO_TRAZA) log(`    kiosco ${idCobro} → webhook ${JSON.stringify(pg)} · pey: ${JSON.stringify(pey.cobros.find((x) => x.metadata?.mistique_cobro === idCobro))}`);
       await t.page.waitForSelector('#kiosco.es-pagado', { timeout: 15000 });
       await t.pausa(2000);
-      await t.ir('/o/la-frontera-cocina/mesas', { listo: 'a.mesa' });
+      await t.ir('/o/la-frontera-cocina/mesas', { listo: '.mesa[data-id]' });
       await t.pausa(400);
-      await t.mover('a.mesa:nth-of-type(3)');
+      await t.mover('.mesa[data-id]:nth-of-type(3) .mesa-tablero');
       await t.pausa(1000);
       await t.clic('nav.nav a[href$="/inventario"]', { despues: 200 });
       await t.page.waitForSelector('main table, main .tabla', { timeout: 10000 }).catch(() => {});
