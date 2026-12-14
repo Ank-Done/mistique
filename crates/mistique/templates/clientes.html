@@ -34,14 +34,23 @@
         {% else %}
           <td data-t="{{ "Aseguradora" if giro.id == "hospital" else "Plan / grupo" }}">{{ c.grupo or "—" }}</td>
         {% endif %}
-          <td data-t="Celular" class="mono">{{ c.telefono or "—" }}</td>
+          <td data-t="Celular" class="mono dir-c-tel">
+            <details class="dir-tel">
+              <summary title="Registrar o cambiar el celular">{{ c.telefono or "—" }} <span class="dir-tel-editar">{{ "Cambiar" if c.telefono else "Agregar" }}</span></summary>
+              <form method="post" action="/o/{{ org.id }}/clientes/{{ c.id }}/telefono">
+                <label class="cg-sr" for="tel-{{ c.id }}">Celular de {{ c.nombre }} (10 dígitos)</label>
+                <input id="tel-{{ c.id }}" name="telefono" type="tel" inputmode="numeric" autocomplete="off" maxlength="16" pattern="[0-9+ \-]{10,16}" placeholder="10 dígitos" value="{{ c.telefono }}">
+                <button class="btn btn-chico btn-acento">Guardar</button>
+              </form>
+            </details>
+          </td>
           <td data-t="RFC" class="mono">{{ c.rfc or "—" }}</td>
         </tr>
       {% else %}<tr><td colspan="6" class="vacio">Sin registros.</td></tr>{% endfor %}
       </tbody>
     </table></div>
     <p class="dir-sin oculto" id="dir-sin" role="status">Nadie coincide con esa búsqueda.</p>
-    <p class="dir-nota">Los registros de la demo son ficticios y no tienen celular: las notificaciones CoDi sólo se envían a un número que escribas tú.</p>
+    <p class="dir-nota">Las notificaciones CoDi se envían al celular registrado de cada cliente o al número que escribas al cobrar. Para registrar o cambiar un celular, pulsa «Agregar» o «Cambiar» en su fila.</p>
   </section>
 
   <form class="tarjeta cg-comic cg-trama form-pila dir-alta" method="post" action="/o/{{ org.id }}/clientes">

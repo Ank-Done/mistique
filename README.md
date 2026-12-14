@@ -11,10 +11,10 @@ Hospital · Escuela · Restaurante · Gimnasio · Servicios a domicilio — un s
 [![Hackatón México 2026](https://img.shields.io/badge/Hackat%C3%B3n%20M%C3%A9xico-2026-D4163C?style=for-the-badge)](https://hackatonmexico.com/)
 [![CoDi con pey](https://img.shields.io/badge/CoDi-API%20de%20pey-4D7CFF?style=for-the-badge)](https://docs.pey.mx)
 [![Rust](https://img.shields.io/badge/Rust-2024-000000?style=for-the-badge&logo=rust&logoColor=white)](https://www.rust-lang.org/)
-[![En vivo](https://img.shields.io/badge/demo-en%20vivo-2EDB8F?style=for-the-badge)](https://mistique-frentefrio.online)
+[![En producción](https://img.shields.io/badge/en%20producci%C3%B3n-en%20vivo-2EDB8F?style=for-the-badge)](https://mistique-frentefrio.online)
 
-**[🌐 Demo en vivo](https://mistique-frentefrio.online)** ·
-**[🎬 Ver el video (2:49)](https://github.com/Ank-Done/mistique/releases/download/v1.0-hackaton/mistique-demo-1080p.mp4)** ·
+**[🌐 En producción](https://mistique-frentefrio.online)** ·
+**[🎬 Ver el video (2:49)](https://mistique-frentefrio.online/medios/mistique.mp4)** ·
 **[⬇️ Descargas para escritorio](https://github.com/Ank-Done/mistique/releases/tag/v1.0-hackaton)**
 
 <br>
@@ -28,11 +28,11 @@ Hospital · Escuela · Restaurante · Gimnasio · Servicios a domicilio — un s
 ## 🎬 El video
 
 <div align="center">
-<a href="https://github.com/Ank-Done/mistique/releases/download/v1.0-hackaton/mistique-demo-1080p.mp4">
+<a href="https://mistique-frentefrio.online/medios/mistique.mp4">
   <img src="docs/media/portada-video.webp" width="860" alt="Cuadro del video: la cita de Regina Fuentes Lara pasa a Confirmada y se imprime el comprobante">
 </a>
 <br>
-<sub><b>▶ Clic para ver el video completo</b> · 2:49 · 1080p · narrado en español de México</sub>
+<sub><b>▶ Clic para ver el video completo</b> · 2:49 · narrado en español de México · <a href="https://github.com/Ank-Done/mistique/releases/download/v1.0-hackaton/mistique-1080p.mp4">copia en 1080p</a></sub>
 </div>
 
 <br>
@@ -47,6 +47,21 @@ Hospital · Escuela · Restaurante · Gimnasio · Servicios a domicilio — un s
 Todo el video se hizo con código en este repositorio (`tools/video/remotion`): escenas 3D con
 three.js, mascota pixel art original, música y efectos de sonido sintetizados (sin pistas con derechos de terceros) y
 subtítulos animados palabra por palabra. Se sincroniza solo con la narración (`tools/voz`).
+
+---
+
+## 🧪 Pruébalo (cobros reales)
+
+Mistique corre en **producción** en https://mistique-frentefrio.online: cada cobro se crea en el ambiente
+productivo de pey por el monto que se ve en pantalla.
+
+- **Acceso del jurado:** usuario `jurado`; la clave se entrega en el formulario de la postulación (no está en este repositorio).
+- **Para probar con poco dinero:** en **Caja** (botón «Cobrar con CoDi») escribe un monto pequeño, por ejemplo **$1.00**
+  (o marca «QR de monto libre»), y págalo desde la app de tu banco. Para la notificación al celular, escribe **tu
+  propio** número en el cobro.
+- **Es dinero real:** lo que pagues llega por CoDi (transferencia SPEI) a la cuenta del proyecto ligada a la llave de pey;
+  los negocios de ejemplo no tienen CLABE propia.
+- Guía completa paso a paso: [`docs/POSTULACION.md`](docs/POSTULACION.md) · [Aviso de privacidad](https://mistique-frentefrio.online/privacidad)
 
 ---
 
@@ -78,11 +93,11 @@ sequenceDiagram
 | Endpoint de pey | Para qué lo usa Mistique |
 |---|---|
 | `POST /codi/qr` | QR CoDi con concepto, referencia y vigencia; también QR de monto libre para propinas |
-| `POST /codi/pn` | Notificación de cobro al celular: citas, colegiaturas, cobro masivo |
+| `POST /codi/pn` | Notificación de cobro al celular: citas, colegiaturas y cobro masivo al celular registrado de cada cliente (hasta 60 por lote) |
 | `POST /payment-link/create` | Enlace de pago para WhatsApp o correo |
 | Webhooks `codi.qr.payment_received` · `codi.pn.payment_received` · `payment_link.status_updated` | Confirmación firmada y verificada (tolerancia de 5 min, idempotencia por `webhook-id` y `transactionId`) |
-| `GET /transaction/…` · `GET /payment-link/{id}` | Conciliación activa de respaldo |
-| `POST /bank-account` | Cada negocio registra **su propia CLABE**: el dinero nunca pasa por una cuenta de Mistique |
+| `GET /transaction/…` · `GET /payment-link/{id}` | Conciliación activa de respaldo: el conciliador (`cobros.rs`) consulta a pey cada ~8 s los cobros pendientes |
+| `POST /bank-account` | Cada negocio registra **su propia CLABE** y sus cobros se depositan directo ahí; sin CLABE activa, llegan a la cuenta ligada a la llave de pey |
 
 ---
 
@@ -165,7 +180,7 @@ una tarjeta tipo `neofetch` y fichas del tablero que se arrastran. Todo cambia a
 </tr>
 </table>
 
-Un **solo archivo** de ~17 MB con todo adentro. Al abrirlo crea su base de datos, siembra los negocios demo,
+Un **solo archivo** de ~17 MB con todo adentro. Al abrirlo crea su base de datos, siembra los negocios de ejemplo,
 imprime los accesos y abre el navegador en la página de entrada. Con `--red`, los celulares de la misma Wi-Fi
 entran escaneando un **QR** que aparece en la consola.
 
@@ -240,7 +255,7 @@ tools/
 docs/                        postulación, convenciones y medios del README
 ```
 
-**En números:** ~15 000 líneas de Rust · 116 pruebas automáticas (incluido el vector oficial de Standard
+**En números:** ~17 500 líneas de Rust · más de 120 pruebas automáticas (incluido el vector oficial de Standard
 Webhooks) · `clippy` sin advertencias · binario de ~17 MB · contenedor de solo lectura.
 
 ---
@@ -255,32 +270,6 @@ docker compose up -d --build    # app en 127.0.0.1:8090 + túnel de Cloudflare
 
 Webhook a registrar en el portal de pey (Desarrollador → engrane de la API key): `https://<tu-dominio>/webhooks/pey`.
 
-### Modo temporal SPEI directo
-
-Mientras pey habilita CoDi en la llave (responde «API key does not have CoDi enabled»), los cobros se pueden
-completar por **transferencia SPEI** a una CLABE propia. Mistique sigue intentando pey primero; sólo si pey
-rechaza el cobro por CoDi no habilitado (o no hay llave), el cobro queda pendiente con las instrucciones:
-beneficiario, banco, CLABE, monto exacto, concepto y una **referencia numérica de 7 dígitos** única por cobro.
-En pantalla se llama «Pago por transferencia SPEI (temporal)»; no es CoDi.
-
-```bash
-# .env — encender
-SPEI_DIRECTO_CLABE=<tu CLABE de 18 dígitos>   # se valida el dígito verificador; si es inválida se ignora con un warning
-SPEI_DIRECTO_TITULAR=<nombre del beneficiario>  # opcional
-SPEI_DIRECTO_BANCO=<banco>                      # opcional; se deduce de los 3 primeros dígitos de la CLABE
-docker compose up -d                            # reinicia la app para que lea el .env
-```
-
-- **Confirmar**: en la pantalla del cobro, caja pulsa «Recibí la transferencia» (clave de rastreo opcional). Dispara lo
-  mismo que un webhook de pey: reacción del giro, comprobante y evento en vivo.
-- **CEP de Banxico**: si se indica el banco del cliente, Mistique consulta el [CEP](https://www.banxico.org.mx/cep/)
-  y, sólo si Banxico entrega el comprobante y coincide con la CLABE y el monto, marca «Verificado con CEP de Banxico».
-  Si no, queda «confirmado en caja» con el enlace al CEP para verificarlo a mano.
-- **Bitácora**: estos cobros llevan `cobros.metodo = 'spei_directo'` y sus pagos `fuente = 'spei_manual' | 'spei_cep'`
-  (los de pey: `codi` y `webhook | conciliacion`); el comprobante dice «Transferencia SPEI directa».
-- **Apagar** (después del 18 de diciembre): borra `SPEI_DIRECTO_CLABE` del `.env` y reinicia. Todo vuelve al flujo
-  normal de pey; los cobros ya pagados conservan su método.
-
 <details>
 <summary><b>Escritorio: compilar y opciones del modo local</b></summary>
 
@@ -292,12 +281,12 @@ tools/escritorio/construir.sh       # compila los tres en Docker → dist/ + SHA
   el desarrollo los siguen leyendo del disco (`ASSETS_DIR`). Si `ASSETS_DIR` está definido, el disco manda.
 - Al abrirlo (`src/escritorio.rs`): crea la base en `%APPDATA%\Mistique` (Windows) o
   `~/.local/share/mistique` (Linux; `$XDG_DATA_HOME`, `DATA_DIR` o `--datos` la cambian), aplica migraciones,
-  siembra los negocios demo, genera la clave de `admin` (en `secretos.env`), imprime URL y accesos,
+  siembra los negocios de ejemplo, genera la clave de `admin` (en `secretos.env`), imprime URL y accesos,
   los guarda en `credenciales.txt` y abre el navegador en `http://127.0.0.1:8080/entrar`.
 - `--red`: escucha en toda la red local e imprime la URL y un **QR** para entrar desde celulares y tabletas
   en la misma Wi-Fi. `--puerto N`, `--sin-navegador`, `--servidor`, `--ayuda`.
 - Llaves de pey opcionales: `mistique.env` (o `.env`) junto al ejecutable o en la carpeta de datos con
-  `PEY_API_KEY=...`. Sin llave, modo demo («sin llave»).
+  `PEY_API_KEY=...`. Sin llave la app abre, pero no puede crear cobros CoDi.
 - Limitaciones: los **webhooks** de pey no pueden llegar a un equipo local; los pagos se confirman con la
   **conciliación activa** (consulta a pey cada 8 s los cobros recientes, cada ~2 min hasta 24 h). El `.exe`
   no está firmado: Windows SmartScreen pide «Más información → Ejecutar de todas formas». No hay binario
@@ -328,8 +317,9 @@ Ver `tools/voz/README.md` y `tools/video/remotion/README.md`.
 - La llave de pey y el secreto del webhook sólo viven en `.env` del servidor (nunca en el repo ni en el navegador).
 - Sesiones firmadas (HMAC), CSRF y verificación de `Origin`, límites de uso por sesión, tope de notificaciones diarias, contenedor de solo lectura.
 - Cada usuario de negocio sólo ve su negocio; el estilo, las imágenes y los cobros están aislados por negocio (con pruebas).
-- Modo demo: CoDi cobra como máximo `TOPE_DEMO` (por defecto $0.01). Sólo el dueño puede apagarlo.
-- Datos demo ficticios, sin celulares: ninguna notificación llega a terceros.
+- Cobros por el monto real, en el ambiente productivo de pey. Los datos de ejemplo son ficticios y no tienen celulares: ninguna notificación llega a terceros.
+- Webhooks de pey firmados (Standard Webhooks) en `/webhooks/pey`; la conciliación activa cada ~8 s es el respaldo si un aviso se retrasa o se pierde.
+- [Aviso de privacidad](https://mistique-frentefrio.online/privacidad).
 
 ---
 
@@ -342,9 +332,13 @@ Ver `tools/voz/README.md` y `tools/video/remotion/README.md`.
 ## 📜 Créditos y licencias
 
 - **CoDi** es una plataforma del Banco de México; la integración usa la API CoDi de **[pey](https://pey.mx)**.
-- three.js, React Three Fiber y drei (MIT) · Remotion (licencia gratuita para individuos y equipos de hasta 3 personas) ·
-  JetBrains Mono, IBM Plex Mono y Space Grotesk (SIL OFL) · Leaflet (BSD-2) · Piper y la voz `es_MX-claude-high`
-  (dataset Apache-2.0) · kNN-VC (MIT). La narración usa la voz del propio autor.
+- **En la aplicación:** three.js (MIT) · Leaflet (BSD-2-Clause) con mosaicos y buscador de OpenStreetMap (datos ODbL, © colaboradores
+  de OpenStreetMap) · JetBrains Mono, IBM Plex Mono y Space Grotesk (SIL OFL 1.1) · crates de Rust (ver `Cargo.lock`).
+- **En el video** (`tools/`, fuera de la aplicación): Remotion (licencia propia: gratuita para personas y equipos de hasta 3 personas;
+  4 o más requieren *Company License*) · three.js, React Three Fiber y drei (MIT) · puppeteer-core (Apache-2.0) · ffmpeg.
+- **En la narración:** Piper (código GPL-3.0, sólo se ejecuta) con la voz `es_MX-claude-high` (dataset Apache-2.0) · kNN-VC (MIT),
+  que le da el timbre de la voz del propio autor. Coqui XTTS-v2 (CPML, no comercial) sólo se usó en experimentos; no está en la narración final.
+- Declaración completa de terceros y licencias: [`docs/POSTULACION.md`](docs/POSTULACION.md), sección 6.
 - Sprites, mascota, música y efectos de sonido: originales, hechos para este proyecto.
 - `crates/mistique-facturacion` es código pre-existente del autor, declarado en `docs/POSTULACION.md`.
 - Se usó Claude (Anthropic) como asistente de programación.

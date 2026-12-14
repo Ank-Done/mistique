@@ -21,7 +21,6 @@ pub fn config() -> Config {
         demo_usuario: "jurado".into(),
         demo_clave: "clave-jurado".into(),
         admin_clave: "clave-admin".into(),
-        tope_demo_c: 1,
         limite_pn_dia: 60,
         limite_cobros_hora: 1000,
         port: 0,
@@ -102,6 +101,59 @@ mod paginas {
         assert_eq!(r.status(), StatusCode::SEE_OTHER);
         let r = crate::app(st).oneshot(Request::get("/entrar").body(Body::empty()).unwrap()).await.unwrap();
         assert_eq!(r.status(), StatusCode::OK);
+    }
+
+    #[tokio::test]
+    async fn aviso_de_privacidad_publico() {
+        let st = super::estado().await;
+        let r = crate::app(st.clone()).oneshot(Request::get("/privacidad").body(Body::empty()).unwrap()).await.unwrap();
+        assert_eq!(r.status(), StatusCode::OK);
+        let b = axum::body::to_bytes(r.into_body(), 1 << 22).await.unwrap();
+        let html = String::from_utf8_lossy(&b).replace("&#x2f;", "/");
+        assert!(html.contains("ARCO") && html.contains("Aviso de privacidad integral") && html.contains("github.com/Ank-Done/mistique/issues"));
+        // Las páginas públicas enlazan el aviso.
+        for url in ["/", "/entrar", "/crear", "/descargas"] {
+            let r = crate::app(st.clone()).oneshot(Request::get(url).body(Body::empty()).unwrap()).await.unwrap();
+            assert_eq!(r.status(), StatusCode::OK, "{url}");
+            let b = axum::body::to_bytes(r.into_body(), 1 << 22).await.unwrap();
+            assert!(String::from_utf8_lossy(&b).replace("&#x2f;", "/").contains("href=\"/privacidad\""), "{url} enlaza el aviso");
+        }
+    }
+
+    #[tokio::test]
+    async fn celular_de_cliente_se_edita_desde_el_directorio() {
+        let st = super::estado().await;
+        let (cookie, csrf) = super::cookie(&st, "jurado");
+        let id: i64 = sqlx::query_scalar("SELECT id FROM clientes WHERE org_id = 'colegio-aurora' ORDER BY id LIMIT 1").fetch_one(&st.db).await.unwrap();
+        let post = |url: String, cuerpo: &'static str, token: Option<String>| {
+            let (st, cookie) = (st.clone(), cookie.clone());
+            async move {
+                let url = match token {
+                    Some(t) => format!("{url}?csrf={t}"),
+                    None => url,
+                };
+                let r = Request::post(url).header("cookie", cookie).header("content-type", "application/x-www-form-urlencoded").body(Body::from(cuerpo)).unwrap();
+                crate::app(st).oneshot(r).await.unwrap().status()
+            }
+        };
+        let tel = || async { sqlx::query_scalar::<_, String>("SELECT telefono FROM clientes WHERE id = ?").bind(id).fetch_one(&st.db).await.unwrap() };
+        let url = format!("/o/colegio-aurora/clientes/{id}/telefono");
+        // Sin token CSRF se rechaza; con un número inválido no se guarda nada.
+        assert_eq!(post(url.clone(), "telefono=5512345678", None).await, StatusCode::FORBIDDEN);
+        assert_eq!(post(url.clone(), "telefono=55-12", Some(csrf.clone())).await, StatusCode::BAD_REQUEST);
+        assert_eq!(tel().await, "");
+        // Válido: se normaliza a 10 dígitos y aparece en el directorio.
+        assert_eq!(post(url.clone(), "telefono=%2B52+55+1234+5678", Some(csrf.clone())).await, StatusCode::SEE_OTHER);
+        assert_eq!(tel().await, "5512345678");
+        let (s, b) = get(&st, "/o/colegio-aurora/clientes", "jurado").await;
+        assert_eq!(s, StatusCode::OK);
+        assert!(b.contains("5512345678") && b.contains(&format!("/clientes/{id}/telefono")));
+        // El cliente de otro negocio no se toca desde esta organización.
+        assert_eq!(post(format!("/o/pulso-estudio/clientes/{id}/telefono"), "telefono=5587654321", Some(csrf.clone())).await, StatusCode::NOT_FOUND);
+        assert_eq!(tel().await, "5512345678");
+        // Vacío lo quita.
+        assert_eq!(post(url, "telefono=", Some(csrf)).await, StatusCode::SEE_OTHER);
+        assert_eq!(tel().await, "");
     }
 
     #[tokio::test]

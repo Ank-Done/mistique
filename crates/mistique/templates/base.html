@@ -66,7 +66,6 @@
       <h1 class="org-nombre">{{ org.nombre }}</h1>
     </div>
     <div class="barra-acciones">
-      {% if org.modo_demo %}<span class="chip chip-demo" title="En modo demo, CoDi cobra como máximo {{ tope_demo|pesos }} aunque el concepto valga más.">Modo demo · CoDi cobra {{ tope_demo|pesos }}</span>{% endif %}
       <a class="btn btn-acento" href="/o/{{ org.id }}/caja"><span aria-hidden="true">⌁</span> Cobrar con CoDi</a>
     </div>
   </header>

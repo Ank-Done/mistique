@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aviso de privacidad · Mistique</title>
+<meta name="description" content="Aviso de privacidad integral de Mistique: qué datos personales se recaban, para qué se usan, con quién se comparten y cómo ejercer tus derechos ARCO.">
+<link rel="icon" href="/static/favicon.svg?v={{ v }}" type="image/svg+xml">
+<meta name="theme-color" content="#04050A">
+{% include "_pwa_cabeza.html" %}
+<link rel="stylesheet" href="/static/mistique.css?v={{ v }}">
+<link rel="stylesheet" href="/static/landing/landing.css?v={{ v }}">
+<style>
+.priv-cabeza { max-width: 1240px; margin: 0 auto; padding: 56px 28px 10px; }
+.priv-cabeza h1 { font-size: clamp(2.2rem, 5vw, 3.6rem); line-height: 1; margin-bottom: 16px; text-shadow: 3px 3px 0 #000, 6px 6px 0 color-mix(in srgb, var(--carmesi) 70%, transparent); }
+.priv-cabeza p { max-width: 75ch; }
+.priv { max-width: 1240px; margin: 0 auto; padding: 18px 28px 72px; display: grid; gap: 26px; }
+.priv section { --c: var(--azul-400); padding: 22px 24px; border: 2px solid #000; border-radius: 14px; background: linear-gradient(180deg, var(--panel-2), var(--panel));
+  box-shadow: 6px 6px 0 color-mix(in srgb, var(--c) 72%, #000); scroll-margin-top: 60px; }
+.priv section:nth-child(even) { --c: var(--carmesi-400); }
+.priv h2 { margin: 0 0 10px; font-size: 1.35rem; }
+.priv p, .priv li { max-width: 80ch; line-height: 1.6; }
+.priv p { margin: 0 0 10px; }
+.priv p:last-child { margin-bottom: 0; }
+.priv ul { margin: 0 0 10px; padding-left: 22px; display: grid; gap: 6px; }
+.priv a { color: var(--azul-200); overflow-wrap: anywhere; }
+.priv code { font-family: var(--mono); font-size: .88em; }
+@media (max-width: 700px) { .priv-cabeza { padding: 36px 18px 6px; } .priv { padding: 14px 18px 56px; } .priv section { padding: 18px 16px; } }
+</style>
+</head>
+<body class="landing">
+<a class="salto" href="#contenido">Saltar al contenido</a>
+<div class="grano" aria-hidden="true"></div>
+<header class="barra-estado">
+  <a class="be-marca" href="/" aria-label="Mistique · inicio"><span class="marca-logo" aria-hidden="true">{% include "_marca.svg" %}</span><span>mistique</span></a>
+  <nav class="be-espacios" aria-label="Secciones del aviso">
+    <a href="#responsable"><b>1</b> responsable</a><a href="#datos"><b>2</b> datos</a><a href="#finalidades"><b>3</b> finalidades</a><a href="#arco"><b>4</b> derechos</a><a href="#cookies"><b>5</b> cookies</a>
+  </nav>
+  <div class="be-derecha">
+    <a class="btn btn-chico btn-acento" href="/entrar">Entrar</a>
+  </div>
+</header>
+
+<main id="contenido" tabindex="-1">
+<section class="priv-cabeza" aria-labelledby="priv-titulo">
+  <p class="kicker">// privacidad</p>
+  <h1 id="priv-titulo">Aviso de privacidad integral</h1>
+  <p>Este aviso explica, en lenguaje llano, qué datos personales trata Mistique, para qué los usa y cómo puedes ejercer tus derechos, conforme a la Ley Federal de Protección de Datos Personales en Posesión de los Particulares (LFPDPPP).</p>
+  <p class="nota">Última actualización: 13 de diciembre de 2026.</p>
+</section>
+
+<div class="priv">
+  <section id="responsable" aria-labelledby="t-responsable">
+    <h2 id="t-responsable">1. Quién es el responsable</h2>
+    <p><strong>Mistique, proyecto participante del Hackatón México 2026</strong>, es responsable del tratamiento de los datos personales que se capturan en este sitio (<code>mistique-frentefrio.online</code>) y en sus aplicaciones.</p>
+    <p>Canal de contacto para cualquier asunto de privacidad: la página pública de incidencias del proyecto, <a href="https://github.com/Ank-Done/mistique/issues" rel="noopener">github.com/Ank-Done/mistique/issues</a>.</p>
+    <p>Cuando un negocio usa Mistique para cobrar a sus propios clientes, ese negocio decide qué datos de sus clientes registra y para qué; Mistique los trata por cuenta del negocio, sólo para prestarle el servicio.</p>
+  </section>
+
+  <section id="datos" aria-labelledby="t-datos">
+    <h2 id="t-datos">2. Qué datos se recaban</h2>
+    <ul>
+      <li><strong>Del negocio:</strong> nombre del negocio, RFC y razón social, CLABE de la cuenta donde recibe sus cobros, y el usuario y la clave con los que entra al sistema.</li>
+      <li><strong>De los clientes que el negocio registra:</strong> nombre, número de celular y, si el negocio los captura, correo electrónico, RFC para su comprobante, nombre del tutor, grupo o plan, y la dirección de un servicio a domicilio.</li>
+      <li><strong>De los cobros:</strong> monto, concepto, fecha, estado del pago, referencia y folio de la operación CoDi o clave de rastreo SPEI, y los comprobantes emitidos.</li>
+      <li><strong>Datos técnicos:</strong> los necesarios para mantener tu sesión abierta y proteger el servicio contra abusos (por ejemplo, la dirección IP de la conexión).</li>
+    </ul>
+    <p><strong>Mistique no guarda datos de tarjetas ni credenciales bancarias.</strong> Los pagos los autoriza cada persona en la app de su propio banco y los procesa pey sobre CoDi®, la plataforma de cobros de Banco de México.</p>
+    <p>Mistique no solicita datos personales sensibles. Pedimos a los negocios no capturar información de ese tipo (por ejemplo, datos de salud) en campos de texto libre como el concepto de un cobro.</p>
+  </section>
+
+  <section id="finalidades" aria-labelledby="t-finalidades">
+    <h2 id="t-finalidades">3. Para qué se usan</h2>
+    <p>Finalidades necesarias para prestar el servicio:</p>
+    <ul>
+      <li>Generar cobros con CoDi (código QR, notificación al celular o enlace de pago) y recibir su confirmación.</li>
+      <li>Emitir los comprobantes de cada pago.</li>
+      <li>Conciliar los pagos recibidos con las cuentas, citas, colegiaturas o comandas del negocio.</li>
+      <li>Dar acceso seguro al sistema y prevenir usos indebidos.</li>
+    </ul>
+    <p>Los datos no se usan para publicidad, para elaborar perfiles ni para ninguna finalidad distinta de las anteriores.</p>
+  </section>
+
+  <section id="transferencias" aria-labelledby="t-transferencias">
+    <h2 id="t-transferencias">4. Con quién se comparten</h2>
+    <ul>
+      <li><strong>pey</strong> (<a href="https://pey.mx" rel="noopener">pey.mx</a>): recibe los datos indispensables para procesar cada cobro CoDi — monto, concepto, referencia, la cuenta CLABE del negocio y, en los cobros por notificación, el número de celular de quien paga.</li>
+      <li><strong>Banco de México:</strong> cuando un negocio verifica una transferencia SPEI, la clave de rastreo o referencia se consulta en el servicio público de comprobantes electrónicos de pago (CEP).</li>
+      <li><strong>Proveedores de infraestructura:</strong> el sitio se sirve a través de la red de Cloudflare, que procesa datos técnicos de la conexión por cuenta del proyecto.</li>
+      <li><strong>OpenStreetMap:</strong> sólo en el módulo de mapa, dentro del sistema, el navegador descarga las imágenes del mapa desde los servidores de OpenStreetMap, y las direcciones que el negocio busca se consultan en su servicio de localización.</li>
+    </ul>
+    <p><strong>Ningún dato se vende, se renta ni se cede con fines comerciales.</strong> Fuera de lo anterior, sólo se compartirían datos cuando una autoridad competente lo requiera conforme a la ley.</p>
+  </section>
+
+  <section id="arco" aria-labelledby="t-arco">
+    <h2 id="t-arco">5. Tus derechos ARCO y cómo ejercerlos</h2>
+    <p>Tienes derecho a <strong>A</strong>cceder a tus datos personales, a <strong>R</strong>ectificarlos si son inexactos o están incompletos, a <strong>C</strong>ancelarlos cuando consideres que no se requieren para las finalidades señaladas, y a <strong>O</strong>ponerte a su tratamiento. También puedes revocar tu consentimiento o pedir que se limite el uso o la divulgación de tus datos.</p>
+    <p>Para ejercerlos:</p>
+    <ul>
+      <li>Abre una solicitud en <a href="https://github.com/Ank-Done/mistique/issues" rel="noopener">github.com/Ank-Done/mistique/issues</a> indicando qué derecho quieres ejercer y sobre qué negocio o registro. <strong>Esa página es pública: no escribas ahí datos personales</strong> (celular, RFC, CLABE); te indicaremos un medio privado para acreditar tu identidad y continuar el trámite.</li>
+      <li>Responderemos en un plazo máximo de 20 días hábiles y, si la solicitud procede, se hará efectiva dentro de los 15 días hábiles siguientes, como marca la ley.</li>
+      <li>Si eres cliente de un negocio que usa Mistique, también puedes pedírselo directamente a ese negocio, que puede corregir o actualizar tu registro desde su directorio.</li>
+    </ul>
+    <p>Si consideras que tu derecho a la protección de datos personales fue vulnerado, puedes acudir a la autoridad competente en la materia, la Secretaría Anticorrupción y Buen Gobierno.</p>
+  </section>
+
+  <section id="cookies" aria-labelledby="t-cookies">
+    <h2 id="t-cookies">6. Cookies y tecnologías similares</h2>
+    <ul>
+      <li><strong>Cookie de sesión</strong> (<code>mistique_sesion</code>): propia, firmada, sólo accesible por el servidor y con vigencia de 7 días. Sirve únicamente para mantenerte dentro del sistema; se borra al salir.</li>
+      <li><strong>Cookie de bienvenida</strong> (<code>mistique_recien</code>): propia, dura 15 minutos y sólo se usa al crear un negocio, para mostrar una única vez sus accesos.</li>
+      <li><strong>Almacenamiento del navegador:</strong> se guardan en tu propio equipo preferencias de la interfaz (por ejemplo, el tema visual o la vista de la agenda) y una copia de las páginas públicas para poder abrirlas sin conexión. Esa información no se envía a terceros.</li>
+    </ul>
+    <p><strong>Mistique no usa cookies de rastreo, analítica ni publicidad de terceros.</strong> Todos los scripts y estilos se sirven desde este mismo sitio; la única descarga hacia otro dominio es la de las imágenes del mapa descrita en el punto 4.</p>
+  </section>
+
+  <section id="conservacion" aria-labelledby="t-conservacion">
+    <h2 id="t-conservacion">7. Conservación y seguridad</h2>
+    <p>Los datos se conservan mientras el negocio use Mistique y durante el tiempo necesario para cumplir las finalidades descritas; después se eliminan a solicitud del negocio o del titular.</p>
+    <p>La conexión al sitio viaja cifrada (HTTPS), la sesión se protege con una cookie firmada, cada usuario de negocio sólo puede entrar a la información de su propio negocio y las confirmaciones de pago se verifican con firma digital.</p>
+    <p>Las claves de acceso las genera el propio sistema. Por tratarse de un proyecto en evaluación, el equipo de Mistique y el jurado del Hackatón México 2026 pueden consultar los negocios registrados para evaluar el servicio y dar soporte.</p>
+  </section>
+
+  <section id="cambios" aria-labelledby="t-cambios">
+    <h2 id="t-cambios">8. Cambios a este aviso</h2>
+    <p>Este aviso puede actualizarse por cambios legales o del propio servicio. La versión vigente estará siempre en esta página, <a href="/privacidad">/privacidad</a>, con su fecha de última actualización.</p>
+    <p class="nota">Última actualización: 13 de diciembre de 2026.</p>
+  </section>
+</div>
+</main>
+<footer class="pie">
+  <p>Mistique · cobros CoDi con la API de <a href="https://pey.mx" rel="noopener">pey</a>. <a href="/">Inicio</a> · <a href="/crear">Crear</a> · <a href="/entrar">Entrar</a> · <a href="/descargas">Descargas</a> · <a href="/privacidad" aria-current="page">Aviso de privacidad</a></p>
+</footer>
+</body>
+</html>

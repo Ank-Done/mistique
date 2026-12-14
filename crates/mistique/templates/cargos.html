@@ -5,7 +5,7 @@
 {% endblock %}
 
 {% block contenido %}
-<div id="cargos" class="cg cg-entra" data-demo="{{ 1 if org.modo_demo else 0 }}" data-max-demo="{{ max_lote_demo }}">
+<div id="cargos" class="cg cg-entra">
 
 <section class="cg-heroe">
   <div class="cg-heroe-txt">
@@ -185,9 +185,6 @@
       <li><span><b>Llega una solicitud de pago CoDi</b> al celular de cada {{ voc.destinatario }}. Pagan desde la app de su banco en segundos.</span></li>
       <li><span><b>Mistique marca la {{ voc.cargo }} como pagada</b> y emite el comprobante. La fila cambia sola.</span></li>
     </ol>
-    {% if org.modo_demo %}
-    <p class="alerta" style="margin:16px 0 0">Modo demo: los datos de ejemplo no tienen celulares reales. Escribe <strong>un celular de prueba</strong> y el lote (máximo {{ max_lote_demo }}) llegará ahí, cada notificación ligada a su {{ voc.cargo }}. CoDi cobra {{ tope_demo|pesos }} por notificación.</p>
-    {% endif %}
   </section>
   <section class="tarjeta cg-comic">
     <details class="cg-nuevo" {% if not voc.generar %}open{% endif %}>
@@ -225,7 +222,7 @@
       <label class="canal"><input type="radio" name="canal" value="pn"><b>📲 Notificación</b><span>Llega al celular</span></label>
       <label class="canal"><input type="radio" name="canal" value="link"><b>🔗 Enlace</b><span>Para WhatsApp o correo</span></label>
     </div>
-    <label id="cg-c-tel-caja" class="oculto">{% if org.modo_demo %}Celular de prueba (modo demo){% else %}Celular (vacío = el registrado){% endif %}
+    <label id="cg-c-tel-caja" class="oculto">Celular (vacío = el registrado)
       <input name="telefono" inputmode="tel" maxlength="16" placeholder="55 1234 5678" autocomplete="off">
     </label>
     <div class="alerta mal oculto" id="cg-c-error"></div>
@@ -242,14 +239,7 @@
     <h2>📲 Cobro masivo por notificación CoDi</h2>
     <p class="tenue" style="margin:0" id="cg-m-resumen"></p>
     <ul class="cg-lista" id="cg-m-lista"></ul>
-    {% if org.modo_demo %}
-    <label id="cg-m-tel-caja">Celular de prueba
-      <input name="telefono" inputmode="tel" maxlength="16" placeholder="55 1234 5678" autocomplete="off" required>
-      <small>Modo demo: todas las notificaciones del lote van a este número (máximo {{ max_lote_demo }}); cada una queda ligada a su {{ voc.cargo }}.</small>
-    </label>
-    {% else %}
     <p class="alerta" style="margin:0">Cada notificación va al celular registrado del {{ voc.destinatario }}. Quien no tenga celular se omite y se indica abajo.</p>
-    {% endif %}
     <div class="alerta mal oculto mt" id="cg-m-error"></div>
     <div class="cg-pie">
       <button type="button" class="btn" data-cerrar>Cerrar</button>
@@ -268,8 +258,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const raiz = document.getElementById('cargos');
   if (!raiz) return;
   const org = document.body.dataset.org;
-  const demo = raiz.dataset.demo === '1';
-  const maxDemo = Number(raiz.dataset.maxDemo || 5);
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const pesos = (c) => (window.Mistique ? Mistique.pesos(c) : '$' + (c / 100).toFixed(2));
@@ -296,8 +284,8 @@ document.addEventListener('DOMContentLoaded', () => {
     $('#cg-sel-de').textContent = elegibles;
     $$('[data-sel-n]').forEach((el) => (el.textContent = n));
     $$('[data-sel-total]').forEach((el) => (el.textContent = pesos(total)));
-    const exceso = demo && n > maxDemo;
-    $('#cg-sel-aviso').textContent = exceso ? `En modo demo el lote es de máximo ${maxDemo}` : '';
+    const exceso = n > 60;
+    $('#cg-sel-aviso').textContent = exceso ? 'El lote es de máximo 60 notificaciones' : '';
     // Sin selección, el botón héroe elige los pendientes y abre el lote: sólo se apaga si no hay nada que cobrar.
     $$('[data-masivo]').forEach((b) => (b.disabled = exceso || (n === 0 && elegibles === 0)));
     $$('[data-limpiar]').forEach((b) => (b.disabled = n === 0));
@@ -317,10 +305,10 @@ document.addEventListener('DOMContentLoaded', () => {
       pintarSeleccion();
     }
   });
-  // «Elegir pendientes»: todos los cobrables (en modo demo, hasta el tope del lote).
+  // «Elegir pendientes»: todos los cobrables (hasta el tope del lote).
   function elegirPendientes() {
     const ids = $$('.cg-sel').map((c) => c.value);
-    (demo ? ids.slice(0, maxDemo) : ids).forEach((id) => seleccion.add(id));
+    ids.slice(0, 60).forEach((id) => seleccion.add(id));
     pintarSeleccion();
   }
   $('#cg-elegir').addEventListener('click', elegirPendientes);
@@ -388,7 +376,7 @@ document.addEventListener('DOMContentLoaded', () => {
     monto.textContent = pesos(Number(tr.dataset.monto));
     const res = document.createElement('span');
     res.className = 'cg-res';
-    if (!demo && tr.dataset.tel !== '1') res.textContent = 'Sin celular registrado: se omitirá';
+    if (tr.dataset.tel !== '1') res.textContent = 'Sin celular registrado: se omitirá';
     li.append(quien, monto, res);
     return li;
   }

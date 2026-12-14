@@ -801,7 +801,7 @@ async fn nominatim(q: &str) -> anyhow::Result<Vec<Lugar>> {
     static HTTP: OnceLock<reqwest::Client> = OnceLock::new();
     let http = HTTP.get_or_init(|| {
         reqwest::Client::builder()
-            .user_agent("Mistique-demo/1.0")
+            .user_agent("Mistique/1.0")
             .timeout(std::time::Duration::from_secs(8))
             .build()
             .unwrap_or_else(|_| reqwest::Client::new())
@@ -890,7 +890,7 @@ pub async fn sembrar(db: &SqlitePool) -> anyhow::Result<()> {
         ("Roberto Salinas Elizondo", "Residencial"),
         ("Condominio Torres del Valle", "Condominio"),
         ("Ana Sofía Leal Montemayor", "Residencial"),
-        ("Ferretería La Huasteca (demo)", "Empresa"),
+        ("Ferretería La Huasteca", "Empresa"),
         ("Martha Elizondo Rangel", "Residencial"),
     ] {
         sqlx::query("INSERT INTO clientes (org_id, nombre, grupo) VALUES (?, ?, ?)").bind(o).bind(nombre).bind(grupo).execute(db).await?;
@@ -904,7 +904,7 @@ pub async fn sembrar(db: &SqlitePool) -> anyhow::Result<()> {
          "Recarga de gas refrigerante", "Calle Río Bravo 318, Col. Contry, Monterrey, N.L.", 25.6352, -100.2785, "urgente", "en_camino", 0, "09:30", 120_000),
         ("Mantenimiento preventivo de 2 minisplits", "Limpieza de filtros y serpentines.", "Lucía Cantú Villarreal", JORGE,
          "Mantenimiento de minisplit", "Calle Fray Servando 1045, Col. Mitras Centro, Monterrey, N.L.", 25.6935, -100.3452, "normal", "atendida", 0, "08:00", 95_000),
-        ("Instalar minisplit 1.5 ton en oficina", "Oficina de mostrador, segundo piso. Llevar base de pared.", "Ferretería La Huasteca (demo)", JORGE,
+        ("Instalar minisplit 1.5 ton en oficina", "Oficina de mostrador, segundo piso. Llevar base de pared.", "Ferretería La Huasteca", JORGE,
          "Instalación de minisplit 1.5 ton", "Calle Morelos 212, Col. Centro, Santa Catarina, N.L.", 25.6745, -100.4570, "normal", "asignada", 0, "13:00", 280_000),
         ("Revisar fuga de agua del minisplit", "Gotea dentro de la sala.", "Roberto Salinas Elizondo", JORGE,
          "Visita de diagnóstico", "Calle Lirios 507, Col. Linda Vista, Guadalupe, N.L.", 25.6842, -100.2455, "normal", "asignada", 0, "16:00", 35_000),
@@ -916,7 +916,7 @@ pub async fn sembrar(db: &SqlitePool) -> anyhow::Result<()> {
          "Visita de diagnóstico", "Calle Hidalgo 845, Col. Centro, Guadalupe, N.L.", 25.6773, -100.2597, "urgente", "nueva", -1, "", 35_000),
         ("Impermeabilizar azotea de 45 m²", "Sistema acrílico de 5 años. Subir por escalera lateral.", "Lucía Cantú Villarreal", LUIS,
          "Impermeabilización de azotea (hasta 50 m²)", "Paseo de los Leones 2210, Col. Cumbres 3er Sector, Monterrey, N.L.", 25.7305, -100.3925, "normal", "asignada", 1, "09:00", 650_000),
-        ("Cableado de red para 3 equipos", "Caja registradora, oficina y cámara del almacén.", "Ferretería La Huasteca (demo)", "",
+        ("Cableado de red para 3 equipos", "Caja registradora, oficina y cámara del almacén.", "Ferretería La Huasteca", "",
          "Cableado de red (por punto)", "Av. Miguel Alemán 1500, Col. Pueblo Nuevo, Apodaca, N.L.", 25.7812, -100.1885, "normal", "nueva", 1, "10:00", 135_000),
         ("Cámara de cochera sin imagen", "El cliente reportó que ya volvió a funcionar.", "Roberto Salinas Elizondo", KARLA,
          "Visita de diagnóstico", "Calle Prolongación Madero 4310, Col. Fierro, Monterrey, N.L.", 25.6810, -100.2880, "normal", "cancelada", -1, "12:00", 35_000),
@@ -1123,7 +1123,7 @@ mod tests {
         let serv = id_de(&st, "servicios", "nombre", "Diagnóstico de red y wifi").await;
         let karla = id_de(&st, "personal", "nombre", "Karla Mendoza Ríos").await;
         let r = post(&st, &url, json!({
-            "titulo": "  Revisar   red de oficina ", "cliente_nuevo": "Despacho Núñez (demo)", "servicio_id": serv, "personal_id": karla,
+            "titulo": "  Revisar   red de oficina ", "cliente_nuevo": "Despacho Núñez", "servicio_id": serv, "personal_id": karla,
             "direccion": "Av. Constitución 400, Col. Centro, Monterrey", "lat": 25.668, "lng": -100.305, "prioridad": "urgente",
             "programada": format!("{}T15:30", util::hoy()),
         }))

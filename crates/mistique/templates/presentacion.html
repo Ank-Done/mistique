@@ -25,7 +25,7 @@
     <span class="marca-logo" aria-hidden="true">{% include "_marca.svg" %}</span><span>mistique</span>
   </a>
   <nav class="be-espacios" aria-label="Secciones">
-    {% if video_demo %}<a href="#video"><b>▶</b> video</a>{% endif %}
+    {% if video %}<a href="#video"><b>▶</b> video</a>{% endif %}
     <a href="#problema"><b>1</b> problema</a>
     <a href="#como"><b>2</b> cómo</a>
     <a href="#giros"><b>3</b> giros</a>
@@ -69,18 +69,17 @@
   </figure>
 </section>
 
-{% if video_demo %}
+{% if video %}
 <!-- ═════════════ Video ═════════════ -->
-<section class="seccion video-demo" id="video" aria-labelledby="video-titulo">
-  <p class="prompt" aria-hidden="true"><span class="ps1">~/mistique</span> <span class="ps2">$</span> ./demo --play</p>
+<section class="seccion video-seccion" id="video" aria-labelledby="video-titulo">
+  <p class="prompt" aria-hidden="true"><span class="ps1">~/mistique</span> <span class="ps2">$</span> ./mistique --play</p>
   <h2 id="video-titulo">Míralo <em>funcionando</em> en menos de 3 minutos.</h2>
   <figure class="video-marco">
-    <video controls playsinline preload="none" {% if video_portada %}poster="/medios/mistique-demo-portada.webp"{% endif %}
+    <video controls playsinline preload="none" {% if video_portada %}poster="/medios/mistique-portada.webp"{% endif %}
            aria-describedby="video-nota">
-      <source src="/medios/mistique-demo.mp4" type="video/mp4">
-      Tu navegador no reproduce video: <a href="/medios/mistique-demo.mp4">descárgalo aquí</a>.
+      <source src="/medios/mistique.mp4" type="video/mp4">
+      Tu navegador no reproduce video: <a href="/medios/mistique.mp4">descárgalo aquí</a>.
     </video>
-    <span class="estampa" aria-hidden="true">▶ DEMO</span>
   </figure>
   <p class="tenue" id="video-nota">Narrado en español de México. El cobro CoDi completo: pey, el banco del cliente, el webhook firmado y la cita que se confirma sola.
     <a href="https://github.com/Ank-Done/mistique/releases/tag/v1.0-hackaton" rel="noopener">Versión 1080p en GitHub</a>.</p>
@@ -183,7 +182,7 @@
         <button type="button" class="btn btn-chico" data-fuente="mono" aria-pressed="false">Mono</button>
       </div>
     </fieldset>
-    <p><a class="btn btn-acento" href="/o/pulso-estudio/estilo">Abrir el editor de estilo (demo) →</a></p>
+    <p><a class="btn btn-acento" href="/o/pulso-estudio/estilo">Abrir el editor de estilo →</a></p>
     <p class="nota">En tu negocio vive en <code>/o/&lt;tu-negocio&gt;/estilo</code>.</p>
   </div>
   <div class="escritorio revela" data-escritorio aria-hidden="true">
@@ -252,7 +251,7 @@
   <p>Responde unas preguntas y Mistique se arma solo: giro, plugins y canales de cobro. Sin cuenta, en un minuto.</p>
   <div class="hero-cta">
     <a class="btn btn-grande btn-acento" href="/crear">✨ Crea tu Mistique</a>
-    <a class="btn btn-grande" href="/entrar">Entrar a la demo</a>
+    <a class="btn btn-grande" href="/entrar">Entrar</a>
     <a class="btn btn-grande btn-carmesi" href="/descargas">⤓ Descargar</a>
   </div>
 </section>
@@ -262,7 +261,7 @@
   <div class="pie-marca">{% set mq = "-pie" %}<span class="marca-logo" aria-hidden="true">{% include "_marca.svg" %}</span><strong>Mistique</strong></div>
   <p>Los cobros CoDi se procesan con la API de <a href="https://pey.mx" rel="noopener">pey</a> (<a href="https://docs.pey.mx" rel="noopener">documentación</a>). CoDi® (Cobro Digital) es la plataforma de cobros de <a href="https://www.banxico.org.mx/sistemas-de-pago/codi-cobro-digital-banco-me.html" rel="noopener">Banco de México</a> y opera sobre SPEI.</p>
   <p>Mistique es un proyecto independiente del Hackatón México 2026; no está afiliado a Banco de México. Hecho en Rust (axum, SQLite) con <a href="https://threejs.org" rel="noopener">three.js</a> (MIT).</p>
-  <p class="pie-enlaces"><a href="/crear">Crear</a> · <a href="/entrar">Entrar</a> · <a href="/descargas">Descargas</a> · <a href="https://github.com/Ank-Done/mistique" rel="noopener">Código en GitHub</a></p>
+  <p class="pie-enlaces"><a href="/crear">Crear</a> · <a href="/entrar">Entrar</a> · <a href="/descargas">Descargas</a> · <a href="/privacidad">Aviso de privacidad</a> · <a href="https://github.com/Ank-Done/mistique" rel="noopener">Código en GitHub</a></p>
   <p class="pie-autor"><span class="tenue">~/mistique $ whoami</span> · Hecho por
     <a href="https://github.com/Ank-Done" rel="noopener me" aria-label="Perfil de GitHub de Ank-Done"><svg class="pie-ico" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>Ank-Done</a>{% if linkedin_url %} ·
     <a href="{{ linkedin_url }}" rel="noopener me" aria-label="Perfil de LinkedIn"><svg class="pie-ico" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M0 1.15C0 .51.53 0 1.18 0h13.64C15.47 0 16 .51 16 1.15v13.7c0 .64-.53 1.15-1.18 1.15H1.18C.53 16 0 15.49 0 14.85V1.15zM4.94 13.4V6.17H2.54v7.23h2.4zM3.74 5.18c.84 0 1.36-.56 1.36-1.25-.02-.71-.52-1.25-1.35-1.25-.82 0-1.36.54-1.36 1.25 0 .69.52 1.25 1.33 1.25h.02zm4.93 8.22V9.36c0-.21.02-.43.08-.58.17-.43.57-.88 1.23-.88.87 0 1.22.66 1.22 1.64v3.86h2.4V9.26c0-2.22-1.18-3.25-2.76-3.25-1.27 0-1.84.7-2.16 1.2v.03h-.02l.02-.03V6.17h-2.4c.03.68 0 7.23 0 7.23h2.4z"/></svg>LinkedIn</a>{% endif %}

@@ -47,7 +47,7 @@ pub async fn emitir_por_cobro(st: &AppState, c: &Cobro, transaction_id: &str) ->
         .fetch_optional(&st.db)
         .await?
         .unwrap_or(c.monto_cobrado_c);
-    // El comprobante ampara el concepto completo; en modo demo se cobra el tope por CoDi.
+    // El comprobante ampara el concepto completo.
     let importe = if c.monto_c > 0 { c.monto_c } else { monto };
     // Referencia del comprobante: la de pey, o la de la transferencia en el modo temporal SPEI directo.
     let referencia = if c.metodo == crate::spei::METODO {

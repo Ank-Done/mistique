@@ -102,7 +102,7 @@
   <p><b>¿Lo necesitas?</b> Sólo si la factura se emitió como <b>PPD</b> (pago en parcialidades o diferido) antes de recibir el pago. Si facturas cuando el cobro CoDi ya está pagado completo, es <b>PUE</b> y no lleva complemento. El REP se emite a más tardar el quinto día natural del mes siguiente al pago.</p>
   <p><b>Qué llena Mistique.</b> Comprobante tipo «P» con SubTotal y Total 0, Moneda XXX, Exportación 01, UsoCFDI CP01, el concepto 84111506 «Pago»; en el complemento: FormaDePagoP 03 (transferencia electrónica de fondos), MonedaP MXN, TipoCambioP 1, el monto recibido, la fecha del pago y como NumOperacion la clave de rastreo SPEI que manda pey (o su id de transacción).</p>
   <p><b>Qué completas tú.</b> Los valores entre corchetes: código postal de expedición, régimen fiscal, datos fiscales del receptor y el UUID de la factura PPD timbrada. Si esa factura tiene IVA, ObjetoImpDR es 02 y se agregan los impuestos del documento relacionado.</p>
-  <p><b>Modo demo.</b> En demo CoDi cobra {{ tope_demo|pesos }}: el borrador refleja lo realmente recibido y el resto queda como saldo insoluto.</p>
+  <p><b>Pagos parciales.</b> El borrador refleja lo realmente recibido por CoDi y el resto queda como saldo insoluto.</p>
 </div>
 
 {% elif herramienta == "cep" %}

@@ -59,7 +59,7 @@
     <table class="tabla">
       <tr><td class="tenue">Estado</td><td><span class="chip chip-{{ c.estado }}" id="chip" aria-live="polite">{{ c.estado }}</span></td></tr>
       <tr><td class="tenue">Monto del concepto</td><td>{{ c.monto_c|pesos if c.monto_c else "libre" }}</td></tr>
-      <tr><td class="tenue">Monto enviado a CoDi</td><td>{{ c.monto_cobrado_c|pesos if c.monto_cobrado_c else "lo escribe quien paga" }}{% if c.monto_cobrado_c and c.monto_cobrado_c < c.monto_c %} <span class="chip chip-demo">modo demo</span>{% endif %}</td></tr>
+      <tr><td class="tenue">Monto enviado a CoDi</td><td>{{ c.monto_cobrado_c|pesos if c.monto_cobrado_c else "lo escribe quien paga" }}{% if c.monto_cobrado_c and c.monto_cobrado_c < c.monto_c %} <span class="chip chip-demo">monto parcial</span>{% endif %}</td></tr>
       <tr><td class="tenue">Canal</td><td>{{ {"qr": "QR CoDi (POST /codi/qr)", "pn": "Notificación CoDi (POST /codi/pn)", "link": "Enlace de pago (POST /payment-link/create)"}[c.canal] }}</td></tr>
       <tr><td class="tenue">ID en pey</td><td class="mono">{{ c.pey_id or "—" }}</td></tr>
       <tr><td class="tenue">Referencia numérica</td><td class="mono">{{ c.num_ref }}</td></tr>

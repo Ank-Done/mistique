@@ -73,7 +73,6 @@ pub struct PagoRecibido {
 #[derive(Debug, Clone, FromRow)]
 pub struct OrgCobro {
     pub nombre: String,
-    pub modo_demo: i64,
     pub pey_bank_account_id: String,
     pub pey_bank_status: String,
 }
@@ -101,9 +100,9 @@ fn amable(e: &PeyError) -> String {
     }
 }
 
-/// Crea el cobro en pey y lo guarda. Aplica el tope del modo demo y los límites de uso.
+/// Crea el cobro en pey y lo guarda. Aplica los límites de uso.
 pub async fn crear(st: &AppState, n: CobroNuevo) -> anyhow::Result<Cobro> {
-    let org: OrgCobro = sqlx::query_as("SELECT nombre, modo_demo, pey_bank_account_id, pey_bank_status FROM orgs WHERE id = ?")
+    let org: OrgCobro = sqlx::query_as("SELECT nombre, pey_bank_account_id, pey_bank_status FROM orgs WHERE id = ?")
         .bind(&n.org_id)
         .fetch_optional(&st.db)
         .await?
@@ -123,16 +122,16 @@ pub async fn crear(st: &AppState, n: CobroNuevo) -> anyhow::Result<Cobro> {
         String::new()
     };
     if !st.permitir(&format!("cobros:{}", n.quien), st.cfg.limite_cobros_hora, 3600) {
-        bail!(ErrorCobro("Límite de cobros por hora alcanzado en esta sesión (protección de la demo).".into()));
+        bail!(ErrorCobro("Límite de cobros por hora alcanzado en esta sesión (protección contra abuso).".into()));
     }
     if !st.permitir("cobros:global", 600, 86_400) {
-        bail!(ErrorCobro("Se alcanzó el límite diario de cobros de la demo.".into()));
+        bail!(ErrorCobro("Se alcanzó el límite diario de cobros.".into()));
     }
     if n.canal == "pn" && !st.permitir("pn:global", st.cfg.limite_pn_dia, 86_400) {
-        bail!(ErrorCobro("Se alcanzó el límite diario de notificaciones CoDi de la demo.".into()));
+        bail!(ErrorCobro("Se alcanzó el límite diario de notificaciones CoDi.".into()));
     }
 
-    let monto_cobrado_c = if org.modo_demo != 0 && n.monto_c > 0 { n.monto_c.min(st.cfg.tope_demo_c) } else { n.monto_c };
+    let monto_cobrado_c = n.monto_c;
     let id = ulid::Ulid::new().to_string();
     let seq: i64 = sqlx::query_scalar("SELECT COUNT(*) + 1 FROM cobros").fetch_one(&st.db).await?;
     let mut num_ref = (seq % 10_000_000).to_string();
@@ -419,17 +418,7 @@ pub async fn conciliar_cobro(st: &AppState, c: &Cobro) -> anyhow::Result<usize> 
         }
         _ => {
             let l = st.pey.link(&c.pey_id).await?;
-            for t in l.transactions {
-                let tid = t.get("transactionId").and_then(Value::as_str).unwrap_or_default().to_string();
-                pagos.push(PagoRecibido {
-                    pey_id: c.pey_id.clone(),
-                    monto_c: t.get("amount").and_then(Value::as_f64).map(|a| (a * 100.0).round() as i64).unwrap_or(0),
-                    pagado_unix: t.get("datePaid").and_then(Value::as_i64),
-                    transaction_id: tid,
-                    canal: "link",
-                    raw: t,
-                });
-            }
+            pagos = pagos_de_link(&c.pey_id, l.transactions);
         }
     }
     let mut n = 0;
@@ -439,6 +428,26 @@ pub async fn conciliar_cobro(st: &AppState, c: &Cobro) -> anyhow::Result<usize> 
         }
     }
     Ok(n)
+}
+
+/// Pagos de un enlace de pago. En `GET /payment-link/{id}`, `transactions` sólo trae transacciones ya
+/// pagadas y sin campo `status` (docs.pey.mx); se descartan las que no traen id o monto, y una con
+/// `status` explícito distinto de `PAID` (por si pey lo agrega).
+fn pagos_de_link(pey_id: &str, transacciones: Vec<Value>) -> Vec<PagoRecibido> {
+    transacciones
+        .into_iter()
+        .filter(|t| t.get("status").and_then(Value::as_str).is_none_or(|e| e == "PAID"))
+        .filter(|t| t.get("transactionId").and_then(Value::as_str).is_some_and(|i| !i.is_empty()))
+        .filter(|t| t.get("amount").and_then(Value::as_f64).is_some_and(|a| a > 0.0))
+        .map(|t| PagoRecibido {
+            pey_id: pey_id.to_string(),
+            monto_c: t.get("amount").and_then(Value::as_f64).map(|a| (a * 100.0).round() as i64).unwrap_or(0),
+            pagado_unix: t.get("datePaid").and_then(Value::as_i64),
+            transaction_id: t.get("transactionId").and_then(Value::as_str).unwrap_or_default().to_string(),
+            canal: "link",
+            raw: t,
+        })
+        .collect()
 }
 
 /// Tarea de fondo: concilia cobros pendientes de las últimas 24 h. Más frecuente para los recientes.
@@ -487,13 +496,28 @@ mod tests {
         let _: &AppState = &st;
     }
 
+    #[test]
+    fn enlace_cuenta_las_transacciones_pagadas() {
+        // Forma real de pey: transacciones pagadas, sin `status`.
+        let ts = vec![
+            json!({ "transactionId": "TB", "paymentMethod": "CODI", "amount": 120.5, "datePaid": 1_790_000_000 }),
+            json!({ "transactionId": "TC", "status": "PENDING", "amount": 120.0 }),
+            json!({ "transactionId": "", "amount": 120.0 }),
+            json!({ "transactionId": "TE", "amount": 0.0 }),
+        ];
+        let pagos = pagos_de_link("L1", ts);
+        assert_eq!(pagos.len(), 1);
+        let p = &pagos[0];
+        assert_eq!((p.pey_id.as_str(), p.transaction_id.as_str(), p.monto_c, p.pagado_unix, p.canal), ("L1", "TB", 12050, Some(1_790_000_000), "link"));
+    }
+
     #[tokio::test]
     async fn sin_llave_el_cobro_queda_en_error_legible() {
         let st = crate::pruebas::estado().await;
         let r = crear(&st, CobroNuevo { org_id: "la-frontera-cocina".into(), canal: "qr".into(), monto_c: 25000, concepto: "Mesa 4".into(), quien: "t".into(), ..Default::default() }).await;
         let e = r.unwrap_err();
         assert!(e.to_string().contains("llave de pey"), "{e}");
-        let tope: i64 = sqlx::query_scalar("SELECT monto_cobrado_c FROM cobros ORDER BY creado DESC LIMIT 1").fetch_one(&st.db).await.unwrap();
-        assert_eq!(tope, st.cfg.tope_demo_c);
+        let cobrado: i64 = sqlx::query_scalar("SELECT monto_cobrado_c FROM cobros ORDER BY creado DESC LIMIT 1").fetch_one(&st.db).await.unwrap();
+        assert_eq!(cobrado, 25000, "se cobra el monto real");
     }
 }

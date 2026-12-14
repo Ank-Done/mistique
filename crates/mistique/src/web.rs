@@ -157,7 +157,6 @@ pub fn render(st: &AppState, s: &Sesion, p: Pagina<'_>, plantilla: &str, ctx: Va
         giros => giros::GIROS,
         pey_listo => st.pey.configurado(),
         webhook_listo => !st.cfg.pey_webhook_secret.is_empty(),
-        tope_demo => st.cfg.tope_demo_c,
         rice => crate::estilos::contexto(),
     };
     let html = tpl.render(context! { ..base, ..ctx })?;

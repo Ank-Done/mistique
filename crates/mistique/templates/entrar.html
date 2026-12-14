@@ -48,6 +48,8 @@
 .acceso .globo::after { content: ""; position: absolute; left: 30px; top: -13px; width: 18px; height: 13px; background: var(--blanco); clip-path: polygon(0 100%, 100% 100%, 30% 0); }
 .acceso-o { display: flex; align-items: center; gap: 10px; font-family: var(--mono); font-size: .78rem; color: var(--tenue); }
 .acceso-o::before, .acceso-o::after { content: ""; flex: 1; border-top: 2px dashed var(--borde); }
+.e-pie { margin: 0; padding: 14px 18px calc(14px + env(safe-area-inset-bottom)); text-align: center; font-family: var(--mono); font-size: .8rem; color: var(--tenue); border-top: 2px dashed var(--borde); }
+.e-pie a { color: var(--azul-200); }
 @media (max-width: 1100px) { .e-espacios { display: none; } }
 @media (max-width: 900px) {
   .entrada { grid-template-columns: minmax(0, 1fr); padding: 26px 18px 64px; gap: 44px; }
@@ -88,17 +90,18 @@
       <p class="kicker" aria-hidden="true">// acceso</p>
       <h2>Entrar</h2>
       {% if error %}<div class="alerta mal" role="alert">Usuario o clave incorrectos.</div>{% endif %}
-      <label>Usuario <input name="usuario" autocomplete="username" required value="{{ demo_usuario }}"></label>
+      <label>Usuario <input name="usuario" autocomplete="username" required></label>
       <label>Clave <input name="clave" type="password" autocomplete="current-password" required></label>
       <input type="hidden" name="siguiente" value="{{ siguiente }}">
-      <button class="btn btn-grande btn-acento" type="submit">Entrar a la demo</button>
-      <small>Jurado del Hackatón México 2026: las credenciales de prueba vienen en la postulación.</small>
+      <button class="btn btn-grande btn-acento" type="submit">Entrar</button>
+      <small>Jurado del Hackatón México 2026: sus credenciales vienen en la postulación.</small>
       <span class="acceso-o" aria-hidden="true">o</span>
       <a class="btn" href="/crear">✨ Crea tu Mistique — sin cuenta, en un minuto</a>
     </form>
     <span class="globo" aria-hidden="true"><span class="globo-k">forma:</span> <span data-forma>{{ giros[0].nombre if giros else "Hospital" }}</span></span>
   </div>
 </div>
+<footer><p class="e-pie">Mistique · Hackatón México 2026 · <a href="/privacidad">Aviso de privacidad</a></p></footer>
 {% endblock %}
 {% block scripts %}<script>
 (() => {

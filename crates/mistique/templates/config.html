@@ -32,8 +32,6 @@
       </ul>
     </div>
     <small class="tenue" id="forma-previa-ayuda">Elige otro giro y mira la nueva forma antes de guardar. Al guardar se encienden sus módulos y se agrega el catálogo base del giro nuevo; los datos existentes se conservan.</small>
-    <label class="check cfg-demo"><input type="checkbox" name="modo_demo" {% if org.modo_demo %}checked{% endif %} {% if not sesion.admin %}disabled{% endif %}> Modo demo (CoDi cobra como máximo {{ tope_demo|pesos }}){% if not sesion.admin %} · sólo el dueño puede apagarlo{% endif %}</label>
-    {% if not sesion.admin %}<input type="hidden" name="modo_demo" value="on">{% endif %}
     <div><button class="btn btn-acento op-btn" id="guardar-forma">Guardar</button></div>
   </form>
 

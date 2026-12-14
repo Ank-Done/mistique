@@ -258,11 +258,11 @@ body.landing { display: block; overflow-x: hidden; background:
 .pie-autor a { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 2px solid var(--tinta); border-radius: 999px; box-shadow: 3px 3px 0 var(--carmesi); text-decoration: none; font-weight: 700; }
 .pie-autor a:hover, .pie-autor a:focus-visible { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--carmesi); }
 .pie-ico { width: 16px; height: 16px; flex: none; }
-/* ── Video de la demo ─────────────────────────────────────────────── */
-.video-demo { text-align: center; }
-.video-demo h2 em { font-style: normal; background: linear-gradient(90deg, var(--azul-200, #8FB0FF), var(--carmesi)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+/* ── Video ─────────────────────────────────────────────── */
+.video-seccion { text-align: center; }
+.video-seccion h2 em { font-style: normal; background: linear-gradient(90deg, var(--azul-200, #8FB0FF), var(--carmesi)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .video-marco { position: relative; max-width: 1040px; margin: 22px auto 14px; border: 3px solid var(--tinta); border-radius: 18px; box-shadow: 8px 8px 0 var(--carmesi); overflow: hidden; background: #000; }
 .video-marco video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; }
 .video-marco .estampa { position: absolute; top: 14px; right: 14px; transform: rotate(6deg); pointer-events: none; }
-.video-demo .prompt { justify-content: center; }
+.video-seccion .prompt { justify-content: center; }
 .video-marco .estampa { top: 12px; right: 12px; width: 92px; height: 92px; font-size: .9rem; transform: rotate(8deg) scale(1); }

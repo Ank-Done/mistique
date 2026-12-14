@@ -193,6 +193,12 @@ details.cg-nuevo[open] > summary { margin-bottom: 14px; }
 .dir-tabla .mono { font-size: .86rem; }
 .dir-tabla .chip { font-family: var(--mono); font-weight: 700; }
 .dir-sin { text-align: center; color: var(--tenue); padding: 18px 10px; }
+.dir-tel summary { cursor: pointer; list-style: none; white-space: nowrap; }
+.dir-tel summary::-webkit-details-marker { display: none; }
+.dir-tel-editar { margin-left: 6px; font-size: .74rem; color: var(--azul-200); text-decoration: underline; text-underline-offset: 2px; }
+.dir-tel summary:hover .dir-tel-editar, .dir-tel summary:focus-visible .dir-tel-editar { color: var(--blanco); }
+.dir-tel form { display: flex; gap: 6px; align-items: center; margin-top: 8px; }
+.dir-tel input { width: 13ch; min-width: 0; min-height: 34px; padding: 4px 8px; font-family: var(--mono); font-size: .86rem; }
 .dir-nota { font-size: .85rem; color: var(--tenue); margin: 14px 0 0; }
 .dir-alta h2 { font-size: 1.25rem; margin: 0; }
 .dir-alta .btn-acento { border: 2px solid var(--tinta); box-shadow: var(--dura); font-weight: 700; min-height: 46px; padding-inline: 22px;

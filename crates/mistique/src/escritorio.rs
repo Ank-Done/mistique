@@ -90,7 +90,7 @@ Uso: mistique [opciones]
 Llaves de pey (opcional): crea mistique.env junto al ejecutable o en la carpeta de datos con
   PEY_API_KEY=...
   PEY_WEBHOOK_SECRET=...
-Sin llave funciona en modo demo. Más: README del proyecto.";
+Sin llave, los cobros CoDi quedan desactivados. Más: README del proyecto.";
 
 /// Carpeta de datos por usuario según el sistema.
 pub fn carpeta_datos() -> PathBuf {
@@ -353,7 +353,7 @@ fn aviso(l: &Local, admin_clave: &str, cuentas: &[(String, String, String)], pey
     t.push_str(&format!("  Datos:            {}\n", l.datos.display()));
     t.push_str(&format!(
         "  pey (CoDi):       {}\n",
-        if pey_listo { "llave configurada · pagos confirmados por conciliación activa" } else { "sin llave · modo demo (agrega PEY_API_KEY en mistique.env)" }
+        if pey_listo { "llave configurada · pagos confirmados por conciliación activa" } else { "sin llave · cobros CoDi desactivados (agrega PEY_API_KEY en mistique.env)" }
     ));
     t.push_str("\n  ACCESOS\n  ----------------------------------------------------------------\n");
     t.push_str(&format!("  {:<18} {:<20} {}\n", "Usuario", "Clave", "Negocio"));

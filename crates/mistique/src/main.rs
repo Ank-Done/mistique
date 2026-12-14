@@ -69,6 +69,7 @@ pub fn app(st: AppState) -> Router {
         .route("/o/{org}/cobros/{id}/estado", get(rutas::cobro_estado))
         .route("/o/{org}/cobros/{id}/conciliar", post(rutas::cobro_conciliar))
         .route("/o/{org}/clientes", get(rutas::clientes).post(rutas::cliente_crear))
+        .route("/o/{org}/clientes/{id}/telefono", post(rutas::cliente_telefono))
         .route("/o/{org}/config", get(rutas::config).post(rutas::config_guardar))
         .route("/o/{org}/config/clabe", post(rutas::config_clabe))
         .route("/o/{org}/config/clabe/estado", post(rutas::config_clabe_estado))

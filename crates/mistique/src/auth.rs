@@ -174,7 +174,7 @@ pub async fn pagina(State(st): State<AppState>, axum::extract::Query(q): axum::e
     web::render_publico(
         &st,
         "entrar.html",
-        minijinja::context! { siguiente => q.siguiente, error => !q.error.is_empty(), demo_usuario => st.cfg.demo_usuario },
+        minijinja::context! { siguiente => q.siguiente, error => !q.error.is_empty() },
     )
 }
 

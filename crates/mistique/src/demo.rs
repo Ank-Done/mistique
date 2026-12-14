@@ -211,10 +211,10 @@ pub async fn sembrar(db: &SqlitePool) -> anyhow::Result<()> {
     .await?;
     clientes(db, h, &[
         ("Sofía Hernández Ruiz", "", "Particular", 0),
-        ("Diego Martínez León", "", "Seguro GNP (demo)", 0),
+        ("Diego Martínez León", "", "Seguro GNP", 0),
         ("Valentina Castro Peña", "", "Particular", 0),
         ("Emilio Navarro Gil", "", "Particular", 0),
-        ("Regina Fuentes Lara", "", "Seguro AXA (demo)", 0),
+        ("Regina Fuentes Lara", "", "Seguro AXA", 0),
     ])
     .await?;
     // Citas de hoy y mañana (por pagar y confirmadas).
@@ -250,10 +250,10 @@ pub async fn sembrar(db: &SqlitePool) -> anyhow::Result<()> {
     sqlx::query("INSERT INTO cargos (org_id, cliente_id, concepto, periodo, monto_c, vence) SELECT ?, id, 'Hospitalización 2 días + estudios', ?, 856000, ? FROM clientes WHERE org_id = ? ORDER BY id LIMIT 1 OFFSET 1")
         .bind(h).bind(mes).bind(&hoy).bind(h).execute(db).await?;
     let egresos = [
-        ("servicio_externo", "Laboratorio Clínico Delta (demo)", "Estudios de laboratorio de la semana", 1_845_000),
-        ("servicio_externo", "Imagen Diagnóstica Norte (demo)", "Tomografías subrogadas", 2_260_000),
+        ("servicio_externo", "Laboratorio Clínico Delta", "Estudios de laboratorio de la semana", 1_845_000),
+        ("servicio_externo", "Imagen Diagnóstica Norte", "Tomografías subrogadas", 2_260_000),
         ("transferencia", "Fondo de reserva", "Transferencia a cuenta de reserva", 5_000_000),
-        ("proveedor", "Insumos Médicos del Bajío (demo)", "Material de curación", 932_000),
+        ("proveedor", "Insumos Médicos del Bajío", "Material de curación", 932_000),
     ];
     for (tipo, ben, con, monto) in egresos {
         sqlx::query("INSERT INTO egresos (org_id, tipo, beneficiario, concepto, monto_c, fecha) VALUES (?, ?, ?, ?, ?, ?)")
@@ -322,7 +322,7 @@ pub async fn sembrar(db: &SqlitePool) -> anyhow::Result<()> {
         ("Chef Alma Cantú", "Cocina", "Chef", 2_200_000),
     ])
     .await?;
-    sqlx::query("INSERT INTO egresos (org_id, tipo, beneficiario, concepto, monto_c, fecha) VALUES (?, 'proveedor', 'Carnes Selectas del Norte (demo)', 'Compra semanal de carne', 1_250_000, ?)")
+    sqlx::query("INSERT INTO egresos (org_id, tipo, beneficiario, concepto, monto_c, fecha) VALUES (?, 'proveedor', 'Carnes Selectas del Norte', 'Compra semanal de carne', 1_250_000, ?)")
         .bind(r)
         .bind(&hoy)
         .execute(db)

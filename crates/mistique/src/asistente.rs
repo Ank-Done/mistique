@@ -540,7 +540,7 @@ async fn procesar(st: &AppState, headers: &HeaderMap, s: Solicitud) -> Result<Cr
         id = format!("{base}-{n}");
         n += 1;
     }
-    sqlx::query("INSERT INTO orgs (id, nombre, giro, color, modo_demo, creado, plugins, perfil) VALUES (?, ?, ?, ?, 1, ?, ?, ?)")
+    sqlx::query("INSERT INTO orgs (id, nombre, giro, color, modo_demo, creado, plugins, perfil) VALUES (?, ?, ?, ?, 0, ?, ?, ?)")
         .bind(&id)
         .bind(&r.nombre)
         .bind(g.id)
@@ -849,7 +849,7 @@ mod tests {
         let (plugins, giro, modo_demo, perfil): (String, String, i64, String) =
             sqlx::query_as("SELECT plugins, giro, modo_demo, perfil FROM orgs WHERE id = 'plomeria-express'").fetch_one(&st.db).await.unwrap();
         assert_eq!(plugins, "tablero,mapa,agenda,caja,conectores,facturas");
-        assert_eq!((giro.as_str(), modo_demo), ("servicios", 1));
+        assert_eq!((giro.as_str(), modo_demo), ("servicios", 0));
         assert!(perfil.contains("\"domicilio\":true") && perfil.contains("\"cobro\":\"distancia\""));
         let (hash, demo, org): (String, String, String) =
             sqlx::query_as("SELECT clave_hash, clave_demo, org_id FROM usuarios WHERE usuario = 'plomeria'").fetch_one(&st.db).await.unwrap();

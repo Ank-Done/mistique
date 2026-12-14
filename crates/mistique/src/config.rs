@@ -28,8 +28,6 @@ pub struct Config {
     pub demo_clave: String,
     /// `ADMIN_CLAVE`: dueño. Además de todo lo anterior, entra al estudio de voz y a la configuración.
     pub admin_clave: String,
-    /// `TOPE_DEMO`: monto máximo (MXN) que se envía a CoDi cuando la organización está en modo demo.
-    pub tope_demo_c: i64,
     /// `LIMITE_PN_DIA`: notificaciones CoDi al celular permitidas por día (protege la cuenta pey).
     pub limite_pn_dia: i64,
     /// `LIMITE_COBROS_HORA`: cobros por sesión por hora.
@@ -98,7 +96,6 @@ impl Config {
             demo_usuario: env("DEMO_USUARIO", "jurado"),
             demo_clave: env("DEMO_CLAVE", ""),
             admin_clave: env("ADMIN_CLAVE", ""),
-            tope_demo_c: parse_centavos(&env("TOPE_DEMO", "0.01")).unwrap_or(1),
             limite_pn_dia: env("LIMITE_PN_DIA", "60").parse().unwrap_or(60),
             limite_cobros_hora: env("LIMITE_COBROS_HORA", "40").parse().unwrap_or(40),
             port: env("PORT", "8080").parse().unwrap_or(8080),

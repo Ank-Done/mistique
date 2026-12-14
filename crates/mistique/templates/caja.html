@@ -41,7 +41,6 @@
       </label>
     </div>
     <label class="check solo-qr"><input type="checkbox" name="libre"> QR de monto libre (propinas, donativos): quien paga escribe el monto; acepta varios pagos.</label>
-    {% if org.modo_demo %}<div class="alerta">Modo demo: el concepto se registra por su monto real, pero CoDi cobra {{ tope_demo|pesos }} para que el jurado pueda probar con dinero real sin gastar.</div>{% endif %}
     <div><button class="btn btn-acento btn-cobrar" type="submit" id="crear"><span aria-hidden="true">⌁</span> <span data-txt="qr">Crear QR CoDi</span><span data-txt="pn" hidden>Enviar cobro al celular</span><span data-txt="link" hidden>Generar enlace de pago</span></button></div>
   </form>
 

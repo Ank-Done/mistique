@@ -375,6 +375,33 @@ pub async fn cliente_crear(State(st): State<AppState>, _s: Sesion, Path(org): Pa
     Ok(Redirect::to(&format!("/o/{}/clientes", o.id)).into_response())
 }
 
+#[derive(Deserialize)]
+pub struct ClienteTelefonoForm {
+    #[serde(default)]
+    telefono: String,
+}
+
+/// `POST /o/{org}/clientes/{id}/telefono` — registra o cambia el celular de un cliente del negocio
+/// (vacío lo quita). Es el número al que llegan sus notificaciones CoDi.
+pub async fn cliente_telefono(
+    State(st): State<AppState>,
+    _s: Sesion,
+    Path((org, id)): Path<(String, i64)>,
+    Form(f): Form<ClienteTelefonoForm>,
+) -> Result<Response, AppError> {
+    let o = web::org_con(&st, &org, "clientes").await?;
+    let tel = if f.telefono.trim().is_empty() {
+        String::new()
+    } else {
+        util::telefono_mx(&f.telefono).ok_or_else(|| AppError::Solicitud("El celular debe tener 10 dígitos".into()))?
+    };
+    let n = sqlx::query("UPDATE clientes SET telefono = ? WHERE id = ? AND org_id = ?").bind(&tel).bind(id).bind(&o.id).execute(&st.db).await?.rows_affected();
+    if n == 0 {
+        return Err(AppError::NoEncontrado);
+    }
+    Ok(Redirect::to(&format!("/o/{}/clientes", o.id)).into_response())
+}
+
 /// `GET /o/{org}/config`
 pub async fn config(State(st): State<AppState>, s: Sesion, Path(org): Path<String>) -> Result<Response, AppError> {
     let o = web::org(&st, &org).await?;
@@ -390,23 +417,18 @@ pub struct ConfigForm {
     rfc: String,
     #[serde(default)]
     giro: String,
-    #[serde(default)]
-    modo_demo: Option<String>,
 }
 
 /// `POST /o/{org}/config` — incluido el cambio de giro: la misma organización cambia de forma.
-pub async fn config_guardar(State(st): State<AppState>, s: Sesion, Path(org): Path<String>, Form(f): Form<ConfigForm>) -> Result<Response, AppError> {
+pub async fn config_guardar(State(st): State<AppState>, _s: Sesion, Path(org): Path<String>, Form(f): Form<ConfigForm>) -> Result<Response, AppError> {
     let o = web::org(&st, &org).await?;
     let giro = crate::giros::giro(if f.giro.is_empty() { &o.giro } else { &f.giro });
-    // Sólo el dueño puede apagar el modo demo (cobros por el monto real).
-    let modo_demo = if s.es_admin() { i64::from(f.modo_demo.is_some()) } else { 1 };
-    sqlx::query("UPDATE orgs SET nombre = ?, razon_social = ?, rfc = ?, giro = ?, color = ?, modo_demo = ? WHERE id = ?")
+    sqlx::query("UPDATE orgs SET nombre = ?, razon_social = ?, rfc = ?, giro = ?, color = ?, modo_demo = 0 WHERE id = ?")
         .bind(f.nombre.trim())
         .bind(f.razon_social.trim())
         .bind(f.rfc.trim().to_uppercase())
         .bind(giro.id)
         .bind(giro.color)
-        .bind(modo_demo)
         .bind(&o.id)
         .execute(&st.db)
         .await?;
@@ -499,7 +521,7 @@ pub async fn nueva_org(State(st): State<AppState>, s: Sesion, Form(f): Form<Nuev
         id = format!("{base}-{n}");
         n += 1;
     }
-    sqlx::query("INSERT INTO orgs (id, nombre, giro, color, modo_demo, creado) VALUES (?, ?, ?, ?, 1, ?)")
+    sqlx::query("INSERT INTO orgs (id, nombre, giro, color, modo_demo, creado) VALUES (?, ?, ?, ?, 0, ?)")
         .bind(&id)
         .bind(nombre)
         .bind(giro.id)

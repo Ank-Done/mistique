@@ -33,6 +33,7 @@ pub fn rutas() -> Router<AppState> {
         .route("/sw.js", get(service_worker))
         .route("/manifest.webmanifest", get(manifiesto))
         .route("/sin-conexion", get(sin_conexion))
+        .route("/privacidad", get(privacidad))
         .route("/descargas", get(descargas))
         .route("/descargas/{archivo}", get(descargar))
 }
@@ -70,9 +71,9 @@ struct ConectorVista {
     fuente: Option<(&'static str, &'static str)>,
 }
 
-/// Video de la demo (720p, para la web) y su portada, servidos desde `/medios`.
-const VIDEO_DEMO: &str = "mistique-demo.mp4";
-const VIDEO_PORTADA: &str = "mistique-demo-portada.webp";
+/// Video (720p, para la web) y su portada, servidos desde `/medios`.
+const VIDEO: &str = "mistique.mp4";
+const VIDEO_PORTADA: &str = "mistique-portada.webp";
 
 /// Conectores que se presentan en la portada (los datos viven en `modulos::conectores`).
 const CONECTORES_PORTADA: &[&str] = &["clabe", "cep", "rep", "spei", "referencias", "layout-spei"];
@@ -104,8 +105,8 @@ fn presentacion(st: &AppState) -> Result<Response, AppError> {
         "presentacion.html",
         context! {
             plugins, conectores, total_conectores => conectores::CATALOGO.len(), ejemplo,
-            // El video de la demo sólo aparece si ya se copió a `MEDIOS_DIR`.
-            video_demo => st.cfg.medios_dir.join(VIDEO_DEMO).is_file(),
+            // El video sólo aparece si ya se copió a `MEDIOS_DIR`.
+            video => st.cfg.medios_dir.join(VIDEO).is_file(),
             video_portada => st.cfg.medios_dir.join(VIDEO_PORTADA).is_file(),
         },
     )
@@ -273,6 +274,14 @@ fn direccion_compartible(st: &AppState, headers: &HeaderMap) -> Option<String> {
         Some(st.cfg.public_url.clone())
     } else {
         Some(format!("http://{host}"))
+    }
+}
+
+/// `GET /privacidad` — aviso de privacidad integral (público, sin sesión).
+async fn privacidad(State(st): State<AppState>) -> Response {
+    match web::render_publico(&st, "privacidad.html", context! {}) {
+        Ok(r) => publica(r),
+        Err(e) => e.into_response(),
     }
 }
 

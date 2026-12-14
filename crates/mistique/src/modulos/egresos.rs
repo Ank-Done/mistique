@@ -615,7 +615,7 @@ mod tests {
         let lineas: Vec<&str> = csv.lines().collect();
         assert_eq!(lineas[0], "beneficiario,clabe,monto,concepto,referencia");
         assert_eq!(lineas.len(), 5, "{csv}");
-        assert!(csv.contains("Laboratorio Clinico Delta (demo),,18450.00,Estudios de laboratorio de la semana,"), "{csv}");
+        assert!(csv.contains("Laboratorio Clinico Delta,,18450.00,Estudios de laboratorio de la semana,"), "{csv}");
         // CLABE inválida rechazada; válida guardada y exportada.
         let id: i64 = sqlx::query_scalar("SELECT id FROM egresos WHERE org_id = ? AND beneficiario LIKE 'Laboratorio%'").bind(org).fetch_one(&st.db).await.unwrap();
         let (c, _, _, _) = pedir(&st, "POST", &format!("/o/{org}/egresos/{id}/clabe"), "clabe=032180000118359710".into()).await;
@@ -623,7 +623,7 @@ mod tests {
         let (c, _, _, _) = pedir(&st, "POST", &format!("/o/{org}/egresos/{id}/clabe"), "clabe=0321+8000+0118+359719".into()).await;
         assert_eq!(c, StatusCode::SEE_OTHER);
         let (_, csv, _, _) = pedir(&st, "GET", &format!("/o/{org}/egresos/layout.csv?mes={mes}"), String::new()).await;
-        assert!(csv.contains(&format!("Laboratorio Clinico Delta (demo),032180000118359719,18450.00,Estudios de laboratorio de la semana,{id:07}")), "{csv}");
+        assert!(csv.contains(&format!("Laboratorio Clinico Delta,032180000118359719,18450.00,Estudios de laboratorio de la semana,{id:07}")), "{csv}");
         // Marcar pagado: sale del layout, queda la clave de rastreo, se escribe la bitácora.
         let (c, _, _, _) = pedir(&st, "POST", &format!("/o/{org}/egresos/{id}/pagado"), "referencia=".into()).await;
         assert_eq!(c, StatusCode::BAD_REQUEST);

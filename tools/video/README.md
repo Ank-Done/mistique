@@ -1,4 +1,4 @@
-# Tomas de pantalla del video demo
+# Tomas de pantalla del video
 
 > **Edición final (v2):** `remotion/` monta estas tomas en dispositivos 3D, con el flujo CoDi en 3D,
 > mascota en pixel art, música y SFX originales y subtítulos animados: `cd remotion && npm run render`
@@ -83,15 +83,14 @@ si una escena falla; `VIDEO_TMP` cambia la carpeta temporal de cuadros; `CHROME`
 En pantalla se ven a lo más los 2 avisos más recientes, para que no tapen la tabla.
 
 Datos de la escena 09: las barras de 7 días se llenan con pagos enviados por webhook con `datePaid` de
-días anteriores (instancia desechable). Los montos del tablero son el monto del concepto; en modo demo
-CoDi cobra $0.01, como en producción.
+días anteriores (instancia desechable). Los montos del tablero son el monto del concepto, el mismo que viaja a CoDi.
 
 ## Qué es simulado
 
 - **Sólo el celular** (`telefono.html`): una maqueta de una app bancaria genérica y ficticia («Tu banco»,
   sin marcas, logotipos ni colores de ningún banco, ni de pey o Banxico) que recibe el «Mensaje de cobro»
   CoDi o escanea el QR. Siempre lleva la etiqueta **«Simulación · demo»** y una clave de rastreo que
-  empieza con `DEMO`. Muestra el monto que de verdad viaja a CoDi (en modo demo, $0.01, igual que la app). Las reglas del hackatón no permiten presentar un pago simulado como real.
+  empieza con `DEMO`. Muestra el monto que viaja a CoDi. Las reglas del hackatón no permiten presentar un pago simulado como real.
 - El pago llega por un webhook firmado por nosotros (no por pey) y la API de pey la contesta el doble local.
   Todo lo que se ve en Mistique (sello PAGADO, comprobante con folio, cita confirmada, bitácora, KPI) es la
   reacción real de la aplicación.
@@ -103,7 +102,7 @@ teclado (→ siguiente paso, ← anterior, A reproduce todo).
 
 Cuando la llave de pey tenga CoDi habilitado:
 
-1. Graba con un celular real el pago de un cobro de $0.01 (QR o notificación) en la instancia de producción.
+1. Graba con un celular real el pago de un cobro de $1.00 (QR o notificación) en la instancia de producción.
 2. Usa `05-pago-sin-telefono.mp4` (Mistique a pantalla completa; tiene ~6 s con el QR en espera para
    que quepa la toma del celular) y monta encima o al lado el video del celular, sincronizando el momento
    en que el celular dice «pago enviado» con el sello PAGADO (en el clip, el webhook se dispara ~0.3 s

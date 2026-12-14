@@ -19,9 +19,7 @@ use crate::state::AppState;
 use crate::util::{self, pesos};
 use crate::web::{self, AppError, Org, Pagina};
 
-/// Máximo de notificaciones por lote en modo demo (todas van al mismo celular de prueba).
-pub const MAX_LOTE_DEMO: usize = 5;
-/// Máximo por lote con celulares reales (los límites de `cobros::crear` siguen aplicando).
+/// Máximo de notificaciones por lote (los límites de `cobros::crear` siguen aplicando).
 pub const MAX_LOTE: usize = 60;
 
 pub fn rutas() -> Router<AppState> {
@@ -264,7 +262,6 @@ async fn lista(State(st): State<AppState>, s: Sesion, Path(org): Path<String>, Q
             voc => v, filas, k, pct, periodo, periodos, estado, recargables, clientes, aviso, hoy,
             nombre_periodo => nombre_periodo(&periodo),
             es_actual => periodo == mes_actual,
-            max_lote_demo => MAX_LOTE_DEMO,
         },
     )
 }
@@ -501,8 +498,7 @@ struct Cobrado {
     tutor: String,
 }
 
-/// Crea (o reutiliza) el cobro CoDi de un cargo. `telefono` vacío en canal `pn` usa el del cliente
-/// sólo fuera del modo demo: en modo demo nunca se notifica a números guardados.
+/// Crea (o reutiliza) el cobro CoDi de un cargo. `telefono` vacío en canal `pn` usa el del cliente.
 async fn cobrar_cargo(st: &AppState, o: &Org, quien: &str, id: i64, canal: &str, telefono: &str) -> Result<Cobrado, String> {
     let g = sqlx::query_as::<_, CargoCobro>(
         "SELECT g.id, g.cliente_id, g.concepto, g.monto_c, g.recargo_c, g.estado, g.cobro_id, cl.nombre AS cliente, cl.tutor, cl.telefono
@@ -530,8 +526,6 @@ async fn cobrar_cargo(st: &AppState, o: &Org, quien: &str, id: i64, canal: &str,
         String::new()
     } else if !telefono.trim().is_empty() {
         util::telefono_mx(telefono).ok_or_else(|| "El celular debe tener 10 dígitos".to_string())?
-    } else if o.modo_demo != 0 {
-        return Err("En modo demo escribe un celular de prueba: nunca se notifica a números guardados en datos demo.".into());
     } else if g.telefono.is_empty() {
         return Err(format!("{} no tiene celular registrado", if g.tutor.is_empty() { &g.cliente } else { &g.tutor }));
     } else {
@@ -605,19 +599,16 @@ async fn cobro(State(st): State<AppState>, s: Sesion, Path((org, id)): Path<(Str
 pub struct Masivo {
     #[serde(default)]
     ids: Vec<i64>,
-    #[serde(default)]
-    telefono: String,
 }
 
 /// `POST /o/{org}/cargos/masivo` (JSON `{ids, telefono}`) — una notificación CoDi por cargo.
-/// Modo demo: todas al celular de prueba (máximo 5). Modo real: al celular de cada cliente.
+/// Cada notificación va al celular registrado de su cliente.
 async fn masivo(State(st): State<AppState>, s: Sesion, Path(org): Path<String>, Json(b): Json<Masivo>) -> Response {
     let o = match web::org_con(&st, &org, "cargos").await {
         Ok(o) => o,
         Err(e) => return e.into_response(),
     };
-    let demo = o.modo_demo != 0;
-    let falla = |m: String| web::json_ok(json!({ "ok": false, "error": m, "demo": demo, "enviados": 0, "resultados": [] }));
+    let falla = |m: String| web::json_ok(json!({ "ok": false, "error": m, "enviados": 0, "resultados": [] }));
     let mut ids: Vec<i64> = Vec::with_capacity(b.ids.len());
     for id in b.ids {
         if !ids.contains(&id) {
@@ -627,29 +618,13 @@ async fn masivo(State(st): State<AppState>, s: Sesion, Path(org): Path<String>, 
     if ids.is_empty() {
         return falla("Selecciona al menos un cargo pendiente".into());
     }
-    let telefono = if demo {
-        match util::telefono_mx(&b.telefono) {
-            Some(t) => t,
-            None => {
-                return falla(
-                    "Modo demo: escribe un celular de prueba de 10 dígitos. Todas las notificaciones del lote llegarán ahí (los datos demo no tienen celulares reales)."
-                        .into(),
-                );
-            }
-        }
-    } else {
-        String::new()
-    };
-    if demo && ids.len() > MAX_LOTE_DEMO {
-        return falla(format!("En modo demo el lote es de máximo {MAX_LOTE_DEMO} notificaciones. Selecciona menos cargos."));
-    }
     if ids.len() > MAX_LOTE {
         return falla(format!("Máximo {MAX_LOTE} notificaciones por lote."));
     }
     let mut resultados = Vec::with_capacity(ids.len());
     let mut enviados = 0;
     for id in ids {
-        match cobrar_cargo(&st, &o, &s.sid, id, "pn", &telefono).await {
+        match cobrar_cargo(&st, &o, &s.sid, id, "pn", "").await {
             Ok(r) => {
                 enviados += 1;
                 resultados.push(json!({
@@ -661,10 +636,9 @@ async fn masivo(State(st): State<AppState>, s: Sesion, Path(org): Path<String>, 
         }
     }
     if enviados > 0 {
-        let destino = if demo { format!("al celular de prueba ****{}", &telefono[6..]) } else { "al celular de cada destinatario".to_string() };
-        st.bitacora(&o.id, "cobro", &format!("📲 Cobro masivo: {enviados} notificación(es) CoDi enviadas {destino}"), None, None).await;
+        st.bitacora(&o.id, "cobro", &format!("📲 Cobro masivo: {enviados} notificación(es) CoDi enviadas al celular de cada destinatario"), None, None).await;
     }
-    web::json_ok(json!({ "ok": true, "error": "", "demo": demo, "enviados": enviados, "resultados": resultados }))
+    web::json_ok(json!({ "ok": true, "error": "", "enviados": enviados, "resultados": resultados }))
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -766,7 +740,7 @@ mod tests {
     async fn recargos_una_sola_vez() {
         let st = crate::pruebas::estado().await;
         let org = "colegio-aurora";
-        // Los datos demo se siembran relativos a hoy: fija el resto en el futuro para que la prueba no dependa de la fecha.
+        // Los datos de ejemplo se siembran relativos a hoy: fija el resto en el futuro para que la prueba no dependa de la fecha.
         sqlx::query("UPDATE cargos SET vence = '2099-12-31' WHERE org_id = ?").bind(org).execute(&st.db).await.unwrap();
         sqlx::query("UPDATE cargos SET vence = '2020-01-10' WHERE org_id = ? AND id IN (SELECT id FROM cargos WHERE org_id = ? ORDER BY id LIMIT 2)")
             .bind(org)
@@ -790,52 +764,35 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn cobro_individual_y_masivo_en_modo_demo() {
+    async fn cobro_individual_y_masivo_con_celulares_reales() {
         let st = crate::pruebas::estado().await;
         let org = "colegio-aurora";
         let ids: Vec<i64> = sqlx::query_scalar("SELECT id FROM cargos WHERE org_id = ? ORDER BY id").bind(org).fetch_all(&st.db).await.unwrap();
-        // Masivo sin celular de prueba: se rechaza sin crear cobros.
-        let cuerpo = serde_json::json!({ "ids": &ids[..3] }).to_string();
+        // Masivo: cada cargo va al celular de su cliente; sin celular registrado se omite con su motivo.
+        let cuerpo = serde_json::json!({ "ids": &ids[..2] }).to_string();
         let (c, txt, _) = pedir(&st, "POST", &format!("/o/{org}/cargos/masivo"), "application/json", cuerpo).await;
         assert_eq!(c, StatusCode::OK);
         let v: serde_json::Value = serde_json::from_str(&txt).unwrap();
-        assert_eq!(v["ok"], false);
-        assert!(v["error"].as_str().unwrap().contains("celular de prueba"), "{v}");
-        let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM cobros").fetch_one(&st.db).await.unwrap();
-        assert_eq!(n, 0);
-        // Más de 5 en modo demo: se rechaza.
-        let mut seis = ids.clone();
-        seis.push(9999);
-        let cuerpo = serde_json::json!({ "ids": seis, "telefono": "5512345678" }).to_string();
-        let (_, txt, _) = pedir(&st, "POST", &format!("/o/{org}/cargos/masivo"), "application/json", cuerpo).await;
-        let v: serde_json::Value = serde_json::from_str(&txt).unwrap();
-        assert_eq!(v["ok"], false);
-        assert!(v["error"].as_str().unwrap().contains("máximo 5"), "{v}");
-        // Con celular de prueba: un resultado por cargo; sin llave de pey cada uno trae su error claro.
-        let cuerpo = serde_json::json!({ "ids": &ids[..2], "telefono": "55 1234 5678" }).to_string();
-        let (_, txt, _) = pedir(&st, "POST", &format!("/o/{org}/cargos/masivo"), "application/json", cuerpo).await;
-        let v: serde_json::Value = serde_json::from_str(&txt).unwrap();
         assert_eq!(v["ok"], true, "{v}");
-        assert_eq!(v["demo"], true);
         assert_eq!(v["enviados"], 0);
         let res = v["resultados"].as_array().unwrap();
         assert_eq!(res.len(), 2);
-        for r in res {
-            assert_eq!(r["ok"], false);
-            assert!(r["error"].as_str().unwrap().contains("llave de pey"), "{r}");
-        }
-        // Los cobros quedaron registrados en error, ligados a su cargo, enviados al celular de prueba.
-        let filas: Vec<(String, String, String, i64)> =
-            sqlx::query_as("SELECT canal, estado, telefono, origen_id FROM cobros WHERE origen_tipo = 'cargo' ORDER BY origen_id").fetch_all(&st.db).await.unwrap();
-        assert_eq!(filas.len(), 2);
-        assert!(filas.iter().all(|f| f.0 == "pn" && f.1 == "error" && f.2 == "5512345678"));
-        assert_eq!(filas[0].3, ids[0]);
-        // Individual: notificación sin celular en modo demo → error claro; QR sin llave → error de pey.
-        let (_, txt, _) = pedir(&st, "POST", &format!("/o/{org}/cargos/{}/cobro", ids[0]), "application/json", r#"{"canal":"pn"}"#.into()).await;
+        assert!(res.iter().all(|r| r["ok"] == false && r["error"].as_str().unwrap().contains("no tiene celular")), "{v}");
+        let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM cobros").fetch_one(&st.db).await.unwrap();
+        assert_eq!(n, 0);
+        // Con celular registrado: se intenta el cobro por el monto real (sin llave de pey, error claro).
+        sqlx::query("UPDATE clientes SET telefono = '5512345678' WHERE id = (SELECT cliente_id FROM cargos WHERE id = ?)").bind(ids[0]).execute(&st.db).await.unwrap();
+        let cuerpo = serde_json::json!({ "ids": &ids[..1] }).to_string();
+        let (_, txt, _) = pedir(&st, "POST", &format!("/o/{org}/cargos/masivo"), "application/json", cuerpo).await;
         let v: serde_json::Value = serde_json::from_str(&txt).unwrap();
-        assert_eq!(v["ok"], false);
-        assert!(v["url"].is_null());
-        assert!(v["error"].as_str().unwrap().contains("celular de prueba"), "{v}");
+        assert!(v["resultados"][0]["error"].as_str().unwrap().contains("llave de pey"), "{v}");
+        let (tel, monto, cobrado): (String, i64, i64) =
+            sqlx::query_as("SELECT telefono, monto_c, monto_cobrado_c FROM cobros WHERE origen_tipo = 'cargo'").fetch_one(&st.db).await.unwrap();
+        assert_eq!(tel, "5512345678");
+        assert_eq!(monto, cobrado, "se cobra el monto real");
+        // Individual con celular escrito y QR: sin llave, error de pey.
+        let (_, txt, _) = pedir(&st, "POST", &format!("/o/{org}/cargos/{}/cobro", ids[1]), "application/json", r#"{"canal":"pn","telefono":"55 1234 5678"}"#.into()).await;
+        assert!(txt.contains("llave de pey"), "{txt}");
         let (_, txt, _) = pedir(&st, "POST", &format!("/o/{org}/cargos/{}/cobro", ids[0]), "application/json", r#"{"canal":"qr"}"#.into()).await;
         let v: serde_json::Value = serde_json::from_str(&txt).unwrap();
         assert_eq!(v["ok"], false);
