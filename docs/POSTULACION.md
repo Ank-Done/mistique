@@ -131,13 +131,16 @@ Las licencias de three.js, Leaflet y las tipografías van junto a cada archivo e
 
 ## 8. Integrantes (regla 10.1.7)
 
-### ✏️ PENDIENTE: integrantes
+### Integrantes
 
-✏️ Escribir aquí la lista final de integrantes, con el mismo nombre que cada quien tiene registrado y vinculado al Proyecto en el Portal (la lista se congela al cierre de Postulación). No se llenó a propósito.
+Equipo de una persona:
+
+- **Francisco Gonzalez Gonzalez**: diseño, desarrollo, integración con pey/CoDi y video.
+
+(Debe coincidir con el nombre registrado y vinculado al Proyecto en el Portal.)
 
 ## 9. Pendientes antes de entregar
 
-- ✏️ Integrantes (sección 8).
 - ✏️ Pegar la clave de `jurado` en el formulario del Portal (nunca en el repositorio).
 - ✏️ Enlace del video en YouTube/Drive, sólo si el Portal lo pide (sección 4).
 - ✏️ Confirmar la declaración de otros concursos (sección 6).
