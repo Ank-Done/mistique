@@ -34,12 +34,16 @@ Contestas unas preguntas: si agendas citas, si cobras mensualidades, si vas a do
 
 Hoy es un hospital: agenda de citas, consultorios y cobro de consultas. Agendo una consulta para mañana a las diez. La cita queda apartada, pero falta el pago.
 
-## 05 · El pago con CoDi y pey [1:05–1:33]
-<!-- En pantalla: QR de pey; celular recibiendo la notificación CoDi; bitácora en vivo con el webhook; el QR se transforma en el sello PAGADO y en el comprobante; la cita cambia a «confirmada». -->
+## 05 · El pago con CoDi y pey [1:05–1:37]
+<!-- En pantalla: GRABACIÓN REAL en producción (13 dic 2026): Mistique crea el cobro, sale el QR de pey, se escanea con la app del banco; mismo folio en el banco y en Mistique; el pago se RECHAZA («está muy caro»). GRÁFICO aparte («Interfaz de Mistique · vigencia 10 min», no es grabación del 13 dic): el cobro queda «Venció sin pago» y se puede «Cobrar de nuevo». Después, RECREACIÓN ETIQUETADA (aviso de pago firmado por nosotros en una instancia local): webhook → firma verificada → comprobante → la cita cambia a «confirmada». No se afirma ningún pago real. -->
 
-Aquí viene lo bueno. Mistique le pide a pey un cobro CoDi. Puedo mostrar un código QR, o mandar la solicitud directo al celular del paciente.
+Aquí viene lo bueno, y esto es real. Mistique le pide a pey un cobro CoDi y sale el código QR.
 
-Le llega una notificación de su banco, revisa el monto y lo autoriza. En segundos, pey nos avisa con un webhook firmado: Mistique verifica la firma, registra el pago, emite el comprobante, y la cita se confirma sola.
+Lo escaneo con la app de mi banco: ahí están el negocio, el monto y el mismo folio. Y como nadie paga ciento veinte mil pesos por una cena, lo rechazo.
+
+Mistique no da nada por pagado: el cobro vence solo y lo puedo volver a cobrar.
+
+Cuando el cliente sí paga, pey manda un webhook firmado. Eso lo recreamos en local: Mistique verifica la firma, registra el pago, emite el comprobante, y la cita se confirma sola.
 
 ## 06 · Escuela y restaurante [1:33–1:55]
 <!-- En pantalla: cambio de forma a escuela (cobro masivo de colegiaturas) → restaurante (mesas, comanda, inventario, QR en la mesa). -->

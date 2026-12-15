@@ -14,7 +14,7 @@ Hospital · Escuela · Restaurante · Gimnasio · Servicios a domicilio — un s
 [![En producción](https://img.shields.io/badge/en%20producci%C3%B3n-en%20vivo-2EDB8F?style=for-the-badge)](https://mistique-frentefrio.online)
 
 **[🌐 En producción](https://mistique-frentefrio.online)** ·
-**[🎬 Ver el video (2:49)](https://mistique-frentefrio.online/medios/mistique.mp4)** ·
+**[🎬 Ver el video (2:55)](https://mistique-frentefrio.online/medios/mistique.mp4)** ·
 **[⬇️ Descargas para escritorio](https://github.com/Ank-Done/mistique/releases/tag/v1.0-hackaton)**
 
 <br>
@@ -29,10 +29,10 @@ Hospital · Escuela · Restaurante · Gimnasio · Servicios a domicilio — un s
 
 <div align="center">
 <a href="https://mistique-frentefrio.online/medios/mistique.mp4">
-  <img src="docs/media/portada-video.webp" width="860" alt="Cuadro del video: la cita de Regina Fuentes Lara pasa a Confirmada y se imprime el comprobante">
+  <img src="docs/media/portada-video.webp" width="860" alt="Cuadro del video, grabación real en producción: el folio que muestra la app del banco es el mismo ID que guardó Mistique">
 </a>
 <br>
-<sub><b>▶ Clic para ver el video completo</b> · 2:49 · narrado en español de México · <a href="https://github.com/Ank-Done/mistique/releases/download/v1.0-hackaton/mistique-1080p.mp4">copia en 1080p</a></sub>
+<sub><b>▶ Clic para ver el video completo</b> · 2:55 · narrado en español de México · <a href="https://github.com/Ank-Done/mistique/releases/download/v1.0-hackaton/mistique-1080p.mp4">copia en 1080p</a></sub>
 </div>
 
 <br>
@@ -44,7 +44,11 @@ Hospital · Escuela · Restaurante · Gimnasio · Servicios a domicilio — un s
 </tr>
 </table>
 
-Todo el video se hizo con código en este repositorio (`tools/video/remotion`): escenas 3D con
+**Real y recreación.** La escena del cobro usa una grabación hecha en producción: pey emite el QR, el banco lo lee con el mismo
+folio y el cliente lo rechaza. La parte del pago confirmado es una recreación rotulada en pantalla, con un webhook firmado por
+nosotros en una instancia local.
+
+El video se hizo con código en este repositorio (`tools/video/remotion`): escenas 3D con
 three.js, mascota pixel art original, música y efectos de sonido sintetizados (sin pistas con derechos de terceros) y
 subtítulos animados palabra por palabra. Se sincroniza solo con la narración (`tools/voz`).
 
@@ -59,7 +63,7 @@ productivo de pey por el monto que se ve en pantalla.
 - **Para probar con poco dinero:** en **Caja** (botón «Cobrar con CoDi») escribe un monto pequeño, por ejemplo **$1.00**
   (o marca «QR de monto libre»), y págalo desde la app de tu banco. Para la notificación al celular, escribe **tu
   propio** número en el cobro.
-- **Es dinero real:** lo que pagues llega por CoDi (transferencia SPEI) a la cuenta del proyecto ligada a la llave de pey;
+- **Es dinero real:** lo que pagues llega por CoDi (transferencia SPEI) a la cuenta bancaria ligada a la llave de pey (tu banco muestra el beneficiario antes de autorizar);
   los negocios de ejemplo no tienen CLABE propia.
 - Guía completa paso a paso: [`docs/POSTULACION.md`](docs/POSTULACION.md) · [Aviso de privacidad](https://mistique-frentefrio.online/privacidad)
 
@@ -68,7 +72,7 @@ productivo de pey por el monto que se ve en pantalla.
 ## ⚡ El cobro CoDi, de punta a punta
 
 <div align="center">
-<img src="docs/media/flujo-codi.webp" width="900" alt="Flujo CoDi en 3D: Mistique pide el cobro a pey, llega la notificación al celular, el cliente autoriza, regresa el webhook firmado y la cita se confirma">
+<img src="docs/media/flujo-codi.webp" width="900" alt="Escena del cobro: grabación real del QR CoDi leído por la app del banco con el mismo folio y rechazado; después, recreación rotulada del webhook firmado, el comprobante y la cita confirmada">
 </div>
 
 ```mermaid
@@ -88,6 +92,7 @@ sequenceDiagram
     N->>N: Reacción del giro: cita confirmada · colegiatura pagada · mesa liberada
     N-->>C: Comprobante CFDI-ready (PDF) y tablero en vivo (SSE)
     Note over N,P: Respaldo: la conciliación activa consulta a pey cada 8 s
+    Note over N: Sin pago al terminar la vigencia → cobro vencido, se puede cobrar de nuevo
 ```
 
 | Endpoint de pey | Para qué lo usa Mistique |
@@ -137,7 +142,7 @@ una tarjeta tipo `neofetch` y fichas del tablero que se arrastran. Todo cambia a
 *dotfile* (`mistique.estilo.json`).
 
 <div align="center">
-<img src="docs/media/estilos.webp" width="900" alt="Montaje de estilos: Diva Digital, Fósforo, Gran Travesía, Riso y Papel">
+<img src="docs/media/estilos.webp" width="900" alt="Montaje de estilos del video: Diva Digital, Gran Travesía, Papel y más">
 </div>
 
 <table>
@@ -303,7 +308,6 @@ tools/escritorio/construir.sh       # compila los tres en Docker → dist/ + SHA
 ```bash
 cd tools/voz && ./run.sh construir-vc && ./run.sh convertir   # narración (≈11 min en CPU)
 cd tools/video/remotion && npm run render                      # video final (≈10 min)
-npm run render -- --escena05Real=ruta/al/pago-real.mp4         # cambia el celular simulado por la grabación real
 ```
 
 Ver `tools/voz/README.md` y `tools/video/remotion/README.md`.

@@ -38,14 +38,16 @@ Al confirmarse un pago, Mistique ejecuta la reacción del giro, emite un **compr
 - URL: **https://mistique-frentefrio.online** (producción; la página de presentación se ve sin iniciar sesión).
 - Usuario: `jurado` · Clave: **La clave se entrega en el formulario de la postulación** (no se publica en este repositorio).
 - **Los cobros son reales.** Mistique crea cada cobro en el ambiente productivo de pey por el monto que se ve en pantalla, sin reducirlo. Para probar gastando poco, crea el cobro tú mismo con un monto pequeño (por ejemplo **$1.00**), como se explica en la sección 7.
-- **A dónde va el dinero:** los negocios de ejemplo no tienen CLABE propia registrada, así que lo que pagues llega por CoDi (transferencia SPEI real) a la cuenta del proyecto ligada a la llave de pey.
+- **A dónde va el dinero:** los negocios de ejemplo no tienen CLABE propia registrada, así que lo que pagues llega por CoDi (transferencia SPEI real) a la cuenta bancaria ligada a la llave de pey. Tu banco te muestra el nombre del beneficiario antes de autorizar: revísalo y usa montos mínimos.
 - Aviso de privacidad: **https://mistique-frentefrio.online/privacidad**
 
 ## 4. Video (≤ 3 minutos)
 
-- **Video (2:49):** https://mistique-frentefrio.online/medios/mistique.mp4
+- **Video (2:55):** https://mistique-frentefrio.online/medios/mistique.mp4
 - Copia en 1080p (release `v1.0-hackaton`): https://github.com/Ank-Done/mistique/releases/download/v1.0-hackaton/mistique-1080p.mp4
 - ✏️ Si el portal pide YouTube o Drive, sube ahí `tools/video/salida/mistique-final.mp4` y pega el enlace.
+
+**Qué es real y qué es recreación en el video.** La escena del cobro usa una grabación hecha en producción el 13 de diciembre de 2026: Mistique genera el QR con pey, la app del banco lo lee con el mismo folio (`351d200d5f`) y el cliente rechaza el pago. Los datos bancarios y de terceros están tapados. La parte que muestra un pago confirmado (webhook firmado → comprobante → cita confirmada) es una **recreación rotulada en pantalla**: el aviso lo firmamos nosotros contra una instancia local. Las demás tomas de la interfaz usan datos ficticios en esa misma instancia.
 
 El video se generó con código de este repositorio (`tools/video`, `tools/voz`); el guion de narración está en `tools/voz/guion_base.md`.
 
@@ -106,14 +108,14 @@ Las licencias de three.js, Leaflet y las tipografías van junto a cada archivo e
 
 ## 7. Instrucciones de prueba (≤ 1000 palabras)
 
-**Antes de empezar: los cobros son reales.** Mistique está en producción y cada cobro CoDi viaja por el monto que ves en pantalla. Lo que pagues es una transferencia real que llega, vía pey/CoDi, a la cuenta del proyecto. Para probar con poco dinero, crea tú el cobro con un monto pequeño (por ejemplo **$1.00**) como se indica en los pasos 3 y 4. Necesitas la app de tu banco con CoDi activado.
+**Antes de empezar: los cobros son reales.** Mistique está en producción y cada cobro CoDi viaja por el monto que ves en pantalla. Lo que pagues es una transferencia real que llega, vía pey/CoDi, a la cuenta bancaria ligada a la llave de pey; tu banco muestra el beneficiario antes de autorizar. Para probar con poco dinero, crea tú el cobro con un monto pequeño (por ejemplo **$1.00**) como se indica en los pasos 3 y 4. Necesitas la app de tu banco con CoDi activado.
 
 1. Entra a https://mistique-frentefrio.online → **Entrar**, con el usuario `jurado` y la clave que viene en el formulario de la postulación.
 2. **Mis negocios** muestra cuatro formas de Mistique sobre el mismo motor: *Hospital Valle Alto*, *Colegio Aurora*, *La Frontera Cocina* y *Pulso Estudio*. Abajo, en **“¿Qué es tu negocio?”**, puedes crear uno nuevo: escribe un nombre, elige un giro y Mistique se transforma.
-3. **Cobro por QR (la prueba más barata).** Abre cualquier negocio → botón **Cobrar con CoDi** (Caja) → canal **QR CoDi** → escribe el monto **1.00** y un concepto → **Crear QR CoDi**. El QR lo emite pey (`POST /codi/qr`). Escanéalo desde la app de tu banco (sección CoDi) y autoriza. En segundos la pantalla cambia a **¡PAGADO!**, aparece el comprobante en PDF y el tablero lo anuncia en vivo. **🖥 Mostrar al cliente** abre la vista para la pantalla del mostrador. Otra opción: marca **QR de monto libre** y escribe el monto desde tu banco.
+3. **Cobro por QR (la prueba más barata).** Abre cualquier negocio → botón **Cobrar con CoDi** (Caja) → canal **QR CoDi** → escribe el monto **1.00** y un concepto → **Crear QR CoDi**. El QR lo emite pey (`POST /codi/qr`). Escanéalo desde la app de tu banco (sección CoDi) y autoriza. En segundos la pantalla cambia a **¡PAGADO!**, aparece el comprobante en PDF y el tablero lo anuncia en vivo. **🖥 Mostrar al cliente** abre la vista para la pantalla del mostrador. Si no lo pagas o lo rechazas, pey no reporta ningún pago y, al terminar la vigencia (por ejemplo 10 minutos), Mistique cierra el cobro como *vencido* y ofrece **Cobrar de nuevo**. Otra opción: marca **QR de monto libre** y escribe el monto desde tu banco.
 4. **Notificación al celular.** En la misma Caja elige **Al celular**, escribe el monto (1.00) y **tu propio** número de 10 dígitos, el que tienes registrado en CoDi con tu banco → **Enviar cobro al celular** (`POST /codi/pn`). Te llega la solicitud de pago a la app de tu banco; al autorizarla, el cobro se confirma solo.
 5. **Enlace de pago.** Canal **Enlace**: Mistique genera un enlace de pey (`POST /payment-link/create`) para mandar por WhatsApp o correo.
-6. **Hospital Valle Alto → Agenda de citas.** Las citas “por pagar” tienen **Cobrar anticipo con CoDi** (total o 50 %, por QR, celular o enlace). Al pagarse, la cita pasa sola a *confirmada*. Ojo: aquí el monto es el real del servicio; si no quieres pagarlo, genera el cobro para ver el flujo y mira la reacción completa en el video.
+6. **Hospital Valle Alto → Agenda de citas.** Las citas “por pagar” tienen **Cobrar anticipo con CoDi** (total o 50 %, por QR, celular o enlace). Al pagarse, la cita pasa sola a *confirmada*. Ojo: aquí el monto es el real del servicio; si no quieres pagarlo, genera el cobro para ver el flujo; el video incluye una recreación rotulada de la reacción al pago.
 7. **Colegio Aurora → Colegiaturas.** Verás las colegiaturas del mes con sus becas. Para probar barato: **registra una colegiatura** de $1.00 a cualquier alumno y cóbrala con **⌁ Cobrar** (QR, o notificación escribiendo tu celular). Al pagar, queda saldada y se emite su comprobante.
 8. **Cobro masivo por notificación CoDi.** Cada notificación va al celular registrado de su cliente (máximo 60 por lote); los alumnos de ejemplo no tienen celular, así que primero pon el tuyo: en Colegio Aurora → Directorio (`/o/colegio-aurora/clientes`), columna «Celular» de un alumno, pulsa «Agregar», escribe tu celular y «Guardar». Después, en Colegiaturas, selecciona el cargo de ese cliente (de preferencia el de $1.00) → **📲 Cobro masivo por notificación CoDi** → **Enviar notificaciones**. Quien no tenga celular se omite y la pantalla lo indica.
 9. **La Frontera Cocina → Mesas y comandas.** Abre una mesa y agrega platillos (el inventario se descuenta por receta; revísalo en *Inventario*). **Pedir la cuenta** con propina genera un QR CoDi en la mesa por el total real de la comanda (lo más barato del menú es un café de olla, $38.00). Al pagar, la mesa se libera.

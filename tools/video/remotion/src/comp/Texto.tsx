@@ -79,12 +79,28 @@ export const Chip: React.FC<{texto: string; t: number; t0: number; t1?: number; 
   );
 };
 
-/** Etiqueta obligatoria de simulación. */
-export const Simulacion: React.FC<{estilo?: React.CSSProperties; texto?: string}> = ({estilo, texto = 'Simulación · demo'}) => (
-  <div style={{display: 'inline-flex', alignItems: 'center', gap: 10, padding: '8px 18px', borderRadius: 999, background: 'rgba(40,28,0,.85)',
-    border: `2px solid ${C.aviso}`, color: C.aviso, fontFamily: F.texto, fontWeight: 700, fontSize: 24, letterSpacing: 0.5, ...estilo}}>
-    <span style={{width: 10, height: 10, borderRadius: 5, background: C.aviso}} />
-    {texto}
+/**
+ * Etiqueta de procedencia de lo que se ve (obligatoria en la escena 05): `real` = grabación real;
+ * `recreacion` = recreado en una instancia local; `interfaz` = gráfico de la interfaz (ni grabación ni toma). Grande y legible a 720p.
+ */
+export const Procedencia: React.FC<{tipo: 'real' | 'recreacion' | 'interfaz'; texto: string; sub?: string; estilo?: React.CSSProperties; tam?: number}> = ({tipo, texto, sub, estilo, tam = 30}) => {
+  const color = tipo === 'real' ? C.ok : tipo === 'interfaz' ? C.azul400 : C.aviso;
+  return (
+    <div style={{display: 'inline-flex', alignItems: 'center', gap: 14, padding: `${tam * 0.36}px ${tam * 0.8}px`, borderRadius: 14,
+      background: tipo === 'real' ? 'rgba(4,30,20,.92)' : tipo === 'interfaz' ? 'rgba(6,14,40,.92)' : 'rgba(40,28,0,.92)', border: `3px solid ${color}`, color, fontFamily: F.texto, fontWeight: 750,
+      fontSize: tam, letterSpacing: 0.4, boxShadow: `0 8px 30px rgba(0,0,0,.55), 0 0 26px ${color}33`, whiteSpace: 'nowrap', ...estilo}}>
+      <span style={{width: tam * 0.46, height: tam * 0.46, borderRadius: tam, background: color, boxShadow: `0 0 14px ${color}`, flex: 'none'}} />
+      <span style={{textTransform: 'uppercase'}}>{texto}</span>
+      {sub && <span style={{color: C.blanco, fontWeight: 600, letterSpacing: 0}}>· {sub}</span>}
+    </div>
+  );
+};
+
+/** Nota discreta: los cobros «pagados» de estas tomas son datos ficticios de una instancia local. */
+export const Ficticio: React.FC<{opacidad?: number; estilo?: React.CSSProperties}> = ({opacidad = 1, estilo}) => (
+  <div style={{position: 'absolute', right: 96, top: 34, opacity: opacidad * 0.92, padding: '5px 14px', borderRadius: 999, background: 'rgba(6,9,20,.72)',
+    border: `1px solid ${C.borde}`, color: C.tenue, fontFamily: F.texto, fontWeight: 600, fontSize: 22, letterSpacing: 0.3, ...estilo}}>
+    Datos ficticios · instancia local
   </div>
 );
 

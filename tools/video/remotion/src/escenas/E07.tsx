@@ -4,7 +4,7 @@ import React from 'react';
 import {AbsoluteFill} from 'remotion';
 import {Fondo} from '../comp/efectos';
 import {Mascota} from '../comp/Mascota';
-import {Chip, Palabras, Tercio} from '../comp/Texto';
+import {Chip, Ficticio, Palabras, Tercio} from '../comp/Texto';
 import {useEscena} from '../datos';
 import {C, azar, forma, lerp, prog, resorte} from '../marca';
 import {EscenaDispositivo} from '../three/Escenario';
@@ -58,6 +58,7 @@ export const E07: React.FC = () => {
           </AbsoluteFill>
         </>
       )}
+      <Ficticio opacidad={prog(t, t3 + 0.3, 0.4)} estilo={{right: 170}} />
       <Tercio titulo="Servicios a domicilio" sub="Mapa de solicitudes · técnico · ruta del día" t={t} t0={m.mapa - 0.2} t1={m.puerta} />
       <div style={{position: 'absolute', left: 96, top: 250, display: 'flex', flexDirection: 'column', gap: 16, alignItems: 'flex-start'}}>
         <Chip texto="Ruta del día" icono="↝" t={t} t0={m.ruta} t1={dur - 0.1} color={C.azul400} />

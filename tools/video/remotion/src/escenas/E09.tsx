@@ -5,7 +5,7 @@ import {AbsoluteFill} from 'remotion';
 import {Clip2D} from '../comp/Clip';
 import {Fondo} from '../comp/efectos';
 import {Mascota} from '../comp/Mascota';
-import {Palabras} from '../comp/Texto';
+import {Ficticio, Palabras} from '../comp/Texto';
 import {useEscena} from '../datos';
 import {Chip} from '../comp/Texto';
 import {C, F, forma, lerp, prog, resorte, ventana} from '../marca';
@@ -77,6 +77,7 @@ export const E09: React.FC = () => {
         <Linea t={t} t0={m.menos + 0.5} signo="−" texto="filas" color={C.carmesi400} />
         <Linea t={t} t0={m.cero} signo="0" texto="cuentas por perseguir" color={C.ok} />
       </div>
+      <Ficticio opacidad={prog(t, hayDonde ? v0 : 0.4, 0.4)} estilo={{top: 96}} />
       <Mascota t={t} tam={7} x={1780} y={830} opacidad={prog(t, m.cero, 0.4)} claves={[{t: 0, forma: 'moneda'}, {t: m.cero + 0.1, forma: 'escudo'}]} />
       <AbsoluteFill style={{pointerEvents: 'none', opacity: 1 - prog(t, dur - 0.25, 0.25, forma)}} />
     </AbsoluteFill>

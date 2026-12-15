@@ -5,7 +5,7 @@ import React, {useMemo} from 'react';
 import {AbsoluteFill, Sequence} from 'remotion';
 import {Fondo} from '../comp/efectos';
 import {Chispas, Mascota} from '../comp/Mascota';
-import {Chip, Tercio} from '../comp/Texto';
+import {Chip, Ficticio, Tercio} from '../comp/Texto';
 import {useEscena} from '../datos';
 import {C, FPS, forma, prog} from '../marca';
 import {Camara, Estudio, FuenteClip, Laptop, Tableta, useLienzo} from '../three/kit';
@@ -76,6 +76,7 @@ export const E06: React.FC = () => {
             <Chip texto="El inventario baja solo" icono="↓" t={t} t0={m.inventario} t1={dur - 0.1} color={C.azul400} />
             <Chip texto="Mesa libre al pagar" icono="✓" t={t} t0={m.mesa} t1={dur - 0.1} color={C.ok} />
           </div>
+          <Ficticio opacidad={prog(t, t3d + 0.3, 0.4)} estilo={{right: 170}} />
           <Mascota t={t} tam={6} x={1830} y={130} opacidad={prog(t, t3d + 0.2, 0.4)}
             claves={[{t: 0, forma: 'birrete'}, {t: m.restaurante - 0.2, forma: 'plato'}]} />
         </>

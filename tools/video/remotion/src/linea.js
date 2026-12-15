@@ -10,7 +10,7 @@
 // JavaScript puro, sin dependencias (Node y el bundler de Remotion lo leen igual).
 
 export const FPS = 30;
-export const MAX_TOTAL_S = 179.0;
+export const MAX_TOTAL_S = 177.0; // tope del video: 2:57
 
 // Segundos antes de que empiece la voz (lead) y aire extra después (extra), por escena.
 // Si el total se pasa de MAX_TOTAL_S, leads y extras se escalan hacia abajo.
@@ -19,7 +19,7 @@ const PLAN = {
   '02': {lead: 0.0, extra: 0.4},
   '03': {lead: 0.2, extra: 1.6},
   '04': {lead: 0.0, extra: 0.6},
-  '05': {lead: 0.5, extra: 5.0},
+  '05': {lead: 0.5, extra: 2.6},
   '06': {lead: 11.5, extra: 1.4}, // lead largo: montaje REAL del motor de estilo antes de «Con un clic…»
   '07': {lead: 0.0, extra: 0.8},
   '08': {lead: 0.0, extra: 1.4},
@@ -34,9 +34,13 @@ export const MOMENTOS = {
   '02': [['hospital', 'hospital', 0.02], ['escuela', 'escuela', 0.3], ['restaurante', 'restaurante', 0.55], ['mano', 'concilia', 0.82]],
   '03': [['hicimos', 'hicimos', 0.0], ['codi', 'banco de méxico', 0.22], ['forma', 'cambia de forma', 0.35], ['preguntas', 'preguntas', 0.45], ['plugins', 'plugins', 0.8], ['porque', 'por qué', 0.95]],
   '04': [['hospital', 'hospital', 0.05], ['agendo', 'agendo', 0.45], ['falta', 'falta', 0.88]],
-  '05': [['bueno', 'bueno', 0.0], ['pide', 'pide', 0.08], ['qr', 'qr', 0.2], ['celular', 'celular', 0.3],
-         ['notif', 'notificación', 0.42], ['autoriza', 'autoriza', 0.55], ['webhook', 'webhook', 0.66],
-         ['firma', 'verifica', 0.74], ['registra', 'registra', 0.82], ['comprobante', 'comprobante', 0.89], ['confirma', 'confirma', 0.95]],
+  // 05: grabación real (QR → escaneo → mismo folio → rechazo) → gráfico «venció sin pago» → recreación etiquetada (webhook → cita).
+  '05': [['bueno', 'bueno', 0.0], ['real', 'esto es real', 0.04], ['pide', 'pide', 0.1], ['qr', 'qr', 0.2],
+         ['escaneo', 'escaneo', 0.25], ['ahi', 'ahí están', 0.31], ['monto', 'el monto', 0.36], ['folio', 'folio', 0.4],
+         ['nadie', 'nadie', 0.38], ['rechazo', 'lo rechazo', 0.48], ['nada', 'no da nada', 0.52], ['vence', 'vence', 0.57],
+         ['denuevo', 'volver', 0.6], ['paga', 'cliente', 0.65], ['webhook', 'webhook', 0.7],
+         ['recrea', 'recreamos', 0.74], ['firma', 'verifica', 0.8], ['registra', 'registra', 0.86],
+         ['comprobante', 'comprobante', 0.91], ['confirma', 'confirma', 0.96]],
   '06': [['clic', 'clic', 0.03], ['escuela', 'escuela', 0.18], ['comision', 'comisión', 0.45], ['restaurante', 'restaurante', 0.55], ['inventario', 'inventario', 0.75], ['mesa', 'mesa', 0.9]],
   '07': [['casa', 'casa', 0.08], ['mapa', 'mapa', 0.3], ['ruta', 'ruta', 0.5], ['puerta', 'puerta', 0.62], ['cobras', 'cobras', 0.8], ['actualiza', 'actualiza', 0.92]],
   '08': [['clabe', 'clabe', 0.25], ['referencias', 'referencias', 0.38], ['cep', 'banxico', 0.52], ['sat', 'sat', 0.68], ['fuente', 'fuente', 0.9]],
@@ -213,12 +217,18 @@ export function construirLinea(tiempos, cues) {
   fx('chime', M['03'].plugins, -10);
   fx('pixel', E['04'].ini + 0.2, -8);
   fx('click', M['04'].agendo, -8);
-  // Escena 05: el flujo CoDi
-  fx('riser', M['05'].pide - 0.1, -9, {dur: Math.max(1, M['05'].notif - M['05'].pide)});
+  // Escena 05: grabación real (QR, escaneo, folio, rechazo) → recreación (webhook, firma, comprobante, cita)
+  fx('riser', M['05'].pide - 0.1, -9, {dur: Math.max(1, M['05'].qr - M['05'].pide)});
   fx('click', M['05'].qr, -8);
-  fx('envio', M['05'].celular + 0.4, -6);
-  fx('ding', M['05'].notif, -2);
-  fx('click', M['05'].autoriza + 0.5, -4);
+  fx('ding', M['05'].escaneo + 0.7, -7);
+  fx('blip', M['05'].ahi + 0.2, -9); fx('blip', M['05'].monto, -9); fx('blip', M['05'].folio, -8);
+  fx('chime', M['05'].folio + 0.55, -9);
+  fx('click', M['05'].nadie + 0.5, -7);
+  fx('impacto', M['05'].rechazo - 0.15, -6);
+  fx('whoosh', M['05'].nada + 0.3, -9);
+  fx('blip', M['05'].vence, -8);
+  fx('click', M['05'].denuevo + 0.1, -8);
+  fx('whoosh', M['05'].paga - 0.45, -6);
   fx('envio', M['05'].webhook - 0.3, -5);
   fx('firma', M['05'].firma, -4);
   fx('papel', M['05'].comprobante, -5);

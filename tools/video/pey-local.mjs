@@ -10,7 +10,7 @@ const rnd = (n) => crypto.randomBytes(n).toString('hex').toUpperCase();
 // Cadena con forma de QR CoDi (JSON con TYP/v/ic, como los QR de Banxico). Es un marcador:
 // no es cobrable en ninguna app bancaria.
 function qrCodi(idc, monto, concepto) {
-  return JSON.stringify({ TYP: 19, v: { DEV: '00000000000000000000/0' }, ic: { IDC: idc, SER: 1012345678, ENC: 'DEMO' + rnd(6), CON: concepto, MON: monto } });
+  return JSON.stringify({ TYP: 19, v: { DEV: '00000000000000000000/0' }, ic: { IDC: idc, SER: 1012345678, ENC: 'LOCAL' + rnd(6), CON: concepto, MON: monto } });
 }
 
 export function iniciarPeyLocal(puerto = 18098, host = '127.0.0.1') {
@@ -37,7 +37,7 @@ export function iniciarPeyLocal(puerto = 18098, host = '127.0.0.1') {
       if (req.method === 'POST' && url === '/payment-link/create') {
         const id = 'PL' + rnd(6);
         cobros.push({ tipo: 'link', id, monto: b.amount, metadata: b.metadata });
-        return json(200, { id, url: `https://pay.pey.mx/demo/${id}` });
+        return json(200, { id, url: `https://pay.pey.mx/l/${id}` });
       }
       if (req.method === 'GET' && url.startsWith('/transaction/codi/qr/')) return json(200, { items: [] });
       if (req.method === 'GET' && url.startsWith('/transaction/')) return json(200, { id: decodeURIComponent(url.split('/').pop()), status: 'PENDING', amount: 0 });

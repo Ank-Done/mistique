@@ -1,6 +1,6 @@
 # Mistique · edición final (Remotion + three.js)
 
-Edición «motion graphics» del video demo: las tomas reales de `../salida/*.mp4` como pantallas de
+Edición «motion graphics» del video: las tomas reales de `../salida/*.mp4` como pantallas de
 dispositivos 3D (laptop, monitor, celular, terminal punto de venta), el flujo CoDi de la escena 05 como
 una toma 3D continua, una mascota original en pixel art que cambia de forma, tipografía cinética,
 subtítulos animados, y música + efectos de sonido **compuestos por código** (sin muestras ni música de
@@ -61,15 +61,11 @@ Deja los archivos nuevos (mismo contrato: `tiempos.json`, `narracion.srt`, `narr
 `tools/voz/salida/` y corre `npm run render`. Si están en otra carpeta: `npm run render -- --voz=C:/ruta`.
 Antes de renderizar todo conviene `npm run preview` + `npm run hoja` para revisar.
 
-### (b) Toma real del celular en la escena 05
+### (b) Grabación real en la escena 05
 
-`npm run render -- --escena05Real=C:/ruta/pago-real.mp4`
-
-El video (vertical, sólo la pantalla del celular, idealmente recortado al momento del pago: notificación →
-autorizar → «pago enviado», ~8–10 s) se copia a `public/media/escena05-real.mp4`, se muestra en el celular 3D
-desde el momento «notificación» a velocidad normal, y **desaparecen las etiquetas «Simulación»**. El monitor
-sigue mostrando la toma de Mistique (`05b-pago-celular.mp4`, recorte izquierdo); si se regraba Mistique contra
-producción, sustituye ese archivo y ajusta los tramos `pago.a/b/c` en `src/tomas.ts`.
+`../real05.sh "<cámara.mp4>" "<pantalla del celular.mp4>"` crea `public/media/05-real-camara.mp4` y
+`05-real-celular.mp4`, con los datos personales tapados. Si cambia la grabación, ajusta los cortes y las cajas del script,
+revisa **todos** los cuadros y actualiza `pago` en `src/tomas.ts`.
 
 ### (c) Regrabar las tomas tras el nuevo tema de la interfaz
 
@@ -92,7 +88,7 @@ El montaje de temas usa la toma real `06t-temas.mp4` (motor de estilo de la app)
 | 02 | Problema | Tres pantallas flotantes en 3D (hospital: comisiones; escuela: colegiaturas vencidas; restaurante: mesas) con tomas reales; lluvia de tickets y sello «A MANO». |
 | 03 | Crea tu Mistique | Revelación de marca (emblema + wordmark), la presentación pública real con su objeto 3D que cambia de forma; luego el asistente `/crear` en una laptop 3D con preguntas y plugins. |
 | 04 | Hospital | La mascota se vuelve cruz; monitor 3D con tablero → nueva cita → «Por pagar». |
-| 05 | Pago CoDi | Toma 3D continua: monitor de recepción (Mistique real) → paquete a **pey** → **banco del cliente** → celular (simulación etiquetada) con notificación y autorización → paquete verde de vuelta como **webhook** con «HMAC-SHA256 ✓ firma verificada» y tarjeta con las cabeceras Standard Webhooks → comprobante impreso → la cita gira a «Confirmada». |
+| 05 | Pago CoDi | **Grabación real**: QR creado en producción, leído por la app del banco con el mismo folio y rechazado → gráfico del cobro vencido → **recreación rotulada**: webhook firmado, «HMAC-SHA256 ✓», comprobante y cita «Confirmada». |
 | 06 | Escuela y restaurante | *Drop*: la mascota estalla, montaje «Personaliza todo» con el motor de estilo real (presets Diva Digital, Fósforo, Gran Travesía, Riso y Papel en `/estilo`; tablero con barra de estado y neofetch; paleta Ctrl+K; fichas arrastradas); laptop 3D (escuela, con la metamorfosis hexagonal real de la app) → terminal punto de venta (restaurante). |
 | 07 | A domicilio | La camioneta de pixeles cruza; laptop 3D con mapa, ruta y cobro en la puerta; pines de pixel. |
 | 08 | Más allá de CoDi | Monitor 3D con conectores; salen tarjetas: validador de CLABE, referencias, CEP de Banxico, complemento de pago (REP). |

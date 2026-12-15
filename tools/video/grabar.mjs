@@ -2,7 +2,7 @@
 // Graba las tomas de pantalla del video demo de Mistique (sin audio), una por escena.
 //
 //   node grabar.mjs                 → todas las escenas, en orden
-//   node grabar.mjs 05 05b 09       → sólo esas (01…10, 05b = celular por notificación, 05s = sin celular)
+//   node grabar.mjs 05 05s 09       → sólo esas (00…11; 05 y 05s = Mistique a pantalla completa; 05b = variante vieja con la maqueta del celular, fuera del orden por omisión)
 //   --mantener                      → deja la instancia desechable corriendo al terminar
 //   --reusar                        → usa una instancia «mistique-video» ya levantada por una corrida con --mantener
 //   --sin-codificar                 → deja los cuadros sin convertir a MP4 (para depurar)
@@ -34,7 +34,8 @@ const IMAGEN = process.env.VIDEO_IMAGEN || 'mistique-video:actual';
 const DIST = path.resolve(RAIZ, '..', '..', 'dist');
 const FFMPEG = 'mistique-video-ffmpeg:2';
 const DEMO_CLAVE = 'video-2026';
-const TELEFONO_PRUEBA = '5512345678'; // ficticio; el doble local de pey no envía nada
+// Celulares evidentemente ficticios (5500000001, 5500000002…); el doble local de pey no envía nada.
+const celularFicticio = (n) => '55000000' + String(n).padStart(2, '0');
 const W = 1920, H = 1080;
 
 const args = process.argv.slice(2);
@@ -461,6 +462,8 @@ async function grabar(nombre, archivo, fn, { conSesion = true, interceptar = fal
     const rec = new Grabadora(page, path.parse(archivo).name);
     t.rec = rec;
     t.empezar = async () => { await rec.iniciar(); };
+    // Marcas «⏱»: segundo de la toma en que pasa cada cosa (anclajes de remotion/src/tomas.ts).
+    t.marca = (n) => { if (rec.t0) log(`    ⏱ ${n}: ${(Date.now() / 1000 - rec.t0).toFixed(2)} s`); };
     await fn(t);
     await rec.detener();
     if (!opc.has('--sin-codificar')) rec.codificar(archivo);
@@ -507,6 +510,28 @@ async function pagarCobro(mistiqueId, { diasAtras = 0 } = {}) {
   if (!c) throw new Error(`El doble de pey no conoce el cobro ${mistiqueId}`);
   const datePaid = diasAtras ? Math.floor(Date.now() / 1000) - diasAtras * 86400 + Math.floor(Math.random() * 3600) : undefined;
   return pagar(BASE, secreto, { canal: c.tipo, peyId: c.id, monto: c.monto, concepto: c.concepto, datePaid });
+}
+
+/** Registra un celular ficticio a cada cliente de un negocio que aún no tenga (ruta del Directorio:
+ *  POST /o/{org}/clientes/{id}/telefono). El cobro masivo va al celular registrado de cada cliente. */
+async function registrarCelulares(t, org) {
+  if (estado['celulares:' + org]) return;
+  const a = await t.auxiliar();
+  const r = await a.evaluate(async (org, numeros) => {
+    const doc = new DOMParser().parseFromString(await fetch(`/o/${org}/clientes`).then((r) => r.text()), 'text/html');
+    const formas = [...doc.querySelectorAll('form[action$="/telefono"]')];
+    let n = 0, fallas = 0;
+    for (const f of formas) {
+      n++;
+      if (f.querySelector('input[name=telefono]')?.value) continue;
+      const u = f.getAttribute('action');
+      const res = await fetch(`${u}?csrf=${encodeURIComponent(Mistique.csrf)}`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ telefono: numeros[(n - 1) % numeros.length] }) });
+      if (!res.ok) fallas++;
+    }
+    return { n, fallas };
+  }, org, Array.from({ length: 99 }, (_, i) => celularFicticio(i + 1)));
+  if (!r.n || r.fallas) throw new Error(`No pude registrar celulares en ${org}: ${JSON.stringify(r)}`);
+  estado['celulares:' + org] = true;
 }
 
 /** Crea una cita por_pagar con el endpoint de la agenda (mismo formulario que la interfaz). */
@@ -608,6 +633,7 @@ const ESCENAS = {
       await t.ocultarCursor(false);
       await t.mover({ x: 1500, y: 620 }, { ms: 600 });
       for (const [sec, ms] of [['#problema', 1900], ['#como', 1700], ['#giros', 1900], ['#hazlo-tuyo', 2400], ['#donde', 2400]]) {
+        t.marca(sec);
         await t.deslizar(sec, 1100);
         await t.pausa(ms);
       }
@@ -638,7 +664,7 @@ const ESCENAS = {
   // Las marcas «⏱» que imprime son los anclajes de TOMAS.temas en remotion/src/tomas.ts.
   async '06t'() {
     await grabar('06t · Estilo', '06t-temas.mp4', async (t) => {
-      const marca = (n) => { if (t.rec?.t0) log(`    ⏱ ${n}: ${(Date.now() / 1000 - t.rec.t0).toFixed(2)} s`); };
+      const marca = t.marca;
       await t.ir('/o/hospital-valle-alto/estilo', { listo: '.estilo-preset', extra: 900 });
       await t.mover({ x: 1000, y: 620 }, { ms: 0 });
       await t.empezar();
@@ -710,6 +736,7 @@ const ESCENAS = {
       await t.page.waitForFunction(() => /Recargo de 10/.test(document.body.innerText), { timeout: 10000 }).catch(() => {});
       await t.pausa(1900);
       // Comparador de costos: lo que se lleva la terminal de tarjeta.
+      t.marca('hospital');
       await t.ir('/o/hospital-valle-alto/conectores/h/costos', { listo: 'input[name=monto]', extra: 300 });
       await t.pausa(500);
       await t.teclear('input[name=monto]', '850', { limpiar: true });
@@ -718,6 +745,7 @@ const ESCENAS = {
       await t.mover('#cx-costos tbody tr:nth-child(2) td.num');
       await t.pausa(2300);
       // Restaurante con las mesas llenas.
+      t.marca('restaurante');
       await t.ir('/o/la-frontera-cocina/mesas', { listo: '.mesa[data-id]', extra: 200 });
       await t.pausa(900);
       await t.mover('.mesa[data-id]:nth-of-type(4) .mesa-tablero').catch(() => {});
@@ -732,6 +760,7 @@ const ESCENAS = {
       await t.empezar();
       await t.pausa(900);
       await t.clic('.asis-portada .btn-grande', { despues: 600 });
+      t.marca('ini');
       await t.teclear('.asis-texto input', 'Climas y Plomería Cumbres', { ritmo: .6 });
       await t.clic('.asis-texto button', { despues: 700 });
       // Tras un «Sí» la viñeta se queda ~0.8 s (estallido «¡ZAS!»): esperamos a que cambie la pregunta.
@@ -753,6 +782,7 @@ const ESCENAS = {
       await opcion('2 a 10 personas');
       await opcion('Sí', 300); // rieles (conectores)
       await t.page.waitForSelector('.asis-plugin', { timeout: 15000 });
+      t.marca('plugins');
       await t.pausa(1400);
       await t.mover('.asis-plugin:nth-of-type(2)');
       await t.pausa(900);
@@ -761,10 +791,12 @@ const ESCENAS = {
       await t.pausa(900);
       await t.desplazar(9999, 1000);
       await t.pausa(400);
+      t.marca('crear');
       await t.clic('.asis-acceso button[type=submit]', { despues: 200 });
       await t.page.waitForSelector('#revelacion', { timeout: 15000 });
       await t.mover({ x: W - 120, y: H - 90 }, { ms: 700 });
       await t.page.waitForFunction(() => document.getElementById('revelacion')?.dataset.fase === '3', { timeout: 20000 });
+      t.marca('listo');
       await t.pausa(1600);
       await t.mover('#rev-clave', { dx: 170, dy: 34 }).catch(() => {});
       await t.pausa(2200);
@@ -782,6 +814,7 @@ const ESCENAS = {
       await t.page.waitForSelector('[data-nueva]');
       await t.pausa(1000);
       await t.clic('[data-nueva]', { despues: 500 });
+      t.marca('modal');
       await t.elegir('#ag-nueva-form select[name=cliente_id]', 'Valentina Castro Peña');
       await t.elegir('#ag-nueva-form select[name=servicio_id]', 'Consulta de pediatría');
       await t.elegir('#ag-nueva-form select[name=personal_id]', 'Dra. Mariana Ríos');
@@ -793,6 +826,7 @@ const ESCENAS = {
       await t.clic('#ag-nueva-form .ag-pie .btn-acento', { despues: 200 });
       await t.page.waitForFunction((d) => location.search.includes(d), { timeout: 10000 }, MANANA);
       await t.page.waitForSelector('#agenda-vivo [data-cita]');
+      t.marca('apartada');
       await t.pausa(1300);
       const id = await t.page.evaluate(() => [...document.querySelectorAll('#agenda-vivo [data-cita]')].find((b) => b.textContent.includes('Valentina'))?.dataset.cita);
       estado.citaHospital = id;
@@ -802,8 +836,10 @@ const ESCENAS = {
     });
   },
 
-  // 05 · El pago: composición con Mistique (izquierda) y la maqueta del celular (derecha).
-  async '05'() { await escenaPago({ archivo: '05-pago.mp4', variante: 'qr', hora: '10:00', cliente: 'Valentina Castro Peña', personal: 'Dra. Mariana Ríos', servicio: 'Consulta de pediatría', reusar: true }); },
+  // 05 · El pago, Mistique a pantalla completa: cita → cobro con QR → webhook firmado → «¡Pagado!» → comprobante → cita confirmada → bitácora.
+  // 05 sigue con la cita de Valentina de la escena 04; 05s deja el QR más tiempo en espera (para montar encima un celular real).
+  // 05b es la variante vieja con la maqueta del celular (telefono.html); ya no entra al video ni al orden por omisión.
+  async '05'() { await escenaPago({ archivo: '05-pago.mp4', variante: 'qr', hora: '10:00', cliente: 'Valentina Castro Peña', personal: 'Dra. Mariana Ríos', servicio: 'Consulta de pediatría', reusar: true, sinTelefono: true, esperaQr: 3600 }); },
   async '05b'() { await escenaPago({ archivo: '05b-pago-celular.mp4', variante: 'pn', hora: '12:00', cliente: 'Regina Fuentes Lara', personal: 'Dr. Esteban Lozano', servicio: 'Consulta de cardiología' }); },
   async '05s'() { await escenaPago({ archivo: '05-pago-sin-telefono.mp4', variante: 'qr', hora: '13:00', cliente: 'Diego Martínez León', personal: 'Dra. Paula Ibarra', servicio: 'Consulta de medicina general', sinTelefono: true }); },
 
@@ -823,7 +859,9 @@ const ESCENAS = {
       for (const n of [1, 3, 5, 6]) await t.clic(`#cg-tabla tbody tr:nth-child(${n}) .cg-sel`, { despues: 160 });
       await t.pausa(400);
       await t.clic('#cg-masivo-abrir', { despues: 500 });
-      await t.teclear('#cg-form-masivo input[name=telefono]', '55 1234 5678', { ritmo: .7 });
+      // Cada notificación va al celular registrado de su cliente (ya no hay «celular de prueba»).
+      await t.mover('#cg-m-lista li:nth-child(2)').catch(() => {});
+      await t.pausa(1300);
       await t.clic('#cg-m-enviar', { despues: 200 });
       await t.page.waitForFunction(() => document.getElementById('cg-m-enviar')?.classList.contains('oculto'), { timeout: 15000 });
       await t.pausa(900);
@@ -843,7 +881,9 @@ const ESCENAS = {
 
       // Restaurante: mesa → comanda → cuenta con QR → pago → mesa liberada → inventario.
       await t.page.evaluate(() => window.Transformacion.metamorfosis({ modo: 'cubre', dur: 650, origen: { x: .5, y: .45 } }));
+      t.marca('fin-escuela');
       await t.ir('/o/la-frontera-cocina/mesas?nuevo=1', { listo: '.mesa[data-id]' });
+      t.marca('restaurante');
       await t.pausa(1000);
       // Mesa libre: el plano abre un diálogo «¿Quién atiende?»; al elegir mesero se abre la comanda.
       await t.clic('.mesa[data-id]:nth-of-type(3) .mesa-tablero', { despues: 200 });
@@ -883,7 +923,7 @@ const ESCENAS = {
       await t.pausa(600);
       await t.mover('main table tbody tr:nth-child(4), main .tabla tbody tr:nth-child(4)').catch(() => {});
       await t.pausa(1800);
-    }, { preparar: prepararRestaurante });
+    }, { preparar: async (t) => { await registrarCelulares(t, 'colegio-aurora'); await prepararRestaurante(t); } });
   },
 
   // 07 · A domicilio: mapa, filtro, ruta del día, cobro CoDi en la puerta, el pin brinca al pagarse.
@@ -895,6 +935,7 @@ const ESCENAS = {
       await t.pausa(1500);
       await t.elegir('#mp-f-tecnico', 'Jorge');
       await t.pausa(1300);
+      t.marca('ruta');
       await t.clic('[data-tab="ruta"]', { despues: 400 });
       await t.elegir('#mp-r-tecnico', 'Jorge');
       await t.clic('[data-acc="trazar"]', { despues: 300 });
@@ -905,16 +946,18 @@ const ESCENAS = {
         return d.solicitudes.find((s) => s.estado === 'atendida' && !s.pagada && s.monto_c > 0 && /Jorge/.test(s.personal || ''))?.id
           ?? d.solicitudes.find((s) => s.estado === 'atendida' && !s.pagada && s.monto_c > 0)?.id;
       });
+      t.marca('puerta');
       await t.clic('[data-tab="lista"]', { despues: 300 });
       await t.clic(`#mp-lista [data-ir="${id}"]`, { despues: 1400 });
       await t.clic(`.leaflet-popup [data-acc="cobrar"][data-id="${id}"]`, { despues: 500 });
       await t.clic('#mp-cobro-form input[value=pn] + b', { despues: 300 });
-      await t.teclear('#mp-cobro-form input[name=telefono]', '81 1234 5678', { ritmo: .7 });
+      await t.teclear('#mp-cobro-form input[name=telefono]', '81 0000 0001', { ritmo: .7 });
       await t.clic('#mp-cobro-ok', { despues: 300 });
       await t.page.waitForFunction(() => !document.getElementById('mp-cobro').open, { timeout: 10000 });
       await t.mover({ x: 760, y: 700 }, { ms: 700 });
       await t.pausa(1800);
       const c = [...pey.cobros].reverse().find((x) => x.tipo === 'pn' && x.metadata?.org === 'servicios-tecnicos-norte');
+      t.marca('pagado');
       await pagarCobro(c.metadata.mistique_cobro);
       await t.pausa(3800);
     });
@@ -934,6 +977,7 @@ const ESCENAS = {
       await t.pausa(1300);
       await t.teclear('#cx-buscar', '', { limpiar: true });
       await t.clic('button.chip[data-cat="Facturación SAT"]', { despues: 1400 }).catch(() => {});
+      t.marca('clabe');
       await t.clic('a[href$="/conectores/h/clabe"]', { despues: 200 });
       await t.page.waitForSelector('input[name=clabe]');
       await t.pausa(600);
@@ -941,6 +985,7 @@ const ESCENAS = {
       await t.clic('form[data-api=clabe] button', { despues: 500 });
       await t.mover('#cx-clabe');
       await t.pausa(2000);
+      t.marca('rep');
       await t.ir('/o/servicios-tecnicos-norte/conectores/h/rep', { listo: 'main' });
       await t.pausa(700);
       await t.mover('a[download]').catch(() => {});
@@ -1009,7 +1054,7 @@ async function pagoPorNotificacion(t, { app, citaId, agenda, antes }) {
   if (!cobroId) throw new Error('No se creó el cobro por notificación');
   await t.pausa(1600); // el aviso «Notificación CoDi enviada» de la agenda
   const tel = await (await t.page.$('#tel')).contentFrame();
-  await tel.evaluate((m, k) => window.Telefono.configurar({ monto: m, concepto: k }), Number(c.monto ?? 0.01), c.concepto || 'Consulta');
+  await tel.evaluate((m, k) => window.Telefono.configurar({ monto: m, concepto: k }), Number(c.monto ?? 0), c.concepto || 'Consulta');
   await t.mover({ x: 1610, y: 990 }, { ms: 800 });
   await t.ocultarCursor(true);
   await tel.evaluate(() => window.Telefono.ir('aviso'));
@@ -1035,7 +1080,7 @@ async function pagoPorNotificacion(t, { app, citaId, agenda, antes }) {
 }
 
 // Escena 05 (y sus variantes): cita → cobro CoDi → celular autoriza → webhook firmado → reacción en vivo.
-async function escenaPago({ archivo, variante, hora, cliente, personal, servicio, reusar = false, sinTelefono = false }) {
+async function escenaPago({ archivo, variante, hora, cliente, personal, servicio, reusar = false, sinTelefono = false, esperaQr = 6500 }) {
   let citaId = reusar ? estado.citaHospital : null;
   await grabar(`05 · Pago (${archivo})`, archivo, async (t) => {
     const agenda = `/o/hospital-valle-alto/agenda?dia=${MANANA}`;
@@ -1043,7 +1088,7 @@ async function escenaPago({ archivo, variante, hora, cliente, personal, servicio
     if (sinTelefono) {
       await t.ir(agenda, { listo: `[data-cita="${citaId}"]`, extra: 500 });
     } else {
-      const q = new URLSearchParams({ app: agenda, variante, comercio: 'Hospital Valle Alto', concepto: servicio, monto: '0.01' });
+      const q = new URLSearchParams({ app: agenda, variante, comercio: 'Hospital Valle Alto', concepto: servicio });
       await t.ir(`/__video/escena05.html?${q}`, { listo: '#app' });
       await t.page.waitForFunction(() => document.getElementById('tel').contentWindow?.Telefono && document.getElementById('app').contentDocument?.querySelector('[data-cita]'), { timeout: 20000 });
       app = t.page.frames().find((f) => f.url().includes('/agenda'));
@@ -1059,7 +1104,7 @@ async function escenaPago({ archivo, variante, hora, cliente, personal, servicio
     await t.pausa(650);
     if (variante === 'pn') {
       await t.clic('#ag-cobro-form input[value=pn] + b', { frame: app, despues: 300 });
-      await t.teclear('#ag-cobro-form input[name=telefono]', '55 1234 5678', { frame: app, ritmo: .7 });
+      await t.teclear('#ag-cobro-form input[name=telefono]', '55 0000 0001', { frame: app, ritmo: .7 });
     } else {
       await t.clic('#ag-cobro-form input[value=qr] + b', { frame: app, despues: 300 });
     }
@@ -1074,15 +1119,16 @@ async function escenaPago({ archivo, variante, hora, cliente, personal, servicio
     }, { timeout: 15000 }, sinTelefono);
     app = sinTelefono ? t.page.mainFrame() : t.page.frames().find((f) => f.url().includes('/cobros/'));
     const cobroId = await app.$eval('#cobro', (c) => c.dataset.id);
+    t.marca('qr');
     const enPey = pey.cobros.find((x) => x.metadata?.mistique_cobro === cobroId);
     await t.pausa(1300);
     const tel = sinTelefono ? null : await (await t.page.$('#tel')).contentFrame();
     if (sinTelefono) {
       await t.mover({ x: 1180, y: 900 }, { ms: 700 });
-      await t.pausa(6500); // aquí va la toma real del celular
+      await t.pausa(esperaQr); // QR en espera (aquí cabe la toma real de un celular)
     } else if (variante === 'qr') {
       const svg = await app.$eval('#forma svg', (s) => s.outerHTML);
-      await tel.evaluate((s, m, c) => window.Telefono.configurar({ qr: s, monto: m, concepto: c }), svg, Number(enPey?.monto ?? 0.01), enPey?.concepto || 'Consulta');
+      await tel.evaluate((s, m, c) => window.Telefono.configurar({ qr: s, monto: m, concepto: c }), svg, Number(enPey?.monto ?? 0), enPey?.concepto || 'Consulta');
       await t.mover({ x: 1610, y: 990 }, { ms: 800 });
       await t.ocultarCursor(true);
       await tel.evaluate(() => window.Telefono.tocar('acceso-codi'));
@@ -1110,20 +1156,25 @@ async function escenaPago({ archivo, variante, hora, cliente, personal, servicio
       await t.pausa(250);
     }
     // pey avisa con el webhook firmado → Mistique marca pagado, emite comprobante y confirma la cita.
+    t.marca('webhook');
     await pagarCobro(cobroId);
     await app.waitForSelector('#cobro.es-pagado', { timeout: 15000 });
+    t.marca('pagado');
     await t.pausa(1200);
     await app.waitForFunction(() => /emitido/.test(document.getElementById('folio')?.textContent || ''), { timeout: 8000 }).catch(() => {});
+    t.marca('comprobante');
     await t.ocultarCursor(false);
     if (!sinTelefono) await t.mover({ x: 520, y: 620 }, { ms: 700 });
     else await t.mover('#folio', { dy: 26 });
     await t.pausa(2600);
     // Corte: la cita ya está confirmada y la bitácora muestra el webhook.
     await t.ir(agenda, { listo: `[data-cita="${citaId}"]` });
+    t.marca('cita-confirmada');
     await t.pausa(500);
     await t.clic(`#agenda-vivo [data-cita="${citaId}"]`, { despues: 300 });
     await t.pausa(1900);
     await t.ir('/o/hospital-valle-alto', { listo: '#bitacora' });
+    t.marca('bitacora');
     await t.mover('#bitacora li:nth-child(1)');
     await t.pausa(900);
     await t.mover('#bitacora li:nth-child(2)');
@@ -1141,9 +1192,9 @@ async function escenaPago({ archivo, variante, hora, cliente, personal, servicio
 }
 
 // ─── Principal ───
-const ORDEN = ['00', '01', '02', '03', '04', '05', '05b', '05s', '06', '06t', '07', '08', '09', '10', '11'];
+const ORDEN = ['00', '01', '02', '03', '04', '05', '05s', '06', '06t', '07', '08', '09', '10', '11'];
 const lista = pedidas.length ? pedidas : ORDEN;
-for (const e of lista) if (!ESCENAS[e]) { console.error(`Escena desconocida: ${e}. Opciones: ${ORDEN.join(' ')}`); process.exit(2); }
+for (const e of lista) if (!ESCENAS[e]) { console.error(`Escena desconocida: ${e}. Opciones: ${Object.keys(ESCENAS).sort().join(' ')}`); process.exit(2); }
 
 let perfil;
 try {

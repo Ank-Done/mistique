@@ -19,7 +19,7 @@ pub struct Config {
     pub assets_dir: PathBuf,
     /// `DESCARGAS_DIR`: binarios de escritorio que se ofrecen en `/descargas` (por defecto `<ASSETS_DIR>/descargas`).
     pub descargas_dir: PathBuf,
-    /// `MEDIOS_DIR`: video de la demo que se muestra en la portada (por defecto `<DATA_DIR>/medios`).
+    /// `MEDIOS_DIR`: video que se muestra en la portada (por defecto `<DATA_DIR>/medios`).
     pub medios_dir: PathBuf,
     /// `SESSION_SECRET`: llave HMAC de las cookies de sesión.
     pub session_secret: Vec<u8>,

@@ -37,7 +37,7 @@ export function opciones(argv = process.argv.slice(2)) {
 // Tomas que usa la edición (archivo en CLIPS → nombre en public/media).
 export const CLIPS = [
   '00-landing.mp4', '01-gancho.mp4', '02-problema.mp4', '03-crear.mp4', '04-hospital.mp4',
-  '05-pago.mp4', '05b-pago-celular.mp4', '06-escuela-restaurante.mp4', '06t-temas.mp4', '07-domicilio.mp4',
+  '05-pago.mp4', '06-escuela-restaurante.mp4', '06t-temas.mp4', '07-domicilio.mp4',
   '08-conectores.mp4', '09-impacto.mp4', '10-cierre.mp4', '11-descargas.mp4',
 ];
 
