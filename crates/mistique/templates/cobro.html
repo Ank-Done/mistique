@@ -2,7 +2,7 @@
 {% block titulo %}Cobro {{ c.concepto }}{% endblock %}
 {% block cabeza %}<link rel="stylesheet" href="/static/paginas/cobro.css?v={{ v }}">{% endblock %}
 {% block contenido %}
-<div class="rejilla-2 cb {% if c.estado == 'pagado' %}es-pagado{% endif %}" id="cobro" data-id="{{ c.id }}" data-estado="{{ c.estado }}">
+<div class="rejilla-2 cb {% if c.estado == 'pagado' %}es-pagado{% elif c.estado == 'vencido' %}es-vencido{% endif %}" id="cobro" data-id="{{ c.id }}" data-estado="{{ c.estado }}">
   <section class="tarjeta cb-panel cb-entra cobro-escena" aria-labelledby="monto-cobro">
     <span class="cb-trama" aria-hidden="true"></span>
     <p class="cb-prompt" aria-hidden="true"><span class="ps1">~/mistique</span> <span class="ps2">$</span> ./cobrar --canal=<b>{{ c.canal }}</b> --ref=<b>{{ c.num_ref }}</b></p>
@@ -31,6 +31,11 @@
     {% endif %}
     <div class="cobro-estado" aria-live="polite">
       {% if c.estado == "pendiente" %}<span class="pulso">Esperando el pago… pey nos avisará al instante</span>{% endif %}
+      <div class="vencido-aviso" id="vencido">
+        <strong><span aria-hidden="true">⌛</span> Venció sin pago</strong>
+        <p>La vigencia de este cobro terminó y pey no registró ningún pago. {{ {"qr": "Este código QR ya no debe usarse.", "pn": "La notificación enviada al celular ya no puede autorizarse."}[c.canal] or "" }}</p>
+        <a class="btn btn-acento btn-comic" href="/o/{{ org.id }}/caja?canal={{ c.canal }}&amp;monto_c={{ c.monto_c }}&amp;concepto={{ c.concepto|urlencode }}">⌁ Cobrar de nuevo</a>
+      </div>
       <div class="pagado-sello">
         <div class="sello" id="sello"><svg class="sello-check" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="23"/><path d="M15 27l8 8 15-17"/></svg><span>¡PAGADO!</span></div>
         <div class="recibo" role="group" aria-label="Comprobante del pago">
@@ -73,10 +78,11 @@
     </tbody></table>
     {% endif %}
     <div class="fila mt">
-      {% if c.canal == "qr" and c.estado != "error" %}<a class="btn btn-acento btn-comic" href="/pantalla/{{ c.id }}" target="_blank">🖥 Mostrar al cliente</a>{% endif %}
-      {% if c.estado == "pendiente" %}<button class="btn btn-comic" id="consultar" type="button">↻ Consultar a pey ahora</button>{% endif %}
+      {% if c.canal == "qr" and c.estado in ["pendiente", "pagado"] %}<a class="btn btn-acento btn-comic" href="/pantalla/{{ c.id }}" target="_blank">🖥 Mostrar al cliente</a>{% endif %}
+      {% if c.estado in ["pendiente", "vencido"] %}<button class="btn btn-comic" id="consultar" type="button">↻ Consultar a pey ahora</button>{% endif %}
       <a class="btn btn-comic" href="/o/{{ org.id }}/caja">Nuevo cobro</a>
     </div>
+    {% if c.estado == "vencido" %}<p class="tenue mt detalle-nota">Este cobro venció sin pago. Si pey llega a reportar un pago tardío, se registra igual y el cobro pasa a pagado.</p>{% endif %}
     <p class="tenue mt detalle-nota">Mistique se entera del pago por el webhook firmado de pey (Standard Webhooks, HMAC-SHA256) y, como respaldo, consulta la API cada pocos segundos. Al confirmarse, ejecuta la reacción del giro y emite el comprobante.</p>
   </section>
 </div>
@@ -99,18 +105,29 @@
   };
   // Pago confirmado: el QR se cubre de escamas, se transforma en el sello PAGADO y de él nace el comprobante.
   let marcando = false;
+  // Vigencia agotada sin pago: el QR deja de mostrarse y se ofrece cobrar de nuevo.
+  const vencer = () => {
+    if (marcando || box.classList.contains('es-vencido') || box.classList.contains('es-pagado')) return;
+    const chip = document.getElementById('chip'); chip.textContent = 'vencido'; chip.className = 'chip chip-vencido muta';
+    T.transicion(() => { box.classList.add('es-vencido'); });
+    setTimeout(refrescarDetalle, 700);
+  };
   const marcar = async (r) => {
+    if (r.estado === 'vencido') return vencer();
     if (r.estado !== 'pagado' || marcando || box.classList.contains('es-pagado')) return;
     marcando = true;
+    // Un pago tardío sobre un cobro vencido también cuenta.
+    const eraVencido = box.classList.contains('es-vencido');
     const chip = document.getElementById('chip'); chip.textContent = 'pagado'; chip.className = 'chip chip-pagado muta';
     if (r.folio) document.getElementById('folio').innerHTML = `Comprobante <a target="_blank" href="/o/${Mistique.org}/facturas/${r.folio}.pdf">${r.folio}</a> emitido`;
-    if (forma) {
+    if (forma && !eraVencido) {
       forma.style.viewTransitionName = 'forma-cobro';
       await T.escamas(forma, { modo: 'cubre', dur: 650, r: 10, paleta: ['#4D7CFF', '#D4163C', '#2EDB8F'], cubierta: '#2EDB8F' });
     }
     await T.transicion(() => {
       if (forma) forma.style.viewTransitionName = '';
       sello.style.viewTransitionName = 'forma-cobro';
+      box.classList.remove('es-vencido');
       box.classList.add('es-pagado');
     });
     sello.style.viewTransitionName = '';
@@ -123,7 +140,7 @@
     if (e.target.id !== 'consultar') return;
     e.target.disabled = true; e.target.classList.add('cargando');
     const r = await Mistique.post(`/o/${Mistique.org}/cobros/${id}/conciliar`);
-    Mistique.aviso(r.ok ? (r.nuevos ? 'Pago encontrado en pey' : 'pey aún no reporta el pago') : r.error, r.ok ? 'info' : 'error');
+    Mistique.aviso(r.ok ? (r.nuevos ? 'Pago encontrado en pey' : r.vencido ? 'El cobro venció sin pago: pey no reporta ninguno' : 'pey aún no reporta el pago') : r.error, r.ok ? 'info' : 'error');
     e.target.disabled = false; e.target.classList.remove('cargando'); revisar();
   });
   document.getElementById('copiar')?.addEventListener('click', () => navigator.clipboard.writeText({{ c.link_url|tojson }}).then(() => Mistique.aviso('Enlace copiado')));

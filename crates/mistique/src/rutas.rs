@@ -286,8 +286,8 @@ pub async fn cobro_conciliar(
         let f = cuerpo.map(|j| j.0).unwrap_or_default();
         return Ok(web::json_ok(crate::spei::confirmar(&st, &c, &f).await));
     }
-    match cobros::conciliar_cobro(&st, &c).await {
-        Ok(n) => Ok(web::json_ok(json!({ "ok": true, "nuevos": n }))),
+    match cobros::conciliar_y_vencer(&st, &c).await {
+        Ok((n, vencido)) => Ok(web::json_ok(json!({ "ok": true, "nuevos": n, "vencido": vencido || (n == 0 && c.estado == "vencido") }))),
         Err(e) => Ok(web::json_ok(json!({ "ok": false, "error": e.to_string() }))),
     }
 }

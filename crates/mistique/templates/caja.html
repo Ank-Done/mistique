@@ -85,7 +85,21 @@ document.querySelectorAll('[data-monto]').forEach(b => b.addEventListener('click
   [m, c].forEach((x) => { x.classList.remove('relleno'); void x.offsetWidth; x.classList.add('relleno'); });
 }));
 f.addEventListener('submit', () => { const b = f.querySelector('[type=submit]'); b.disabled = true; b.classList.add('cargando'); });
+// «Cobrar de nuevo» desde un cobro vencido: llega con canal, monto y concepto para repetirlo.
+(() => {
+  const q = new URLSearchParams(location.search), monto = Number(q.get('monto_c'));
+  const canal = f.querySelector(`[name=canal][value="${CSS.escape(q.get('canal') || '')}"]`);
+  if (canal) { canal.checked = true; ponerCanal(); }
+  if (monto > 0) document.getElementById('monto').value = (monto / 100).toFixed(2);
+  if (q.get('concepto')) document.getElementById('concepto').value = q.get('concepto').slice(0, 80);
+})();
 document.addEventListener('mistique:evento', (e) => {
+  // Cobro vencido sin pago: su fila cambia de estado.
+  if (e.detail.tipo === 'cobro' && (e.detail.mensaje || '').startsWith('⌛')) {
+    const chip = document.querySelector(`tr[data-cobro="${e.detail.cobro_id}"] .chip`);
+    if (chip && !chip.classList.contains('chip-pagado')) { chip.textContent = 'vencido'; chip.className = 'chip chip-vencido muta'; }
+    return;
+  }
   if (e.detail.tipo !== 'pago') return;
   const fila = document.querySelector(`tr[data-cobro="${e.detail.cobro_id}"]`);
   const chip = fila?.querySelector('.chip');

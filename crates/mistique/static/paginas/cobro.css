@@ -154,6 +154,16 @@ form[data-canal="pn"] .solo-pn, form[data-canal="qr"] .solo-qr { display: flex; 
 .enlace-caja { display: block; margin: 0 0 12px; padding: 9px 12px; border: 2px dashed var(--borde-campo); border-radius: 10px; font-family: var(--mono); font-size: .86rem; overflow-wrap: anywhere; background: var(--fondo-2); }
 .cb .forma-pendiente .cobro-qr { width: 200px; max-width: 100%; border: 3px solid var(--cb-tinta); box-shadow: 5px 5px 0 var(--cb-tinta); }
 
+/* ── Vencido sin pago: el QR se retira y se ofrece cobrar de nuevo ──────── */
+.vencido-aviso { display: none; }
+.es-vencido .vencido-aviso { display: grid; justify-items: center; gap: 10px; max-width: 420px; margin: 18px auto 0; padding: 20px; text-align: center;
+  border: 2px dashed color-mix(in srgb, var(--mal) 60%, var(--cb-tinta)); border-radius: 14px; background: color-mix(in srgb, var(--mal) 9%, var(--panel));
+  animation: cb-entra .6s var(--ease-sale) both; }
+.vencido-aviso strong { font-family: var(--display); font-size: 1.45rem; line-height: 1.1; color: var(--mal); }
+.vencido-aviso p { margin: 0; color: var(--tenue); }
+.es-vencido .qr-escena, .es-vencido .cobro-instr, .es-vencido .forma-pendiente, .es-vencido .pulso { display: none; }
+.es-vencido .monto-grande { opacity: .55; }
+
 /* ── ¡PAGADO!: estallido de cómic, check trazado y confeti ──────────────── */
 .cb .pagado-sello { position: relative; }
 .es-pagado .qr-escena, .es-pagado .cobro-instr { display: none; }
@@ -240,6 +250,11 @@ body.pantalla-completa .barra { display: none; }
 .kiosco.es-pagado .kiosco-rejilla { grid-template-columns: minmax(0, 1fr); text-align: center; }
 .kiosco.es-pagado .kiosco-qr, .kiosco.es-pagado .pasos, .kiosco.es-pagado .cb-prompt { display: none; }
 .kiosco.es-pagado .monto-grande { margin-bottom: 8px; }
+.kiosco.es-vencido .kiosco-rejilla { grid-template-columns: minmax(0, 1fr); text-align: center; }
+.kiosco.es-vencido .kiosco-qr, .kiosco.es-vencido .pasos, .kiosco.es-vencido .cb-prompt { display: none; }
+.kiosco.es-vencido .vencido-aviso { max-width: 560px; }
+.kiosco .vencido-aviso strong { font-size: clamp(1.6rem, 3.4vw, 2.4rem); }
+.kiosco .vencido-aviso p { font-size: 1.1rem; }
 .kiosco-gracias { margin: 0; font-size: .9rem; text-align: right; }
 
 /* ── /pagado: regreso público del enlace de pago ────────────────────────── */

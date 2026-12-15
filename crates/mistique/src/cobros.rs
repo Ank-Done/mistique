@@ -450,7 +450,67 @@ fn pagos_de_link(pey_id: &str, transacciones: Vec<Value>) -> Vec<PagoRecibido> {
         .collect()
 }
 
-/// Tarea de fondo: concilia cobros pendientes de las últimas 24 h. Más frecuente para los recientes.
+/// Margen tras la vigencia del cobro antes de darlo por vencido: un pago autorizado en el último
+/// segundo todavía puede estar en camino a pey.
+const GRACIA_VENCE_SEG: i64 = 60;
+
+/// ¿Ya terminó la vigencia del cobro (más la gracia)? Sólo aplica a cobros CoDi pendientes creados
+/// en pey con vigencia (`expira_seg > 0`, QR o notificación): un cobro sin vigencia sigue pendiente.
+/// `creado` y `ahora` son hora local de CDMX (`util::ahora_iso`); pey recibe mínimo 360 s (ver `crear`).
+pub fn vigencia_agotada(c: &Cobro, ahora: &str) -> bool {
+    if c.estado != "pendiente" || c.expira_seg <= 0 || c.metodo != "codi" || c.pey_id.is_empty() || !matches!(c.canal.as_str(), "qr" | "pn") {
+        return false;
+    }
+    const F: &str = "%Y-%m-%d %H:%M:%S";
+    match (chrono::NaiveDateTime::parse_from_str(&c.creado, F), chrono::NaiveDateTime::parse_from_str(ahora, F)) {
+        (Ok(creado), Ok(ahora)) => ahora >= creado + chrono::Duration::seconds(c.expira_seg.max(360) + GRACIA_VENCE_SEG),
+        _ => false,
+    }
+}
+
+/// Cierra como `vencido` un cobro que sigue pendiente. Devuelve `false` si ya no lo estaba (p. ej.
+/// el webhook del pago llegó entre tanto). Publica el evento en vivo del cobro.
+async fn marcar_vencido(st: &AppState, c: &Cobro) -> anyhow::Result<bool> {
+    let cambio = sqlx::query("UPDATE cobros SET estado = 'vencido' WHERE id = ? AND estado = 'pendiente'").bind(&c.id).execute(&st.db).await?.rows_affected() == 1;
+    if cambio {
+        let monto = if c.monto_c > 0 { pesos(c.monto_c) } else { "monto libre".to_string() };
+        st.bitacora(&c.org_id, "cobro", &format!("⌛ Cobro CoDi vencido sin pago: {monto} · {}", c.concepto), Some(&c.id), None).await;
+    }
+    Ok(cambio)
+}
+
+/// Concilia el cobro con pey y, si su vigencia ya terminó y pey respondió sin ningún pago, lo cierra
+/// como `vencido`. Si pey no responde (error o sin llave) el cobro queda pendiente y se reintenta.
+/// pey no informa si quien paga rechazó el cobro: sólo se sabe que venció sin pago. Un pago tardío
+/// se registra igual (`registrar_pago` lo pasa a `pagado`). Devuelve `(pagos nuevos, venció)`.
+pub async fn conciliar_y_vencer(st: &AppState, c: &Cobro) -> anyhow::Result<(usize, bool)> {
+    let nuevos = conciliar_cobro(st, c).await?;
+    let vencio = nuevos == 0 && vigencia_agotada(c, &util::ahora_iso()) && marcar_vencido(st, c).await?;
+    Ok((nuevos, vencio))
+}
+
+/// Cobros que toca conciliar en esta vuelta. Recientes (< 20 min): cada vuelta. `completa`: los de
+/// las últimas 24 h más un lote acotado de cobros con vigencia que quedaron pendientes desde antes
+/// (fuera de esa ventana), para cerrarlos como vencidos.
+async fn por_conciliar(st: &AppState, completa: bool) -> Vec<Cobro> {
+    let ahora = util::ahora_iso();
+    let q = if completa {
+        "SELECT * FROM cobros WHERE estado = 'pendiente' AND creado >= datetime(?, '-1 day') ORDER BY creado DESC LIMIT 40"
+    } else {
+        "SELECT * FROM cobros WHERE estado = 'pendiente' AND creado >= datetime(?, '-20 minutes') ORDER BY creado DESC LIMIT 15"
+    };
+    let mut cobros = sqlx::query_as::<_, Cobro>(q).bind(&ahora).fetch_all(&st.db).await.unwrap_or_default();
+    if completa {
+        // Orden aleatorio: si pey falla con algunos, no bloquean al resto en las vueltas siguientes.
+        let rezago = "SELECT * FROM cobros WHERE estado = 'pendiente' AND expira_seg > 0 AND metodo = 'codi' AND pey_id != ''
+             AND creado < datetime(?, '-1 day') ORDER BY RANDOM() LIMIT 10";
+        cobros.extend(sqlx::query_as::<_, Cobro>(rezago).bind(&ahora).fetch_all(&st.db).await.unwrap_or_default());
+    }
+    cobros
+}
+
+/// Tarea de fondo: concilia cobros pendientes (más frecuente para los recientes) y cierra como
+/// `vencido` los que agotaron su vigencia sin pago.
 pub async fn conciliador(st: AppState) {
     let mut vuelta: u64 = 0;
     loop {
@@ -459,15 +519,9 @@ pub async fn conciliador(st: AppState) {
         if !st.pey.configurado() {
             continue;
         }
-        // Recientes (< 20 min): cada vuelta. Hasta 24 h: cada ~2 min.
-        let q = if vuelta.is_multiple_of(15) {
-            "SELECT * FROM cobros WHERE estado = 'pendiente' AND creado >= datetime(?, '-1 day') ORDER BY creado DESC LIMIT 40"
-        } else {
-            "SELECT * FROM cobros WHERE estado = 'pendiente' AND creado >= datetime(?, '-20 minutes') ORDER BY creado DESC LIMIT 15"
-        };
-        let pendientes = sqlx::query_as::<_, Cobro>(q).bind(util::ahora_iso()).fetch_all(&st.db).await.unwrap_or_default();
-        for c in pendientes {
-            if let Err(e) = conciliar_cobro(&st, &c).await {
+        // Recientes: cada vuelta. Hasta 24 h y rezago: cada ~2 min.
+        for c in por_conciliar(&st, vuelta.is_multiple_of(15)).await {
+            if let Err(e) = conciliar_y_vencer(&st, &c).await {
                 tracing::debug!("conciliación {}: {e:#}", c.id);
             }
         }
@@ -519,5 +573,132 @@ mod tests {
         assert!(e.to_string().contains("llave de pey"), "{e}");
         let cobrado: i64 = sqlx::query_scalar("SELECT monto_cobrado_c FROM cobros ORDER BY creado DESC LIMIT 1").fetch_one(&st.db).await.unwrap();
         assert_eq!(cobrado, 25000, "se cobra el monto real");
+    }
+
+    /// pey local: responde `{"items": []}` (sin pagos) o lo que se indique a cualquier consulta.
+    async fn pey_local(respuesta: Value) -> String {
+        let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", l.local_addr().unwrap());
+        let app = axum::Router::new().fallback(move || {
+            let r = respuesta.clone();
+            async move { axum::Json(r) }
+        });
+        tokio::spawn(async move { axum::serve(l, app).await.unwrap() });
+        base
+    }
+
+    async fn estado_con_pey(base: &str) -> AppState {
+        let mut cfg = crate::pruebas::config();
+        cfg.pey_api_key = "llave-local".into();
+        cfg.pey_base_url = base.to_string();
+        crate::pruebas::estado_con(cfg).await
+    }
+
+    /// Inserta un cobro QR pendiente creado hace `hace_seg` segundos (hora CDMX, como `crear`).
+    async fn cobro_qr(st: &AppState, id: &str, expira_seg: i64, hace_seg: i64) -> Cobro {
+        let creado = util::unix_a_iso(chrono::Utc::now().timestamp() - hace_seg);
+        sqlx::query("INSERT INTO cobros (id, org_id, canal, monto_c, monto_cobrado_c, concepto, pey_id, origen_tipo, expira_seg, creado) VALUES (?, 'la-frontera-cocina', 'qr', 25000, 25000, 'Mesa 4', ?, 'caja', ?, ?)")
+            .bind(id).bind(format!("IDC-{id}")).bind(expira_seg).bind(creado)
+            .execute(&st.db).await.unwrap();
+        obtener(st, id).await.unwrap().unwrap()
+    }
+
+    async fn estado_de(st: &AppState, id: &str) -> String {
+        sqlx::query_scalar("SELECT estado FROM cobros WHERE id = ?").bind(id).fetch_one(&st.db).await.unwrap()
+    }
+
+    #[tokio::test]
+    async fn cobro_con_vigencia_agotada_y_sin_pago_vence() {
+        let st = estado_con_pey(&pey_local(json!({ "items": [] })).await).await;
+        let mut eventos = st.eventos.subscribe();
+        // Vigencia de 600 s: a los 700 s ya pasó (600 + 60 de gracia); a los 500 s, no.
+        let vencible = cobro_qr(&st, "V1", 600, 700).await;
+        let vigente = cobro_qr(&st, "V2", 600, 500).await;
+        // Vigencia menor al mínimo de pey: cuenta como 360 s (lo que se envía en `crear`).
+        let minimo = cobro_qr(&st, "V3", 60, 300).await;
+        // Sin vigencia: nunca vence.
+        let eterno = cobro_qr(&st, "V4", 0, 400_000).await;
+        assert_eq!(conciliar_y_vencer(&st, &vencible).await.unwrap(), (0, true));
+        for c in [&vigente, &minimo, &eterno] {
+            assert_eq!(conciliar_y_vencer(&st, c).await.unwrap(), (0, false), "{}", c.id);
+            assert_eq!(estado_de(&st, &c.id).await, "pendiente", "{}", c.id);
+        }
+        assert_eq!(estado_de(&st, "V1").await, "vencido");
+        // Bitácora y evento en vivo ligado al cobro (la pantalla del cobro se actualiza sola).
+        let ev = eventos.try_recv().expect("evento");
+        assert_eq!((ev.tipo.as_str(), ev.cobro_id.as_deref()), ("cobro", Some("V1")));
+        assert!(ev.mensaje.starts_with("⌛ Cobro CoDi vencido sin pago: $250.00 · Mesa 4"), "{}", ev.mensaje);
+        let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM bitacora WHERE mensaje LIKE '⌛ Cobro CoDi vencido%'").fetch_one(&st.db).await.unwrap();
+        assert_eq!(n, 1);
+        // Ya vencido: no se repite el aviso.
+        let v1 = obtener(&st, "V1").await.unwrap().unwrap();
+        assert_eq!(conciliar_y_vencer(&st, &v1).await.unwrap(), (0, false));
+        assert!(eventos.try_recv().is_err());
+    }
+
+    #[tokio::test]
+    async fn el_barrido_incluye_cobros_viejos_con_vigencia() {
+        let st = estado_con_pey(&pey_local(json!({ "items": [] })).await).await;
+        cobro_qr(&st, "R1", 600, 3 * 86_400).await; // fuera de la ventana de 24 h
+        cobro_qr(&st, "R2", 0, 3 * 86_400).await; // sin vigencia: no entra al rezago
+        cobro_qr(&st, "R3", 600, 120).await; // reciente y vigente
+        let ids = |v: Vec<Cobro>| v.into_iter().map(|c| c.id).collect::<Vec<_>>();
+        assert_eq!(ids(por_conciliar(&st, false).await), ["R3"]);
+        let completa = ids(por_conciliar(&st, true).await);
+        assert!(completa.contains(&"R1".to_string()) && completa.contains(&"R3".to_string()) && !completa.contains(&"R2".to_string()), "{completa:?}");
+        for c in por_conciliar(&st, true).await {
+            conciliar_y_vencer(&st, &c).await.unwrap();
+        }
+        assert_eq!((estado_de(&st, "R1").await, estado_de(&st, "R2").await, estado_de(&st, "R3").await), ("vencido".to_string(), "pendiente".to_string(), "pendiente".to_string()));
+    }
+
+    #[tokio::test]
+    async fn sin_respuesta_de_pey_el_cobro_no_vence() {
+        // Sin llave de pey.
+        let st = crate::pruebas::estado().await;
+        let c = cobro_qr(&st, "S1", 600, 7200).await;
+        assert!(conciliar_y_vencer(&st, &c).await.is_err());
+        assert_eq!(estado_de(&st, "S1").await, "pendiente");
+        // Con llave, pero pey inalcanzable.
+        let st = estado_con_pey("http://127.0.0.1:9").await;
+        let c = cobro_qr(&st, "S2", 600, 7200).await;
+        assert!(conciliar_y_vencer(&st, &c).await.is_err());
+        assert_eq!(estado_de(&st, "S2").await, "pendiente");
+        // pey responde con error (p. ej. límite de llamadas): tampoco.
+        let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", l.local_addr().unwrap());
+        let app = axum::Router::new().fallback(|| async { (axum::http::StatusCode::TOO_MANY_REQUESTS, axum::Json(json!({ "error": { "type": "CALL_LIMIT_REACHED", "message": "x" } }))) });
+        tokio::spawn(async move { axum::serve(l, app).await.unwrap() });
+        let st = estado_con_pey(&base).await;
+        let c = cobro_qr(&st, "S3", 600, 7200).await;
+        assert!(conciliar_y_vencer(&st, &c).await.is_err());
+        assert_eq!(estado_de(&st, "S3").await, "pendiente");
+    }
+
+    #[tokio::test]
+    async fn pago_encontrado_al_vencer_gana() {
+        // La vigencia ya pasó, pero pey sí reporta el pago: queda pagado, no vencido.
+        let pago = json!({ "items": [{ "id": "TP1", "status": "PAID", "amount": 250.0, "datePaid": 1_790_000_000 }] });
+        let st = estado_con_pey(&pey_local(pago).await).await;
+        let c = cobro_qr(&st, "P1", 600, 7200).await;
+        assert_eq!(conciliar_y_vencer(&st, &c).await.unwrap(), (1, false));
+        assert_eq!(estado_de(&st, "P1").await, "pagado");
+    }
+
+    #[tokio::test]
+    async fn pago_tardio_sobre_cobro_vencido_lo_marca_pagado_y_reacciona() {
+        let st = crate::pruebas::estado().await;
+        sqlx::query("INSERT INTO cobros (id, org_id, canal, monto_c, monto_cobrado_c, concepto, pey_id, origen_tipo, origen_id, expira_seg, estado, creado) VALUES ('CV', 'hospital-valle-alto', 'qr', 85000, 85000, 'Consulta', 'IDCV', 'cita', 1, 600, 'vencido', '2026-12-10 10:00:00')")
+            .execute(&st.db).await.unwrap();
+        sqlx::query("UPDATE citas SET estado = 'por_pagar' WHERE id = 1").execute(&st.db).await.unwrap();
+        let p = PagoRecibido { pey_id: "IDCV".into(), transaction_id: "TV1".into(), monto_c: 85000, pagado_unix: Some(1_790_000_000), canal: "qr", raw: Value::Null };
+        assert!(registrar_pago(&st, p, "webhook").await.unwrap());
+        let c = obtener(&st, "CV").await.unwrap().unwrap();
+        assert_eq!(c.estado, "pagado");
+        assert!(c.pagado_en.is_some());
+        let cita: String = sqlx::query_scalar("SELECT estado FROM citas WHERE id = 1").fetch_one(&st.db).await.unwrap();
+        assert_eq!(cita, "confirmada", "la reacción del giro corre igual");
+        let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM facturas WHERE cobro_id = 'CV'").fetch_one(&st.db).await.unwrap();
+        assert_eq!(n, 1, "y se emite el comprobante");
     }
 }

@@ -146,7 +146,7 @@
           </td>
           <td class="cg-c-codi">{% if f.cobro_id %}<a class="chip chip-{{ f.cobro_estado or 'pendiente' }}" href="/o/{{ org.id }}/cobros/{{ f.cobro_id }}" title="Ver el cobro CoDi">
               {% if f.cobro_canal == 'pn' %}📲 Notificación{% elif f.cobro_canal == 'link' %}🔗 Enlace{% else %}▦ QR{% endif %}
-              · {% if f.cobro_estado == 'pagado' %}pagado{% elif f.cobro_estado == 'error' %}error{% elif f.cobro_estado == 'expirado' %}expirado{% else %}esperando{% endif %}
+              · {% if f.cobro_estado == 'pagado' %}pagado{% elif f.cobro_estado == 'error' %}error{% elif f.cobro_estado == 'vencido' %}vencido{% else %}esperando{% endif %}
             </a>{% else %}<span class="tenue" aria-hidden="true">—</span>{% endif %}</td>
           <td class="num cg-c-accion">{% if f.estado == 'pendiente' %}<button type="button" class="btn btn-chico btn-acento" data-cobrar aria-label="Cobrar a {{ f.cliente }}">⌁ Cobrar</button>{% endif %}</td>
         </tr>

@@ -3,7 +3,7 @@
 {% block clase_body %}pantalla-completa silencio{% endblock %}
 {% block cabeza %}<link rel="stylesheet" href="/static/paginas/cobro.css?v={{ v }}">{% endblock %}
 {% block contenido %}
-<div class="kiosco cb {% if c.estado == 'pagado' %}es-pagado{% endif %}" id="kiosco" data-id="{{ c.id }}" data-estado="{{ c.estado }}">
+<div class="kiosco cb {% if c.estado == 'pagado' %}es-pagado{% elif c.estado == 'vencido' %}es-vencido{% endif %}" id="kiosco" data-id="{{ c.id }}" data-estado="{{ c.estado }}">
   <div class="kiosco-barra">
     <div class="kiosco-marca"><span aria-hidden="true" style="display: contents">{% with mq = "-k" %}{% include "_marca.svg" %}{% endwith %}</span><span>{{ org.nombre }}</span></div>
     <div class="kb-der" aria-hidden="true"><span><i class="kb-punto"></i>CoDi · pey</span><span class="kb-mod">sin comisión</span><span class="kb-mod" data-reloj></span></div>
@@ -25,6 +25,7 @@
       </div>
       <ol class="pasos"><li style="--i: 0"><b>1</b> Abre la app de tu banco</li><li style="--i: 1"><b>2</b> Elige CoDi / Cobro QR</li><li style="--i: 2"><b>3</b> Escanea y autoriza</li></ol>
       <p class="pulso">Esperando tu pago…</p>
+      <div class="vencido-aviso" aria-live="polite"><strong><span aria-hidden="true">⌛</span> Este código ya venció</strong><p>No se recibió ningún pago. Pide en caja un cobro nuevo.</p></div>
       {% if spei %}{% include "_pago_spei.html" %}{% endif %}
     </div>
     <div class="kiosco-qr">
@@ -43,17 +44,23 @@
   const T = window.Transformacion;
   const k = document.getElementById('kiosco'), id = k.dataset.id;
   const forma = document.getElementById('forma'), sello = document.getElementById('sello');
-  if (k.dataset.estado !== 'pagado') T.escamas(forma, { modo: 'revela', dur: 1400, r: 14, cubierta: '#04050A' });
+  if (k.dataset.estado === 'pendiente') T.escamas(forma, { modo: 'revela', dur: 1400, r: 14, cubierta: '#04050A' });
   let marcando = false;
   const pagado = async () => {
     if (marcando || k.classList.contains('es-pagado')) return;
     marcando = true;
-    forma.style.viewTransitionName = 'forma-cobro';
-    await T.escamas(forma, { modo: 'cubre', dur: 800, r: 14, paleta: ['#4D7CFF', '#D4163C', '#2EDB8F'], cubierta: '#2EDB8F' });
-    await T.transicion(() => { forma.style.viewTransitionName = ''; sello.style.viewTransitionName = 'forma-cobro'; k.classList.add('es-pagado'); });
+    if (!k.classList.contains('es-vencido')) {
+      forma.style.viewTransitionName = 'forma-cobro';
+      await T.escamas(forma, { modo: 'cubre', dur: 800, r: 14, paleta: ['#4D7CFF', '#D4163C', '#2EDB8F'], cubierta: '#2EDB8F' });
+    }
+    await T.transicion(() => { forma.style.viewTransitionName = ''; sello.style.viewTransitionName = 'forma-cobro'; k.classList.remove('es-vencido'); k.classList.add('es-pagado'); });
     sello.style.viewTransitionName = '';
   };
-  const revisar = () => fetch(`/o/${Mistique.org}/cobros/${id}/estado`).then(r => r.json()).then(r => { if (r.estado === 'pagado') pagado(); }).catch(() => {});
+  const revisar = () => fetch(`/o/${Mistique.org}/cobros/${id}/estado`).then(r => r.json()).then(r => {
+    if (r.estado === 'pagado') pagado();
+    // Vigencia agotada sin pago: el QR deja de mostrarse.
+    else if (r.estado === 'vencido' && !marcando && !k.classList.contains('es-vencido')) T.transicion(() => { k.classList.add('es-vencido'); });
+  }).catch(() => {});
   document.addEventListener('mistique:evento', (e) => { if (e.detail.cobro_id === id) revisar(); });
   setInterval(revisar, 4000);
 })();

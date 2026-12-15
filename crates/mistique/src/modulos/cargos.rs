@@ -830,6 +830,35 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn cobro_vencido_no_se_reutiliza() {
+        let st = crate::pruebas::estado().await;
+        let org = "colegio-aurora";
+        let (id, monto): (i64, i64) = sqlx::query_as("SELECT id, monto_c + recargo_c FROM cargos WHERE org_id = ? ORDER BY id LIMIT 1").bind(org).fetch_one(&st.db).await.unwrap();
+        sqlx::query("INSERT INTO cobros (id, org_id, canal, monto_c, monto_cobrado_c, concepto, pey_id, origen_tipo, origen_id, expira_seg, estado, creado) VALUES ('CV', ?, 'qr', ?, 1, 'x', 'IDCV', 'cargo', ?, 600, 'vencido', '2026-12-10 10:00:00')")
+            .bind(org)
+            .bind(monto)
+            .bind(id)
+            .execute(&st.db)
+            .await
+            .unwrap();
+        sqlx::query("UPDATE cargos SET cobro_id = 'CV' WHERE id = ?").bind(id).execute(&st.db).await.unwrap();
+        // La lista de cargos lo muestra como vencido (no como «esperando»).
+        let periodo: String = sqlx::query_scalar("SELECT periodo FROM cargos WHERE id = ?").bind(id).fetch_one(&st.db).await.unwrap();
+        let (_, html, _) = pedir(&st, "GET", &format!("/o/{org}/cargos?periodo={periodo}"), "", String::new()).await;
+        assert!(html.contains("/cobros/CV") && html.contains("· vencido"), "la lista marca el cobro vencido");
+        // No devuelve el cobro vencido: intenta crear uno nuevo (sin llave de pey, error claro) y el cargo sigue cobrable.
+        let (_, txt, _) = pedir(&st, "POST", &format!("/o/{org}/cargos/{id}/cobro"), "application/json", r#"{"canal":"qr"}"#.into()).await;
+        let v: serde_json::Value = serde_json::from_str(&txt).unwrap();
+        assert_ne!(v["existente"], true, "{v}");
+        assert_ne!(v["url"], format!("/o/{org}/cobros/CV"), "{v}");
+        assert!(v["error"].as_str().unwrap().contains("llave de pey"), "{v}");
+        let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM cobros WHERE origen_tipo = 'cargo' AND origen_id = ?").bind(id).fetch_one(&st.db).await.unwrap();
+        assert_eq!(n, 2, "se intentó un cobro nuevo");
+        let estado: String = sqlx::query_scalar("SELECT estado FROM cargos WHERE id = ?").bind(id).fetch_one(&st.db).await.unwrap();
+        assert_eq!(estado, "pendiente");
+    }
+
+    #[tokio::test]
     async fn alta_manual_de_cuenta_hospitalaria() {
         let st = crate::pruebas::estado().await;
         let org = "hospital-valle-alto";

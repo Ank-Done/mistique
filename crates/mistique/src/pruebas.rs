@@ -157,6 +157,32 @@ mod paginas {
     }
 
     #[tokio::test]
+    async fn cobro_vencido_se_ve_cerrado_y_ofrece_cobrar_de_nuevo() {
+        let st = super::estado().await;
+        sqlx::query("INSERT INTO cobros (id, org_id, canal, monto_c, monto_cobrado_c, concepto, pey_id, qr_string, origen_tipo, expira_seg, estado, creado) VALUES ('CVP', 'pulso-estudio', 'qr', 69000, 69000, 'Membresía mensual', 'IDCVP', '{}', 'caja', 600, 'vencido', '2026-12-10 10:00:00')")
+            .execute(&st.db).await.unwrap();
+        let (s, b) = get(&st, "/o/pulso-estudio/cobros/CVP", "jurado").await;
+        assert_eq!(s, StatusCode::OK);
+        for esperado in ["es-vencido", "Venció sin pago", "chip-vencido", "/o/pulso-estudio/caja?canal=qr&amp;monto_c=69000&amp;concepto=Membres", "Consultar a pey ahora"] {
+            assert!(b.contains(esperado), "falta «{esperado}» en el cobro vencido");
+        }
+        for ausente in ["Mostrar al cliente", "Esperando el pago", "rechaz"] {
+            assert!(!b.contains(ausente), "sobra «{ausente}» en el cobro vencido");
+        }
+        // Pantalla del cliente: avisa que el código venció.
+        let (s, b) = get(&st, "/pantalla/CVP", "jurado").await;
+        assert_eq!(s, StatusCode::OK);
+        assert!(b.contains("kiosco cb es-vencido") && b.contains("Este código ya venció"), "pantalla del cliente");
+        // El estado en vivo lo reporta y ya no cuenta como cobro en espera.
+        let (_, b) = get(&st, "/o/pulso-estudio/cobros/CVP/estado", "jurado").await;
+        assert!(b.contains(r#""estado":"vencido""#), "{b}");
+        let (_, b) = get(&st, "/o/pulso-estudio/caja", "jurado").await;
+        assert!(b.contains(r#"<span class="chip chip-vencido">vencido</span>"#), "lista de la caja");
+        let espera: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM cobros WHERE org_id = 'pulso-estudio' AND estado = 'pendiente'").fetch_one(&st.db).await.unwrap();
+        assert_eq!(espera, 0);
+    }
+
+    #[tokio::test]
     async fn cobro_con_error_se_ve_y_webhook_sin_firma_se_rechaza() {
         let st = super::estado().await;
         let (cookie, csrf) = super::cookie(&st, "jurado");
